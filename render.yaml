@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: provision-fondos-api
+    runtime: node
+    plan: free
+    buildCommand: bun install --frozen-lockfile && bun run --filter '@app/api' prisma:generate && bun run --filter '@app/api' build
+    startCommand: bun apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
