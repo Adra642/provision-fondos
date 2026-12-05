@@ -6,7 +6,7 @@ import { PrismaClient } from '../src/generated/client';
 import { ensureAuthUser } from './seed-auth';
 import { SEED_PEOPLE, seedDatabase } from './seed-core';
 
-config({ path: resolve(__dirname, '../../../.env'), quiet: true });
+config({ path: resolve(__dirname, '../../..', process.env.ENV_FILE ?? '.env'), quiet: true });
 
 async function main(): Promise<void> {
   const prisma = new PrismaClient({
