@@ -1,0 +1,283 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Models are in English and mapped to the Spanish names of the specification.
+// Status columns are SmallInt codes; the constants live in packages/shared/src/enums.
+
+/// Person (`persona`). Passwords live in Supabase Auth, linked through `authUserId`.
+/// Email is unique among active people through a partial index in the migration.
+model Person {
+  id             Int      @id @default(autoincrement()) @map("id_usuario")
+  documentType   Int?     @map("tdi_persona")
+  documentNumber String?  @map("ndi_persona")
+  firstName      String?  @map("nom_persona")
+  lastName1      String?  @map("ap1_persona")
+  lastName2      String?  @map("ap2_persona")
+  departmentId   Int?     @map("id_departamento")
+  email          String   @map("email_persona")
+  status         Int      @default(0) @map("est_persona")
+  authUserId     String?  @unique @map("auth_user_id") @db.Uuid
+  isAdmin        Boolean  @default(false) @map("es_admin")
+  createdAt      DateTime @default(now()) @map("fecha_creacion")
+  updatedAt      DateTime @updatedAt @map("fecha_modificacion")
+
+  department         Department?    @relation("PersonDepartment", fields: [departmentId], references: [id])
+  managedDepartment  Department?    @relation("DepartmentManager")
+  requests           FundsRequest[] @relation("RequestRequester")
+  createdSettlements Settlement[]   @relation("SettlementCreator")
+
+  @@index([departmentId])
+  @@index([email])
+  @@map("persona")
+}
+
+/// Department (`departamento`). Created without a manager and assigned afterwards.
+model Department {
+  id        Int    @id @default(autoincrement()) @map("id_departamento")
+  name      String @unique @map("nom_departamento")
+  managerId Int?   @unique @map("id_persona")
+
+  manager Person?            @relation("DepartmentManager", fields: [managerId], references: [id])
+  members Person[]           @relation("PersonDepartment")
+  budgets DepartmentBudget[]
+
+  @@map("departamento")
+}
+
+model BudgetBreakdown {
+  id   Int    @id @default(autoincrement()) @map("id_desglose_presupuestario")
+  name String @map("nom_desglose_presupuesto")
+
+  lines       BudgetLine[]
+  departments DepartmentBudget[]
+
+  @@map("desglose_presupuestario")
+}
+
+model BudgetLine {
+  breakdownId Int    @map("id_desglose_presupuestario")
+  id          Int    @map("id_linea_presupuestaria")
+  name        String @map("nom_linea_presupuestaria")
+
+  breakdown       BudgetBreakdown        @relation(fields: [breakdownId], references: [id])
+  departmentLines DepartmentBudgetLine[]
+  requests        FundsRequest[]
+
+  @@id([breakdownId, id])
+  @@map("lineas_presupuestarias")
+}
+
+/// Budget of a department for a year and breakdown. Status 0 = active, 1 = closed.
+model DepartmentBudget {
+  period       Int @map("num_periodo")
+  departmentId Int @map("id_departamento")
+  breakdownId  Int @map("id_desglose_presupuestario")
+  status       Int @default(0) @map("est_departamento_presupuesto")
+
+  department Department             @relation(fields: [departmentId], references: [id])
+  breakdown  BudgetBreakdown        @relation(fields: [breakdownId], references: [id])
+  lines      DepartmentBudgetLine[]
+
+  @@id([period, departmentId, breakdownId])
+  @@map("departamento_presupuesto")
+}
+
+/// Amount assigned to a budget line. Available balance = allocated + extension - used.
+model DepartmentBudgetLine {
+  period       Int     @map("num_periodo")
+  departmentId Int     @map("id_departamento")
+  breakdownId  Int     @map("id_desglose_presupuestario")
+  lineId       Int     @map("id_linea_presupuestaria")
+  allocated    Decimal @map("imp_desglose_presupuestario") @db.Decimal(12, 2)
+  extension    Decimal @default(0) @map("imp_ampliacion") @db.Decimal(12, 2)
+  used         Decimal @default(0) @map("imp_utilizado") @db.Decimal(12, 2)
+
+  budget          DepartmentBudget @relation(fields: [period, departmentId, breakdownId], references: [period, departmentId, breakdownId])
+  line            BudgetLine       @relation(fields: [breakdownId, lineId], references: [breakdownId, id])
+  settlementLines SettlementLine[]
+
+  @@id([period, departmentId, breakdownId, lineId])
+  @@map("departamento_lineas_presupuestaria")
+}
+
+/// Document type. `hasVat = false` means the document never carries VAT.
+model DocumentType {
+  id       Int     @id @map("id_tipo_documento")
+  name     String  @map("nom_tipo_documento")
+  hasVat   Boolean @map("flg_iva")
+  isRefund Boolean @default(false) @map("es_devolucion")
+
+  settlementLines SettlementLine[]
+
+  @@map("tipo_documento")
+}
+
+/// Expense type with the accounting account it affects.
+model ExpenseType {
+  id                 Int     @id @default(autoincrement()) @map("id_tipo_gasto")
+  name               String  @map("nombre")
+  accountCode        String  @map("cuenta_contable")
+  defaultDescription String? @map("descripcion_defecto")
+  active             Boolean @default(true) @map("activo")
+
+  settlementLines SettlementLine[]
+
+  @@map("tipo_gasto")
+}
+
+/// Funds request. Status codes: see RequestStatus.
+model FundsRequest {
+  id                Int       @id @default(autoincrement()) @map("id_solicitud_provision_fondos")
+  title             String    @map("nom_solicitud_provision_fondos")
+  description       String    @map("des_solicitud_provision_fondos")
+  requestDate       DateTime  @default(now()) @map("fecha_solicitud_provision") @db.Date
+  status            Int       @default(0) @map("est_solicitud_provision_fondos")
+  amount            Decimal   @map("importe") @db.Decimal(12, 2)
+  requesterId       Int       @map("id_solicitante")
+  breakdownId       Int       @map("id_desglose_presupuestario")
+  lineId            Int       @map("id_linea_presupuestaria")
+  neededDate        DateTime  @map("fecha_necesidad") @db.Date
+  spendDays         Int       @map("dias_gasto")
+  deliveryDate      DateTime? @map("fecha_entrega") @db.Date
+  maxSpendDate      DateTime? @map("fecha_max_gasto") @db.Date
+  maxSettlementDate DateTime? @map("fecha_max_liquidacion") @db.Date
+  approverId        Int?      @map("id_aprobador")
+  approvedAt        DateTime? @map("fecha_aprobacion")
+  authorizerId      Int?      @map("id_autorizador")
+  authorizedAt      DateTime? @map("fecha_autorizacion")
+  payerId           Int?      @map("id_pagador")
+  paidAt            DateTime? @map("fecha_entrega_fondos")
+  createdAt         DateTime  @default(now()) @map("fecha_creacion")
+  updatedAt         DateTime  @updatedAt @map("fecha_modificacion")
+
+  requester   Person       @relation("RequestRequester", fields: [requesterId], references: [id])
+  budgetLine  BudgetLine   @relation(fields: [breakdownId, lineId], references: [breakdownId, id])
+  settlements Settlement[]
+
+  @@index([requesterId])
+  @@index([status])
+  @@map("solicitud_provision_fondos")
+}
+
+/// Settlement. Status codes: see SettlementStatus. At most one non-rejected per request
+/// (partial unique index in the migration).
+model Settlement {
+  id                Int       @id @default(autoincrement()) @map("id_liquidacion_provision_fondos")
+  requestId         Int       @map("id_solicitud_provision_fondos")
+  date              DateTime  @default(now()) @map("fecha_liquidacion_provision_fondos")
+  status            Int       @default(0) @map("est_liquidacion_provision_fondos")
+  creatorId         Int       @map("id_creador")
+  approverId        Int?      @map("id_aprobador")
+  approvedAt        DateTime? @map("fecha_aprobacion")
+  authorizerId      Int?      @map("id_autorizador")
+  authorizedAt      DateTime? @map("fecha_autorizacion")
+  observationOrigin String?   @map("origen_observacion")
+  createdAt         DateTime  @default(now()) @map("fecha_creacion")
+  updatedAt         DateTime  @updatedAt @map("fecha_modificacion")
+
+  request    FundsRequest          @relation(fields: [requestId], references: [id])
+  creator    Person                @relation("SettlementCreator", fields: [creatorId], references: [id])
+  lines      SettlementLine[]
+  entries    AccountingEntry[]
+  adjustment SettlementAdjustment?
+
+  @@index([requestId])
+  @@index([status])
+  @@map("liquidacion_provision_fondos")
+}
+
+/// Settlement document. Budget assignment fields are set when Control de Gestión authorizes.
+model SettlementLine {
+  settlementId   Int      @map("id_liquidacion_provision_fondos")
+  lineNumber     Int      @map("id_liquidacion_provision_fondos_detalle")
+  documentTypeId Int      @map("id_tipo_documento")
+  documentDate   DateTime @map("fecha_documento") @db.Date
+  totalAmount    Decimal  @map("importe_total_documento") @db.Decimal(12, 2)
+  vatAmount      Decimal  @default(0) @map("iva_documento") @db.Decimal(12, 2)
+  period         Int?     @map("num_periodo")
+  departmentId   Int?     @map("id_departamento")
+  breakdownId    Int?     @map("id_desglose_presupuestario")
+  budgetLineId   Int?     @map("id_linea_presupuestaria")
+  status         Int      @default(0) @map("est_liquidacion_provision_fondos_detalle")
+  expenseTypeId  Int?     @map("id_tipo_gasto")
+  description    String?  @map("descripcion")
+  receiptPath    String?  @map("ruta_justificante")
+
+  settlement   Settlement            @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  documentType DocumentType          @relation(fields: [documentTypeId], references: [id])
+  expenseType  ExpenseType?          @relation(fields: [expenseTypeId], references: [id])
+  budgetLine   DepartmentBudgetLine? @relation(fields: [period, departmentId, breakdownId, budgetLineId], references: [period, departmentId, breakdownId, lineId])
+
+  @@id([settlementId, lineNumber])
+  @@map("liquidacion_provision_fondos_detalle")
+}
+
+/// Observation on a request or settlement (`entity` = REQUEST | SETTLEMENT).
+model Observation {
+  id        Int      @id @default(autoincrement())
+  entity    String   @map("entidad")
+  entityId  Int      @map("id_entidad")
+  authorId  Int      @map("id_autor")
+  text      String   @map("texto")
+  reply     String?  @map("respuesta")
+  createdAt DateTime @default(now()) @map("fecha")
+
+  @@index([entity, entityId])
+  @@map("observacion")
+}
+
+/// Status change log of a request or settlement.
+model StatusHistory {
+  id         Int      @id @default(autoincrement())
+  entity     String   @map("entidad")
+  entityId   Int      @map("id_entidad")
+  fromStatus Int?     @map("estado_anterior")
+  toStatus   Int      @map("estado_nuevo")
+  actorId    Int      @map("id_actor")
+  createdAt  DateTime @default(now()) @map("fecha")
+
+  @@index([entity, entityId])
+  @@map("historial_estado")
+}
+
+/// Accounting entry generated when a settlement is authorized.
+model AccountingEntry {
+  id           Int      @id @default(autoincrement())
+  settlementId Int      @map("id_liquidacion_provision_fondos")
+  account      String   @map("cuenta")
+  debit        Decimal  @default(0) @map("debe") @db.Decimal(12, 2)
+  credit       Decimal  @default(0) @map("haber") @db.Decimal(12, 2)
+  createdAt    DateTime @default(now()) @map("fecha")
+
+  settlement Settlement @relation(fields: [settlementId], references: [id])
+
+  @@index([settlementId])
+  @@map("asiento_contable")
+}
+
+/// Reimbursement or payroll deduction decided when a settlement is authorized.
+model SettlementAdjustment {
+  id           Int     @id @default(autoincrement())
+  settlementId Int     @unique @map("id_liquidacion_provision_fondos")
+  type         String  @map("tipo")
+  amount       Decimal @map("importe") @db.Decimal(12, 2)
+
+  settlement Settlement @relation(fields: [settlementId], references: [id])
+
+  @@map("ajuste_liquidacion")
+}
+
+/// System parameter (key/value).
+model Parameter {
+  key   String @id @map("clave")
+  value String @map("valor")
+
+  @@map("parametro")
+}
