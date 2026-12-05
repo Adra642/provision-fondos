@@ -12,11 +12,14 @@ Bun (ver `.bun-version`), Node 22+ y Git.
 bun install
 cp .env.example .env
 podman compose up -d   # PostgreSQL local (o docker compose)
+bun run db:generate    # cliente de Prisma (repetir tras cambiar el esquema)
+bun run db:migrate     # aplica las migraciones
+bun run db:seed        # datos semilla
 ```
 
 ## Scripts
 
-`bun run dev`, `check`, `typecheck`, `test`, `test:e2e`, `build`, `db:migrate`, `db:seed`.
+`bun run dev`, `db:generate`, `check`, `typecheck`, `test`, `test:e2e`, `build`, `db:migrate`, `db:seed`.
 
 ## Estructura
 
