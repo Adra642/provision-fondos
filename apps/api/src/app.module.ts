@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { HealthModule } from './modules/health/health.module';
+import { HealthController } from './health/health.controller';
 
-@Module({ imports: [HealthModule] })
+/** Root module of the API. */
+@Module({ controllers: [HealthController] })
 export class AppModule {}

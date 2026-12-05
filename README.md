@@ -10,13 +10,13 @@ Bun (ver `.bun-version`), Node 22+ y Git.
 
 ```sh
 bun install
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
+cp .env.example .env
+podman compose up -d   # PostgreSQL local (o docker compose)
 ```
 
 ## Scripts
 
-`bun run dev`, `build`, `test`, `typecheck`, `lint`, `format`, `e2e`, `docs`.
+`bun run dev`, `check`, `typecheck`, `test`, `test:e2e`, `build`, `db:migrate`, `db:seed`.
 
 ## Estructura
 

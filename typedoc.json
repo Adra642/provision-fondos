@@ -1,5 +1,0 @@
-{
-  "entryPointStrategy": "packages",
-  "entryPoints": ["apps/web", "apps/api", "packages/shared"],
-  "out": "docs/api-reference"
-}

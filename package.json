@@ -1,36 +1,30 @@
 {
   "name": "provision-fondos",
   "private": true,
-  "type": "module",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "scripts": {
-    "dev": "bun run --filter '*' dev",
-    "build": "bun run --filter '*' build",
-    "test": "bun run --filter '*' test",
+    "dev": "bun run --parallel dev:api dev:web",
+    "dev:api": "bun run --cwd apps/api dev",
+    "dev:web": "bun run --cwd apps/web dev",
+    "check": "biome check .",
     "typecheck": "bun run --filter '*' typecheck",
-    "lint": "biome check .",
-    "format": "biome check --write .",
-    "e2e": "playwright test",
-    "docs": "typedoc",
-    "prepare": "lefthook install"
+    "test": "bun run --filter '!@provision/e2e' test",
+    "test:e2e": "bun run --cwd e2e test",
+    "build": "bun run build:shared && bun run build:api && bun run build:web",
+    "build:shared": "bun run --cwd packages/shared build",
+    "build:api": "bun run --cwd apps/api build",
+    "build:web": "bun run --cwd apps/web build",
+    "db:migrate": "bun run --cwd apps/api db:migrate",
+    "db:seed": "bun run --cwd apps/api db:seed",
+    "prepare": "lefthook install || true"
   },
-  "trustedDependencies": [
-    "@biomejs/biome",
-    "@prisma/engines",
-    "@swc/core",
-    "esbuild",
-    "lefthook",
-    "prisma"
-  ],
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
-    "lefthook": "^2.2.4",
-    "typedoc": "^0.28.20",
-    "typescript": "^7.0.2"
+    "@biomejs/biome": "latest",
+    "lefthook": "latest",
+    "typescript": "^6"
   }
 }

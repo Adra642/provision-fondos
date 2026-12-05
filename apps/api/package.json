@@ -1,34 +1,34 @@
 {
-  "name": "@app/api",
+  "name": "@provision/api",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
   "scripts": {
-    "dev": "bun --watch src/main.ts",
-    "build": "tsc -p tsconfig.build.json",
-    "test": "vitest run",
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "prisma:generate": "prisma generate"
+    "test": "vitest run",
+    "db:migrate": "echo 'Prisma arrives in phase 1'",
+    "db:seed": "echo 'Seed arrives in phase 1'"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3",
-    "@nestjs/core": "^12.6.3",
-    "@nestjs/platform-express": "^12.6.3",
-    "@nestjs/swagger": "^12.1.3",
-    "@prisma/adapter-pg": "^7",
-    "@prisma/client": "^7",
-    "@supabase/supabase-js": "^2.120.0",
-    "dotenv": "^18.0.10",
-    "prisma": "^7",
-    "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2",
-    "zod": "^4.6.7"
+    "@nestjs/common": "latest",
+    "@nestjs/core": "latest",
+    "@nestjs/platform-express": "latest",
+    "@provision/shared": "workspace:*",
+    "reflect-metadata": "latest",
+    "rxjs": "latest"
   },
   "devDependencies": {
-    "@swc/core": "^1.16.22",
-    "@types/supertest": "^7.2.1",
-    "supertest": "^7.3.2",
-    "unplugin-swc": "^2.0.0",
-    "vitest": "^5.1.2"
+    "@nestjs/cli": "latest",
+    "@nestjs/testing": "latest",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "latest",
+    "@types/express": "latest",
+    "@types/node": "latest",
+    "@types/supertest": "latest",
+    "supertest": "latest",
+    "unplugin-swc": "latest",
+    "vitest": "latest"
   }
 }
