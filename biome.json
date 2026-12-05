@@ -1,22 +1,52 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "ignoreUnknown": false },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "linter": {
-    "enabled": true,
-    "rules": { "preset": "recommended", "suspicious": { "noExplicitAny": "error" } }
+  "files": {
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "e2e/**",
+      "*.json",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/coverage",
+      "!apps/api/src/generated",
+      "!**/playwright-report",
+      "!**/test-results",
+      "!skills-lock.json"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
   },
   "javascript": {
-    "parser": { "unsafeParameterDecoratorsEnabled": true },
-    "formatter": { "quoteStyle": "single" }
+    "formatter": {
+      "quoteStyle": "single"
+    },
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    }
   },
-  "css": { "parser": { "tailwindDirectives": true } },
-  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noExplicitAny": "error"
+      }
+    }
+  },
   "overrides": [
     {
       "includes": ["apps/api/**"],
-      "linter": { "rules": { "style": { "useImportType": "off" } } }
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "off"
+          }
+        }
+      }
     }
   ]
 }

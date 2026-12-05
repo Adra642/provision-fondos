@@ -1,12 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
+    "module": "CommonJS",
+    "outDir": "dist",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "outDir": "dist",
-    "types": ["node", "vitest/globals"]
+    "strictPropertyInitialization": false,
+    "types": ["node"]
   },
-  "include": ["src", "test", "*.ts"]
+  "include": ["src", "vitest.config.ts"]
 }

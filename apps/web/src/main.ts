@@ -1,5 +1,5 @@
-import './styles/main.css';
-import { renderHome } from './views/home';
+import { renderApp } from './app';
+import './styles.css';
 
-const root = document.getElementById('app');
-if (root) renderHome(root);
+const container = document.getElementById('app');
+if (container) renderApp(container);

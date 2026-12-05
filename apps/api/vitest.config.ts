@@ -2,6 +2,6 @@ import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [swc.vite()],
-  test: { environment: 'node', globals: true, passWithNoTests: true },
+  test: { globals: false, environment: 'node', include: ['src/**/*.spec.ts'] },
+  plugins: [swc.vite({ module: { type: 'es6' } })],
 });
