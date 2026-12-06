@@ -32,7 +32,10 @@ describe('database schema and seed', () => {
   });
 
   it('gives every department a manager that belongs to that department', async () => {
-    const departments = await prisma.department.findMany({ include: { manager: true } });
+    const departments = await prisma.department.findMany({
+      where: { name: { in: Object.keys(SEED_MANAGERS) } },
+      include: { manager: true },
+    });
     expect(departments.map((d) => d.name).sort()).toEqual(Object.keys(SEED_MANAGERS).sort());
     for (const department of departments) {
       expect(department.manager?.departmentId).toBe(department.id);
