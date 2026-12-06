@@ -9,6 +9,10 @@ describe('catalogs and parameters (API)', () => {
   });
 
   afterAll(async () => {
+    // The database is shared by every spec file: remove what these tests created.
+    await t.prisma.settlementLine.deleteMany({ where: { documentTypeId: { gt: 3 } } });
+    await t.prisma.documentType.deleteMany({ where: { id: { gt: 3 } } });
+    await t.prisma.expenseType.deleteMany({ where: { name: { in: ['Parking', 'Temporal'] } } });
     await t.close();
   });
 

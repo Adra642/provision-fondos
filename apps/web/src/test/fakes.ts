@@ -207,3 +207,54 @@ export function settlementOptionsFixture() {
     expenseTypes: [{ id: 1, name: 'Transporte', defaultDescription: 'Desplazamiento' }],
   };
 }
+
+const emptyBreakdown = { count: 0, amount: '0.00' };
+
+export function dashboardFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    executed: { settlements: 2, amount: '640.00' },
+    inProgress: { requests: 3, settlements: 1, amount: '900.00' },
+    observed: { requests: 1, settlements: 2 },
+    cancelled: { requests: 4 },
+    rejected: { requests: 1, settlements: 1 },
+    reimbursements: { count: 1, amount: '50.00' },
+    deductions: { count: 1, amount: '25.00' },
+    ...overrides,
+  };
+}
+
+export function requestsReportFixture() {
+  return {
+    total: { count: 2, amount: '500.00' },
+    byStatus: [{ status: 0, count: 2, amount: '500.00' }],
+    byDepartment: [{ departmentId: 3, name: 'COMERCIAL', count: 2, amount: '500.00' }],
+    byLine: [
+      {
+        breakdownId: 1,
+        lineId: 1,
+        label: 'Gastos de viaje · Transporte',
+        count: 2,
+        amount: '500.00',
+      },
+    ],
+  };
+}
+
+export function settlementsReportFixture() {
+  return {
+    total: { count: 1, amount: '300.00' },
+    byStatus: [{ status: 2, count: 1, amount: '300.00' }],
+    byDepartment: [{ departmentId: 3, name: 'COMERCIAL', count: 1, amount: '300.00' }],
+    byLine: [
+      {
+        breakdownId: 1,
+        lineId: 1,
+        label: 'Gastos de viaje · Transporte',
+        count: 1,
+        amount: '300.00',
+      },
+    ],
+    reimbursements: emptyBreakdown,
+    deductions: emptyBreakdown,
+  };
+}

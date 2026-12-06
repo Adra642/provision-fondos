@@ -14,6 +14,8 @@ export const adminIndexView: View = (container) => {
         link(es.admin.users, '/admin/usuarios'),
         link(es.admin.departments, '/admin/departamentos'),
         link(es.admin.budgets, '/admin/presupuestos'),
+        link(es.admin.catalogs, '/admin/catalogos'),
+        link(es.admin.parameters, '/admin/parametros'),
       ]),
     ]),
   );
