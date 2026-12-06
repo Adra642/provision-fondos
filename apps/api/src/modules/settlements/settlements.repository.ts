@@ -169,6 +169,10 @@ export class SettlementsRepository {
     });
   }
 
+  findById(id: number): Promise<SettlementRow | null> {
+    return this.prisma.settlement.findUnique({ where: { id }, include: settlementInclude });
+  }
+
   async detailExtras(id: number) {
     const [history, observations] = await Promise.all([
       this.prisma.statusHistory.findMany({

@@ -133,7 +133,18 @@ export class SettlementsService {
         await tx.createNext(row.requestId, row.creatorId);
       }
     });
-    return this.get(user, id);
+    return this.afterAction(user, id);
+  }
+
+  /**
+   * Detail returned after an action the person just performed. It is read without the
+   * scope filter because the action may move the settlement out of the person's scope
+   * (the area manager reverting or returning a settlement to Editing).
+   */
+  private async afterAction(user: CurrentUser, id: number): Promise<SettlementDetail> {
+    const row = await this.repository.findById(id);
+    if (!row) throw new NotFoundException('Settlement not found');
+    return this.toDetail(row, user);
   }
 
   /**

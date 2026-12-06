@@ -364,7 +364,7 @@ describe('settlements (API)', () => {
       await act(People.user, id, 'submit');
       expect((await act(People.user, id, 'approve')).status).toBe(403);
       expect((await act(People.control, id, 'approve')).status).toBe(404);
-      expect((await act(People.treasury, id, 'approve')).status).toBe(403);
+      expect((await act(People.treasury, id, 'approve')).status).toBe(404);
       expect((await act(People.manager, id, 'submit')).status).toBe(403);
       expect((await act(People.admin, id, 'approve')).status).toBe(403);
     });
@@ -384,7 +384,7 @@ describe('settlements (API)', () => {
       const id = await openSettlement();
       expect((await t.as(People.control).get(`/settlements/${id}`)).status).toBe(404);
       expect((await t.as(People.manager).get(`/settlements/${id}`)).status).toBe(404);
-      expect((await t.as(People.treasury).get(`/settlements/${id}`)).status).toBe(403);
+      expect((await t.as(People.treasury).get(`/settlements/${id}`)).status).toBe(404);
       await addLine(id);
       await act(People.user, id, 'submit');
       expect((await t.as(People.manager).get(`/settlements/${id}`)).status).toBe(200);
@@ -492,7 +492,7 @@ describe('settlements (API)', () => {
         404,
       );
       expect((await t.as(People.treasury).get(`/settlements/${id}/lines/1/receipt`)).status).toBe(
-        403,
+        404,
       );
       await addLine(id);
       expect((await t.as(People.user).get(`/settlements/${id}/lines/2/receipt`)).status).toBe(404);

@@ -1,5 +1,3 @@
-import { Injectable } from '@nestjs/common';
-
 /** Seconds a download link stays valid. */
 export const SIGNED_URL_SECONDS = 60;
 
@@ -17,7 +15,6 @@ export abstract class ReceiptStorage {
 }
 
 /** Receipts in a private Supabase Storage bucket, through its REST API and the secret key. */
-@Injectable()
 export class SupabaseReceiptStorage extends ReceiptStorage {
   private readonly baseUrl: string;
   private readonly secretKey: string;
