@@ -21,10 +21,12 @@ import {
   RECEIPT_MAX_BYTES,
   type ReceiptLink,
   Role,
+  type SettlementAuthorizeInput,
   type SettlementDetail,
   type SettlementLineInput,
   type SettlementOptions,
   type SettlementSummary,
+  settlementAuthorizeInputSchema,
   settlementLineInputSchema,
 } from '@provision/shared';
 import type { CurrentUser as CurrentUserType } from '../../auth/auth.types';
@@ -170,6 +172,20 @@ export class SettlementsController {
   @ApiOperation({ summary: 'Reject: the area manager on 5, Control de Gestión on 6' })
   reject(@CurrentUser() user: CurrentUserType, @Param('id', ParseIntPipe) id: number) {
     return this.service.perform(user, id, Action.Reject);
+  }
+
+  @Post(':id/authorize')
+  @HttpCode(200)
+  @Roles(Role.Control)
+  @ApiOperation({
+    summary: 'Control de Gestión authorizes: assigns budget lines, closes and posts the entries',
+  })
+  authorize(
+    @CurrentUser() user: CurrentUserType,
+    @Param('id', ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(settlementAuthorizeInputSchema)) body: SettlementAuthorizeInput,
+  ) {
+    return this.service.authorize(user, id, body);
   }
 
   @Post(':id/revert')

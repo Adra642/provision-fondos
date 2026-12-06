@@ -3,11 +3,16 @@ import { EntityType, type ObservationOrigin } from '@provision/shared';
 import type { ReadScope, ScopeClause } from '../../auth/read-scope.policy';
 import { Prisma, type PrismaClient } from '../../generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { EntryDraft } from './closing/adjustment';
 
 const settlementInclude = {
   request: { include: { requester: { include: { department: true } } } },
   lines: {
-    include: { documentType: true, expenseType: true },
+    include: {
+      documentType: true,
+      expenseType: true,
+      budgetLine: { include: { line: { include: { breakdown: true } } } },
+    },
     orderBy: { lineNumber: 'asc' },
   },
 } satisfies Prisma.SettlementInclude;
@@ -130,6 +135,68 @@ export class SettlementsTx {
     });
   }
 
+  /** Value of a text parameter. Errors: rejects when the parameter does not exist. */
+  async stringParameter(key: string): Promise<string> {
+    const parameter = await this.db.parameter.findUniqueOrThrow({ where: { key } });
+    return parameter.value;
+  }
+
+  /**
+   * Locks the budget line of an active department budget until the transaction ends and
+   * returns it, or null when the line is not in that budget. Callers lock in a fixed order
+   * (period, department, breakdown, line) so concurrent closings cannot deadlock.
+   */
+  async lockBudgetLine(period: number, departmentId: number, breakdownId: number, lineId: number) {
+    await this.db.$queryRaw`SELECT 1 FROM departamento_lineas_presupuestaria
+      WHERE num_periodo = ${period} AND id_departamento = ${departmentId}
+        AND id_desglose_presupuestario = ${breakdownId} AND id_linea_presupuestaria = ${lineId}
+      FOR UPDATE`;
+    return this.db.departmentBudgetLine.findFirst({
+      where: { period, departmentId, breakdownId, lineId, budget: { status: 0 } },
+    });
+  }
+
+  addUsed(
+    key: { period: number; departmentId: number; breakdownId: number; lineId: number },
+    amount: Prisma.Decimal,
+  ): Promise<unknown> {
+    return this.db.departmentBudgetLine.update({
+      where: { period_departmentId_breakdownId_lineId: key },
+      data: { used: { increment: amount } },
+    });
+  }
+
+  assignLine(
+    settlementId: number,
+    lineNumber: number,
+    target: { period: number; departmentId: number; breakdownId: number; lineId: number },
+  ): Promise<unknown> {
+    return this.db.settlementLine.update({
+      where: { settlementId_lineNumber: { settlementId, lineNumber } },
+      data: {
+        period: target.period,
+        departmentId: target.departmentId,
+        breakdownId: target.breakdownId,
+        budgetLineId: target.lineId,
+      },
+    });
+  }
+
+  async createEntries(settlementId: number, entries: readonly EntryDraft[]): Promise<void> {
+    await this.db.accountingEntry.createMany({
+      data: entries.map((entry) => ({
+        settlementId,
+        account: entry.account,
+        debit: entry.debit,
+        credit: entry.credit,
+      })),
+    });
+  }
+
+  createAdjustment(settlementId: number, type: string, amount: Prisma.Decimal): Promise<unknown> {
+    return this.db.settlementAdjustment.create({ data: { settlementId, type, amount } });
+  }
+
   countActiveLines(settlementId: number): Promise<number> {
     return this.db.settlementLine.count({ where: { settlementId, status: 0 } });
   }
@@ -190,6 +257,26 @@ export class SettlementsRepository {
       },
     });
     return { history, observations, people };
+  }
+
+  stringParameter(key: string): Promise<string> {
+    return this.prisma.parameter.findUniqueOrThrow({ where: { key } }).then((p) => p.value);
+  }
+
+  entries(settlementId: number) {
+    return this.prisma.accountingEntry.findMany({
+      where: { settlementId },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  /** Budget lines of the department for the year, with the data to show the free balance. */
+  budgetLineOptions(period: number, departmentId: number) {
+    return this.prisma.departmentBudgetLine.findMany({
+      where: { period, departmentId, budget: { status: 0 } },
+      include: { line: { include: { breakdown: true } } },
+      orderBy: [{ breakdownId: 'asc' }, { lineId: 'asc' }],
+    });
   }
 
   documentTypes() {

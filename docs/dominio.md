@@ -134,6 +134,7 @@ Notas:
 - El solicitante edita su solicitud en 0 y en 3 (decisión 0008). Crear una solicitud en un departamento sin responsable da 422 (decisión 0009).
 - El justificante es opcional por documento (decisión 0006). Cómo se suben, guardan y descargan: decisión 0014.
 - Un documento fechado antes de la entrega o después de `fecha_max_gasto` se marca como fuera de plazo, sin bloquearlo (decisión 0015).
+- Orden de las comprobaciones del cierre, cuadro de mando, consultas y catálogos: decisión 0016.
 - Asientos al autorizar (decisión 0002): Haber anticipo = importe de la solicitud; Debe cuenta del tipo de gasto por cada gasto; Debe tesorería por cada devolución; la diferencia contra la cuenta de personal (Haber si reembolso, Debe si descuento).
 - Un usuario puede tener varios anticipos abiertos.
 - Consultas y cuadro de mando: totales por estado, departamento y línea, reembolsos y descuentos; cada rol ve solo su ámbito (decisión 0010): Usuario General lo suyo; Responsable su departamento (liquidaciones desde 5); Control de Gestión solicitudes en 1, 5 y 2 y liquidaciones que llegaron a Control; Pagaduría solicitudes en 5 y 2; Administrador todo.

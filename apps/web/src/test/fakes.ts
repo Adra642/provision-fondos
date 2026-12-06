@@ -168,6 +168,7 @@ export function settlementLineFixture(overrides: Record<string, unknown> = {}) {
     totalAmount: '121.00',
     vatAmount: '21.00',
     status: 0,
+    budget: null,
     expenseTypeId: 1,
     expenseTypeName: 'Transporte',
     description: 'Taxi',
@@ -185,6 +186,9 @@ export function settlementDetailFixture(overrides: Record<string, unknown> = {})
     canEditLines: false,
     lines: [],
     totals: { expenses: '0.00', refunds: '0.00', requestAmount: '300.00', difference: '-300.00' },
+    closing: { result: 'OUT_OF_LIMIT', amount: '300.00', limit: '100.00' },
+    entries: [],
+    assignmentLines: [],
     history: [
       { id: 1, fromStatus: null, toStatus: 0, actor: 'Ulises', at: '2026-12-07T10:00:00.000Z' },
     ],
@@ -201,5 +205,56 @@ export function settlementOptionsFixture() {
       { id: 3, name: 'Ingreso de dinero', hasVat: false, isRefund: true },
     ],
     expenseTypes: [{ id: 1, name: 'Transporte', defaultDescription: 'Desplazamiento' }],
+  };
+}
+
+const emptyBreakdown = { count: 0, amount: '0.00' };
+
+export function dashboardFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    executed: { settlements: 2, amount: '640.00' },
+    inProgress: { requests: 3, settlements: 1, amount: '900.00' },
+    observed: { requests: 1, settlements: 2 },
+    cancelled: { requests: 4 },
+    rejected: { requests: 1, settlements: 1 },
+    reimbursements: { count: 1, amount: '50.00' },
+    deductions: { count: 1, amount: '25.00' },
+    ...overrides,
+  };
+}
+
+export function requestsReportFixture() {
+  return {
+    total: { count: 2, amount: '500.00' },
+    byStatus: [{ status: 0, count: 2, amount: '500.00' }],
+    byDepartment: [{ departmentId: 3, name: 'COMERCIAL', count: 2, amount: '500.00' }],
+    byLine: [
+      {
+        breakdownId: 1,
+        lineId: 1,
+        label: 'Gastos de viaje · Transporte',
+        count: 2,
+        amount: '500.00',
+      },
+    ],
+  };
+}
+
+export function settlementsReportFixture() {
+  return {
+    total: { count: 1, amount: '300.00' },
+    byStatus: [{ status: 2, count: 1, amount: '300.00' }],
+    byDepartment: [{ departmentId: 3, name: 'COMERCIAL', count: 1, amount: '300.00' }],
+    byLine: [
+      {
+        breakdownId: 1,
+        lineId: 1,
+        label: 'Gastos de viaje · Transporte',
+        count: 1,
+        amount: '300.00',
+      },
+    ],
+    reimbursements: emptyBreakdown,
+    deductions: emptyBreakdown,
   };
 }

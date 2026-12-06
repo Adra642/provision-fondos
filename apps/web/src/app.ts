@@ -8,11 +8,14 @@ import { createGuards } from './router/guards';
 import { createRouter, type Route } from './router/router';
 import { createSessionController } from './state/session';
 import { adminBudgetsView } from './views/admin/budgets';
+import { adminCatalogsView } from './views/admin/catalogs';
 import { adminDepartmentsView } from './views/admin/departments';
 import { adminIndexView } from './views/admin/index';
+import { adminParametersView } from './views/admin/parameters';
 import { adminUsersView } from './views/admin/users';
 import { loginView } from './views/login';
 import { registerView } from './views/register';
+import { reportsView } from './views/reports/reports';
 import { requestDetailView } from './views/requests/detail';
 import { requestFormView } from './views/requests/form';
 import { requestListView } from './views/requests/list';
@@ -108,7 +111,18 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
       view: inboxView(api),
       guards: [guards.hasRole(Role.AreaManager, Role.Control, Role.Treasury)],
     },
+    { path: '/consultas', view: reportsView(api), guards: [guards.hasRole(...BUSINESS_ROLES)] },
     { path: '/admin', view: adminIndexView, guards: [guards.hasRole(Role.Admin)] },
+    {
+      path: '/admin/catalogos',
+      view: adminCatalogsView(api),
+      guards: [guards.hasRole(Role.Admin)],
+    },
+    {
+      path: '/admin/parametros',
+      view: adminParametersView(api),
+      guards: [guards.hasRole(Role.Admin)],
+    },
     { path: '/admin/usuarios', view: adminUsersView(api), guards: [guards.hasRole(Role.Admin)] },
     {
       path: '/admin/departamentos',

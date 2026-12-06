@@ -33,6 +33,7 @@ export const SettlementAction = {
   Revert: 'revert',
   Send: 'send',
   Return: 'return',
+  Authorize: 'authorize',
 } as const;
 export type SettlementAction = (typeof SettlementAction)[keyof typeof SettlementAction];
 export const settlementActionSchema = z.enum([
@@ -44,6 +45,7 @@ export const settlementActionSchema = z.enum([
   SettlementAction.Revert,
   SettlementAction.Send,
   SettlementAction.Return,
+  SettlementAction.Authorize,
 ]);
 
 export const settlementSummarySchema = z.object({
@@ -75,6 +77,10 @@ export const settlementLineSchema = z.object({
   vatAmount: z.string(),
   /** 0 active, 1 rejected by Control de Gestión. */
   status: z.number().int(),
+  /** Budget line assigned by Control de Gestión when it authorized. */
+  budget: z
+    .object({ breakdownId: z.number().int(), lineId: z.number().int(), label: z.string() })
+    .nullable(),
   expenseTypeId: z.number().int().nullable(),
   expenseTypeName: z.string().nullable(),
   description: z.string().nullable(),
@@ -91,6 +97,57 @@ export const settlementTotalsSchema = z.object({
 });
 export type SettlementTotals = z.infer<typeof settlementTotalsSchema>;
 
+/** How the settlement would close, or did close, with the figures shown to Control. */
+export const ClosingResult = {
+  Balanced: 'BALANCED',
+  Deduction: 'DEDUCTION',
+  Reimbursement: 'REIMBURSEMENT',
+  OutOfLimit: 'OUT_OF_LIMIT',
+} as const;
+export type ClosingResult = (typeof ClosingResult)[keyof typeof ClosingResult];
+
+export const settlementClosingSchema = z.object({
+  result: z.enum(['BALANCED', 'DEDUCTION', 'REIMBURSEMENT', 'OUT_OF_LIMIT']),
+  /** Absolute value of the reimbursement or deduction; zero when balanced. */
+  amount: z.string(),
+  limit: z.string(),
+});
+export type SettlementClosing = z.infer<typeof settlementClosingSchema>;
+
+export const accountingEntrySchema = z.object({
+  account: z.string(),
+  debit: z.string(),
+  credit: z.string(),
+});
+export type AccountingEntryView = z.infer<typeof accountingEntrySchema>;
+
+/** Budget line Control can choose for an expense document, with its free balance. */
+export const assignmentLineSchema = z.object({
+  breakdownId: z.number().int(),
+  lineId: z.number().int(),
+  label: z.string(),
+  available: z.string(),
+});
+export type AssignmentLine = z.infer<typeof assignmentLineSchema>;
+
+/**
+ * Body of the authorize action. Documents not listed use the line chosen in the request
+ * (decision 0001). Refunds and rejected documents never take a budget line.
+ */
+export const settlementAuthorizeInputSchema = z.object({
+  assignments: z
+    .array(
+      z.object({
+        lineNumber: z.number().int().positive(),
+        breakdownId: z.number().int().positive(),
+        lineId: z.number().int().positive(),
+      }),
+    )
+    .max(200)
+    .default([]),
+});
+export type SettlementAuthorizeInput = z.infer<typeof settlementAuthorizeInputSchema>;
+
 export const settlementDetailSchema = settlementSummarySchema.extend({
   requestAmount: z.string(),
   maxSpendDate: z.string().nullable(),
@@ -98,6 +155,11 @@ export const settlementDetailSchema = settlementSummarySchema.extend({
   canEditLines: z.boolean(),
   lines: z.array(settlementLineSchema),
   totals: settlementTotalsSchema,
+  closing: settlementClosingSchema,
+  /** Entries generated on authorization; empty before. */
+  entries: z.array(accountingEntrySchema),
+  /** Lines Control can assign; filled only for the person who may authorize. */
+  assignmentLines: z.array(assignmentLineSchema),
   history: z.array(
     z.object({
       id: z.number().int(),

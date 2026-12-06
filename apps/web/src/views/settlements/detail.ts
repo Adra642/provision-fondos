@@ -24,6 +24,7 @@ import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
 import { errorBox, linkClass, primaryButton, secondaryButton } from '../auth-form';
+import { buildAuthorizePanel, buildEntriesBlock } from './authorize-panel';
 import { buildLineForm } from './line-form';
 
 const row = (label: string, value: string | Node): HTMLElement =>
@@ -76,6 +77,7 @@ function renderDetail(
     });
   };
   for (const action of detail.allowedActions) {
+    if (action === 'authorize') continue; // Handled by the closing panel below.
     if (action === 'observe') {
       const button = el('button', {
         class: secondaryButton.replace('w-full', ''),
@@ -133,6 +135,9 @@ function renderDetail(
     facts,
     actionBar,
     ...(observeForm ? [observeForm] : []),
+    ...(detail.allowedActions.includes('authorize')
+      ? [buildAuthorizePanel(api, detail, message, reload)]
+      : []),
     message,
     el('h2', { class: 'text-lg font-medium', text: es.settlements.documents }),
     renderTable(
@@ -141,6 +146,7 @@ function renderDetail(
       es.settlements.noDocuments,
     ),
     totalsBlock(detail),
+    ...(detail.entries.length > 0 ? [buildEntriesBlock(detail.entries)] : []),
   ];
   if (detail.canEditLines && options) {
     sections.push(buildLineForm(api, detail.id, options, reloadWith));
@@ -185,6 +191,14 @@ function lineColumns(
     { header: t.expenseType, cell: (l) => l.expenseTypeName ?? es.common.none },
     { header: t.description, cell: (l) => l.description ?? es.common.none },
     { header: t.status, cell: (l) => (l.status === 0 ? t.active : t.rejected) },
+    ...(detail.lines.some((l) => l.budget)
+      ? [
+          {
+            header: es.settlements.closing.budget,
+            cell: (l: SettlementLineView) => l.budget?.label ?? es.common.none,
+          },
+        ]
+      : []),
     { header: t.receipt, cell: (l) => receiptCell(api, base, l, detail.canEditLines, context) },
   ];
   if (detail.canEditLines || canRejectLines) {

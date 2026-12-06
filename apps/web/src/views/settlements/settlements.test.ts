@@ -324,3 +324,134 @@ describe('settlement detail', () => {
     });
   });
 });
+
+describe('closing panel', () => {
+  const sent = (overrides: Record<string, unknown> = {}) =>
+    settlementDetailFixture({
+      status: 6,
+      allowedActions: ['observe', 'reject', 'authorize'],
+      lines: [
+        settlementLineFixture({ lineNumber: 1, description: 'Taxi' }),
+        settlementLineFixture({ lineNumber: 2, status: 1 }),
+        settlementLineFixture({
+          lineNumber: 3,
+          isRefund: true,
+          documentTypeName: 'Ingreso',
+          expenseTypeId: null,
+        }),
+      ],
+      totals: { expenses: '350.00', refunds: '0.00', requestAmount: '300.00', difference: '50.00' },
+      closing: { result: 'REIMBURSEMENT', amount: '50.00', limit: '100.00' },
+      assignmentLines: [
+        { breakdownId: 1, lineId: 1, label: 'Gastos de viaje · Transporte', available: '5000.00' },
+        { breakdownId: 1, lineId: 2, label: 'Gastos de viaje · Alojamiento', available: '10.00' },
+      ],
+      ...overrides,
+    });
+
+  const open = async (
+    detail: object,
+    extra?: (call: {
+      method: string;
+      path: string;
+    }) => { status: number; body?: unknown } | undefined,
+  ) => {
+    const recorder = createRecordingApi((call) => extra?.(call) ?? { status: 200, body: detail });
+    settlementDetailView(recorder.api)(container, context({ id: '12' }));
+    await settle();
+    return recorder;
+  };
+
+  it('shows how the settlement closes and offers a line only for active expenses', async () => {
+    await open(sent());
+    expect(getByText(container, es.settlements.closing.result.REIMBURSEMENT)).toBeTruthy();
+    expect(getByRole(container, 'button', { name: es.settlements.closing.authorize })).toBeTruthy();
+    expect(container.querySelectorAll('select[id^=assign-]')).toHaveLength(1);
+    expect(getByLabelText(container, /#1 · Taxi/)).toBeTruthy();
+  });
+
+  it('authorizes with no assignments by default', async () => {
+    const { calls } = await open(sent(), (call) =>
+      call.method === 'POST'
+        ? { status: 200, body: sent({ status: 2, allowedActions: [] }) }
+        : undefined,
+    );
+    fireEvent.click(getByRole(container, 'button', { name: es.settlements.closing.authorize }));
+    await settle();
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({
+      path: '/settlements/12/authorize',
+      body: { assignments: [] },
+    });
+  });
+
+  it('sends the budget line chosen for a document', async () => {
+    const { calls } = await open(sent(), (call) =>
+      call.method === 'POST'
+        ? { status: 200, body: sent({ status: 2, allowedActions: [] }) }
+        : undefined,
+    );
+    fireEvent.change(getByLabelText(container, /#1 · Taxi/), { target: { value: '1:2' } });
+    fireEvent.click(getByRole(container, 'button', { name: es.settlements.closing.authorize }));
+    await settle();
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      assignments: [{ lineNumber: 1, breakdownId: 1, lineId: 2 }],
+    });
+  });
+
+  it('disables authorizing when the difference is outside the limit', async () => {
+    await open(sent({ closing: { result: 'OUT_OF_LIMIT', amount: '200.00', limit: '100.00' } }));
+    const button = getByRole(container, 'button', {
+      name: es.settlements.closing.authorize,
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(getByText(container, es.settlements.closing.outOfLimitHelp)).toBeTruthy();
+  });
+
+  it('shows the balance error with the figures when the API refuses', async () => {
+    await open(sent(), (call) =>
+      call.method === 'POST'
+        ? {
+            status: 422,
+            body: {
+              statusCode: 422,
+              error: 'x',
+              message: 'Insufficient budget balance',
+              details: { available: '10.00', requested: '350.00' },
+            },
+          }
+        : undefined,
+    );
+    fireEvent.click(getByRole(container, 'button', { name: es.settlements.closing.authorize }));
+    await settle();
+    expect(getByRole(container, 'alert').textContent).toContain(es.errors.insufficientBudget);
+    expect(getByRole(container, 'alert').textContent).toContain('10.00');
+  });
+
+  it('does not show the panel to people who cannot authorize', async () => {
+    await open(sent({ allowedActions: [] }));
+    expect(queryByRole(container, 'button', { name: es.settlements.closing.authorize })).toBeNull();
+  });
+
+  it('shows the assigned lines and the entries once authorized', async () => {
+    await open(
+      sent({
+        status: 2,
+        allowedActions: [],
+        lines: [
+          settlementLineFixture({
+            budget: { breakdownId: 1, lineId: 1, label: 'Gastos de viaje · Transporte' },
+          }),
+        ],
+        entries: [
+          { account: '4070', debit: '0.00', credit: '300.00' },
+          { account: '6240', debit: '350.00', credit: '0.00' },
+          { account: '4650', debit: '0.00', credit: '50.00' },
+        ],
+      }),
+    );
+    expect(getByText(container, es.settlements.closing.entriesTitle)).toBeTruthy();
+    expect(getByText(container, '4650')).toBeTruthy();
+    expect(getByText(container, es.settlements.closing.budget)).toBeTruthy();
+    expect(container.textContent).toContain('Gastos de viaje · Transporte');
+  });
+});
