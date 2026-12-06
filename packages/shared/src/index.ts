@@ -1,4 +1,5 @@
 export * from './admin';
+export * from './catalogs';
 export * from './enums';
 export * from './money';
 export * from './reports';
