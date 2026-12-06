@@ -112,3 +112,19 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-06T15:25:13.336Z
 
 > i tested the requests process and it works, if theres something missing and you need questions let me know, if not start phase 4
+
+### 2026-12-06T15:38:57.565Z
+
+> for db testing use podman that is available on system, for further db testing use that, give me the steps for create the bucket on supabase project, the justificantes are optional or required for the proccess? confirm that.
+
+### 2026-12-06T15:52:33.348Z
+
+> how would you validate if the documents date fall in the request spending window? at the moment keep bandeja closed for the general user
+
+### 2026-12-06T15:54:06.363Z
+
+> Apply option B
+
+### 2026-12-06T15:57:00.674Z
+
+> yes commit the remaining open pr and merge
