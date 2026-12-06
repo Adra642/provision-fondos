@@ -10,6 +10,7 @@ import { TokenVerifier } from '../src/auth/auth.types';
 import { SupabaseTokenVerifier } from '../src/auth/supabase-token.verifier';
 import { Clock } from '../src/common/time/clock';
 import type { PrismaClient } from '../src/generated/client';
+import { ReceiptStorage } from '../src/modules/storage/receipt-storage';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestPrisma } from './test-db';
 
@@ -26,16 +27,38 @@ export const People = {
   admin: 'admin@fondos.test',
 } as const;
 
+/** In-memory receipt store used instead of Supabase Storage. */
+export class FakeReceiptStorage extends ReceiptStorage {
+  readonly files = new Map<string, { content: Uint8Array; contentType: string }>();
+
+  async upload(path: string, content: Uint8Array, contentType: string): Promise<void> {
+    this.files.set(path, { content, contentType });
+  }
+
+  async signedUrl(path: string): Promise<string> {
+    return `https://storage.test/sign/${path}?token=fake`;
+  }
+
+  async remove(path: string): Promise<void> {
+    this.files.delete(path);
+  }
+}
+
 export interface Caller {
   get(path: string): request.Test;
   post(path: string, body?: object): request.Test;
   put(path: string, body?: object): request.Test;
   patch(path: string, body?: object): request.Test;
+  delete(path: string): request.Test;
+  /** Uploads one file in the multipart field `file`. */
+  upload(path: string, content: Buffer, filename: string): request.Test;
 }
 
 export interface TestApp {
   app: INestApplication;
   prisma: PrismaClient;
+  /** Receipts stored during the test run. */
+  storage: FakeReceiptStorage;
   /** Authenticated caller for a seeded person. */
   as(email: string): Caller;
   close(): Promise<void>;
@@ -49,6 +72,7 @@ export async function createTestApp(controllers: unknown[] = []): Promise<TestAp
   const prisma = createTestPrisma();
   await seedDatabase(prisma, { period: 2026 });
   await prisma.person.updateMany({ data: { authUserId: null } });
+  const storage = new FakeReceiptStorage();
   const { publicKey, privateKey } = await generateKeyPair('ES256');
   const jwk = { ...(await exportJWK(publicKey)), alg: 'ES256', kid: 'test-key' };
   const verifier = new SupabaseTokenVerifier(SUPABASE_URL, createLocalJWKSet({ keys: [jwk] }));
@@ -60,6 +84,8 @@ export async function createTestApp(controllers: unknown[] = []): Promise<TestAp
     .useValue(prisma)
     .overrideProvider(TokenVerifier)
     .useValue(verifier)
+    .overrideProvider(ReceiptStorage)
+    .useValue(storage)
     .overrideProvider(Clock)
     .useValue({ now: () => NOW })
     .compile();
@@ -95,12 +121,20 @@ export async function createTestApp(controllers: unknown[] = []): Promise<TestAp
       post: (path, body) => call('post', path, body),
       put: (path, body) => call('put', path, body),
       patch: (path, body) => call('patch', path, body),
+      delete: (path) =>
+        request(app.getHttpServer()).delete(path).set('Authorization', `Bearer ${token}`),
+      upload: (path, content, filename) =>
+        request(app.getHttpServer())
+          .post(path)
+          .set('Authorization', `Bearer ${token}`)
+          .attach('file', content, filename),
     };
   };
 
   return {
     app,
     prisma,
+    storage,
     as,
     async close() {
       await app.close();
