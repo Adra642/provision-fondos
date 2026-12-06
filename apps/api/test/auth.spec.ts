@@ -52,6 +52,7 @@ describe('authentication and roles (API)', () => {
   beforeAll(async () => {
     prisma = createTestPrisma();
     await seedDatabase(prisma, { period: 2026 });
+    await prisma.person.updateMany({ data: { authUserId: null } });
     const { publicKey, privateKey } = await generateKeyPair('ES256');
     const jwk = { ...(await exportJWK(publicKey)), alg: 'ES256', kid: 'test-key' };
     const verifier = new SupabaseTokenVerifier(SUPABASE_URL, createLocalJWKSet({ keys: [jwk] }));

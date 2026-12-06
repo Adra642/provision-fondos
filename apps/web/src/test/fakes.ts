@@ -1,4 +1,5 @@
 import type { MeResponse } from '@provision/shared';
+import { createApiClient } from '../api/client';
 import type { AuthResult, AuthService, OAuthProvider } from '../auth/auth';
 
 /** In-memory AuthService for tests. */
@@ -66,3 +67,76 @@ export function fetchReturning(status: number, body: unknown): typeof fetch {
 
 /** Flushes pending promises and timers. */
 export const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+export interface RecordedCall {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+type Answer = { status: number; body?: unknown };
+
+/**
+ * ApiClient backed by a routing function; records every call so tests can assert on the
+ * requests the views send. A missing answer is a test error (status 500).
+ */
+export function createRecordingApi(route: (call: RecordedCall) => Answer | undefined) {
+  const calls: RecordedCall[] = [];
+  const fetchImpl = (async (url: string, init?: RequestInit) => {
+    const call: RecordedCall = {
+      method: init?.method ?? 'GET',
+      path: String(url).replace('http://api.test', ''),
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    };
+    calls.push(call);
+    const answer = route(call) ?? {
+      status: 500,
+      body: { statusCode: 500, error: 'x', message: 'unrouted' },
+    };
+    return new Response(answer.status === 204 ? null : JSON.stringify(answer.body ?? null), {
+      status: answer.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+  const api = createApiClient({
+    baseUrl: 'http://api.test',
+    getToken: async () => 'tok',
+    fetchImpl,
+  });
+  return { api, calls };
+}
+
+export function requestSummaryFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 7,
+    title: 'Viaje a cliente',
+    status: 0,
+    amount: '300.00',
+    requestDate: '2026-12-07',
+    requester: { id: 1, name: 'Ulises Comercial Perez' },
+    department: { id: 3, name: 'COMERCIAL' },
+    allowedActions: [],
+    ...overrides,
+  };
+}
+
+export function requestDetailFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    ...requestSummaryFixture(),
+    description: 'Visita comercial',
+    breakdownId: 1,
+    lineId: 1,
+    lineName: 'Transporte',
+    neededDate: '2026-12-20',
+    spendDays: 5,
+    deliveryDate: null,
+    maxSpendDate: null,
+    maxSettlementDate: null,
+    settlementId: null,
+    history: [
+      { id: 1, fromStatus: null, toStatus: 0, actor: 'Ulises', at: '2026-12-07T10:00:00.000Z' },
+    ],
+    observations: [],
+    ...overrides,
+  };
+}

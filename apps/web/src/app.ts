@@ -7,8 +7,15 @@ import { es } from './i18n/es';
 import { createGuards } from './router/guards';
 import { createRouter, type Route } from './router/router';
 import { createSessionController } from './state/session';
+import { adminBudgetsView } from './views/admin/budgets';
+import { adminDepartmentsView } from './views/admin/departments';
+import { adminIndexView } from './views/admin/index';
+import { adminUsersView } from './views/admin/users';
 import { loginView } from './views/login';
 import { registerView } from './views/register';
+import { requestDetailView } from './views/requests/detail';
+import { requestFormView } from './views/requests/form';
+import { requestListView } from './views/requests/list';
 import {
   forbiddenView,
   homeView,
@@ -17,6 +24,8 @@ import {
   pendingView,
   sessionErrorView,
 } from './views/simple-views';
+
+const BUSINESS_ROLES = [Role.General, Role.AreaManager, Role.Control, Role.Treasury, Role.Admin];
 
 interface AppDeps {
   auth: AuthService;
@@ -46,6 +55,8 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
     return state.status === 'ready' ? state.me : null;
   };
 
+  const hasRole = (role: Role): boolean => getMe()?.roles.includes(role) ?? false;
+
   const routes: Route[] = [
     { path: '/login', view: loginView(deps.auth), guards: [guards.guestOnly] },
     { path: '/registro', view: registerView(deps.auth), guards: [guards.guestOnly] },
@@ -59,6 +70,43 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
       ),
     },
     { path: '/sin-acceso', view: forbiddenView, guards: [guards.authenticated] },
+    {
+      path: '/solicitudes',
+      view: requestListView(api, { inbox: false, canCreate: () => hasRole(Role.General) }),
+      guards: [guards.hasRole(...BUSINESS_ROLES)],
+    },
+    {
+      path: '/solicitudes/nueva',
+      view: requestFormView(api, 'new'),
+      guards: [guards.hasRole(Role.General)],
+    },
+    {
+      path: '/solicitudes/:id/editar',
+      view: requestFormView(api, 'edit'),
+      guards: [guards.hasRole(Role.General)],
+    },
+    {
+      path: '/solicitudes/:id',
+      view: requestDetailView(api),
+      guards: [guards.hasRole(...BUSINESS_ROLES)],
+    },
+    {
+      path: '/bandeja',
+      view: requestListView(api, { inbox: true, canCreate: () => false }),
+      guards: [guards.hasRole(Role.AreaManager, Role.Control, Role.Treasury)],
+    },
+    { path: '/admin', view: adminIndexView, guards: [guards.hasRole(Role.Admin)] },
+    { path: '/admin/usuarios', view: adminUsersView(api), guards: [guards.hasRole(Role.Admin)] },
+    {
+      path: '/admin/departamentos',
+      view: adminDepartmentsView(api),
+      guards: [guards.hasRole(Role.Admin)],
+    },
+    {
+      path: '/admin/presupuestos',
+      view: adminBudgetsView(api, () => hasRole(Role.Admin)),
+      guards: [guards.hasRole(Role.Admin)],
+    },
     {
       path: '/',
       view: homeView(getMe),

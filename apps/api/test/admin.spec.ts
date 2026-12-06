@@ -1,0 +1,191 @@
+import { randomUUID } from 'node:crypto';
+import { PersonStatus } from '@provision/shared';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp, People, type TestApp } from './test-app';
+
+describe('administration (API)', () => {
+  let t: TestApp;
+  let comercialId: number;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    comercialId = (await t.prisma.department.findUniqueOrThrow({ where: { name: 'COMERCIAL' } }))
+      .id;
+  });
+
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('is closed to everybody but the Administrator', async () => {
+    for (const who of [People.user, People.manager, People.control, People.treasury]) {
+      expect((await t.as(who).get('/users')).status).toBe(403);
+      expect((await t.as(who).get('/departments')).status).toBe(403);
+      expect((await t.as(who).patch('/users/1', { isAdmin: true })).status).toBe(403);
+      expect((await t.as(who).put('/budgets/lines', {})).status).toBe(403);
+    }
+  });
+
+  it('lets Control read budgets but not change them', async () => {
+    const response = await t.as(People.control).get('/budgets?period=2026');
+    expect(response.status).toBe(200);
+    expect(response.body.length).toBeGreaterThan(0);
+    expect(response.body[0]).toHaveProperty('available');
+  });
+
+  describe('users', () => {
+    it('lists people and assigns a department to a pending account', async () => {
+      const pending = await t.prisma.person.create({ data: { email: 'pendiente@fondos.test' } });
+      const response = await t
+        .as(People.admin)
+        .patch(`/users/${pending.id}`, { departmentId: comercialId });
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ departmentName: 'COMERCIAL', status: 0 });
+      const list = await t.as(People.admin).get('/users');
+      expect(list.body.map((u: { email: string }) => u.email)).toContain('pendiente@fondos.test');
+    });
+
+    it('refuses to move or deactivate someone who manages a department', async () => {
+      const manager = await t.prisma.person.findFirstOrThrow({ where: { email: People.manager } });
+      const move = await t.as(People.admin).patch(`/users/${manager.id}`, { departmentId: null });
+      expect(move.status).toBe(422);
+      const off = await t
+        .as(People.admin)
+        .patch(`/users/${manager.id}`, { status: PersonStatus.Inactive });
+      expect(off.status).toBe(422);
+    });
+
+    it('rejects unknown departments and invalid bodies', async () => {
+      const person = await t.prisma.person.findFirstOrThrow({ where: { email: People.user } });
+      expect(
+        (await t.as(People.admin).patch(`/users/${person.id}`, { departmentId: 9999 })).status,
+      ).toBe(422);
+      expect(
+        (await t.as(People.admin).patch(`/users/${person.id}`, { documentType: 7 })).status,
+      ).toBe(400);
+      expect((await t.as(People.admin).patch('/users/99999', { isAdmin: true })).status).toBe(404);
+    });
+
+    it('re-hires: a new person keeps the data and the access link, the old one is inactive', async () => {
+      const authUserId = randomUUID();
+      const old = await t.prisma.person.create({
+        data: {
+          email: 'reingreso@fondos.test',
+          firstName: 'Rita',
+          departmentId: comercialId,
+          authUserId,
+        },
+      });
+      const response = await t.as(People.admin).post(`/users/${old.id}/rehire`);
+      expect(response.status).toBe(200);
+      expect(response.body.id).not.toBe(old.id);
+      expect(response.body).toMatchObject({
+        firstName: 'Rita',
+        departmentName: 'COMERCIAL',
+        hasAccess: true,
+      });
+      const oldAfter = await t.prisma.person.findUniqueOrThrow({ where: { id: old.id } });
+      expect(oldAfter).toMatchObject({ status: PersonStatus.Inactive, authUserId: null });
+      const fresh = await t.prisma.person.findUniqueOrThrow({ where: { id: response.body.id } });
+      expect(fresh.authUserId).toBe(authUserId);
+    });
+
+    it('does not re-hire the manager of a department', async () => {
+      const manager = await t.prisma.person.findFirstOrThrow({ where: { email: People.manager } });
+      expect((await t.as(People.admin).post(`/users/${manager.id}/rehire`)).status).toBe(422);
+    });
+  });
+
+  describe('departments', () => {
+    it('creates a department without manager and refuses duplicate names', async () => {
+      const created = await t.as(People.admin).post('/departments', { name: 'LOGISTICA' });
+      expect(created.status).toBe(201);
+      expect(created.body).toMatchObject({ name: 'LOGISTICA', managerId: null, memberCount: 0 });
+      expect((await t.as(People.admin).post('/departments', { name: 'LOGISTICA' })).status).toBe(
+        409,
+      );
+      expect((await t.as(People.admin).post('/departments', { name: '' })).status).toBe(400);
+    });
+
+    it('assigns a manager only among active members of the department', async () => {
+      const dept = (await t.as(People.admin).post('/departments', { name: 'COMPRAS' })).body;
+      const outsider = await t.prisma.person.findFirstOrThrow({ where: { email: People.user } });
+      const bad = await t
+        .as(People.admin)
+        .patch(`/departments/${dept.id}`, { managerId: outsider.id });
+      expect(bad.status).toBe(422);
+      const member = await t.prisma.person.create({
+        data: { email: 'jefa.compras@fondos.test', departmentId: dept.id },
+      });
+      const ok = await t
+        .as(People.admin)
+        .patch(`/departments/${dept.id}`, { managerId: member.id });
+      expect(ok.status).toBe(200);
+      expect(ok.body.managerId).toBe(member.id);
+    });
+  });
+
+  describe('budgets', () => {
+    const key = () => ({ period: 2026, departmentId: comercialId, breakdownId: 3, lineId: 1 });
+
+    it('creates budgets for a new year and updates amounts', async () => {
+      const put = (body: object) => t.as(People.admin).put('/budgets/lines', body);
+      expect(
+        (await put({ ...key(), period: 2027, allocated: '1000', extension: '0' })).status,
+      ).toBe(204);
+      const rows = await t.as(People.admin).get('/budgets?period=2027');
+      expect(rows.body[0]).toMatchObject({
+        allocated: '1000.00',
+        available: '1000.00',
+        periodStatus: 0,
+      });
+    });
+
+    it('never lets the total drop below what is already used', async () => {
+      await t.prisma.departmentBudgetLine.update({
+        where: { period_departmentId_breakdownId_lineId: key() },
+        data: { used: '800' },
+      });
+      const lower = await t
+        .as(People.admin)
+        .put('/budgets/lines', { ...key(), allocated: '500', extension: '0' });
+      expect(lower.status).toBe(422);
+      const equal = await t
+        .as(People.admin)
+        .put('/budgets/lines', { ...key(), allocated: '800', extension: '0' });
+      expect(equal.status).toBe(204);
+    });
+
+    it('rejects lines outside the catalog and invalid amounts', async () => {
+      const put = (body: object) => t.as(People.admin).put('/budgets/lines', body);
+      expect((await put({ ...key(), breakdownId: 9, lineId: 9, allocated: '10' })).status).toBe(
+        422,
+      );
+      expect((await put({ ...key(), allocated: '10.999' })).status).toBe(400);
+      expect((await put({ ...key(), departmentId: 9999, allocated: '10' })).status).toBe(422);
+    });
+
+    it('closes a period so its lines stop counting for authorizations', async () => {
+      const close = await t.as(People.admin).patch('/budgets/status', {
+        period: 2026,
+        departmentId: comercialId,
+        breakdownId: 2,
+        status: 1,
+      });
+      expect(close.status).toBe(204);
+      const rows = await t.as(People.admin).get('/budgets?period=2026');
+      const closed = rows.body.find(
+        (r: { departmentId: number; breakdownId: number }) =>
+          r.departmentId === comercialId && r.breakdownId === 2,
+      );
+      expect(closed.periodStatus).toBe(1);
+      const missing = await t.as(People.admin).patch('/budgets/status', {
+        period: 1999,
+        departmentId: comercialId,
+        breakdownId: 2,
+        status: 1,
+      });
+      expect(missing.status).toBe(404);
+    });
+  });
+});
