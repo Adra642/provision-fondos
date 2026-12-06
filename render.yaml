@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: provision-fondos-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        value: https://provision-fondos.vercel.app
+      - key: PORT
+        value: "3000"

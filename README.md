@@ -27,7 +27,11 @@ bun run db:seed        # datos semilla
 
 ## Despliegue
 
-Pendiente.
+- **Web:** Vercel, directorio raíz `apps/web` (ver `apps/web/vercel.json`).
+- **API:** Render con el `Dockerfile` de la raíz y `render.yaml`. La API corre sobre Bun (decisión 0012).
+- **Datos y autenticación:** Supabase.
+
+Variables: ver `.env.example`. La clave secreta de Supabase y `DATABASE_URL` solo existen en Render.
 
 ## Modelo de datos y reglas de negocio
 
