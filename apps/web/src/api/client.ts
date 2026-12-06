@@ -18,6 +18,9 @@ export interface ApiClient {
   post<T>(path: string, schema: ZodType<T>, body?: unknown): Promise<T>;
   put<T>(path: string, schema: ZodType<T>, body: unknown): Promise<T>;
   patch<T>(path: string, schema: ZodType<T>, body: unknown): Promise<T>;
+  delete<T>(path: string, schema: ZodType<T>): Promise<T>;
+  /** Sends one file as multipart form data in the field `file`. */
+  upload<T>(path: string, schema: ZodType<T>, file: File): Promise<T>;
   /** For endpoints that answer 204 without a body. */
   send(method: 'PUT' | 'PATCH' | 'POST', path: string, body?: unknown): Promise<void>;
 }
@@ -42,13 +45,14 @@ export function createApiClient(options: Options): ApiClient {
     const token = await options.getToken();
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     let response: Response;
     try {
       response = await doFetch(`${options.baseUrl}${path}`, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       });
     } catch {
       throw new ApiRequestError(0, 'network');
@@ -78,6 +82,14 @@ export function createApiClient(options: Options): ApiClient {
     },
     async patch(path, schema, body) {
       return parse(await call('PATCH', path, body), schema);
+    },
+    async delete(path, schema) {
+      return parse(await call('DELETE', path), schema);
+    },
+    async upload(path, schema, file) {
+      const form = new FormData();
+      form.append('file', file);
+      return parse(await call('POST', path, form), schema);
     },
     async send(method, path, body) {
       await call(method, path, body);

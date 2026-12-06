@@ -140,3 +140,65 @@ export function requestDetailFixture(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+export function settlementSummaryFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 12,
+    requestId: 7,
+    requestTitle: 'Viaje a cliente',
+    status: 0,
+    observationOrigin: null,
+    requester: { id: 1, name: 'Ulises Comercial Perez' },
+    department: { id: 3, name: 'COMERCIAL' },
+    date: '2026-12-07',
+    overdue: false,
+    allowedActions: [],
+    ...overrides,
+  };
+}
+
+export function settlementLineFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    lineNumber: 1,
+    documentTypeId: 1,
+    documentTypeName: 'Factura',
+    isRefund: false,
+    documentDate: '2026-12-08',
+    totalAmount: '121.00',
+    vatAmount: '21.00',
+    status: 0,
+    expenseTypeId: 1,
+    expenseTypeName: 'Transporte',
+    description: 'Taxi',
+    hasReceipt: false,
+    ...overrides,
+  };
+}
+
+export function settlementDetailFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    ...settlementSummaryFixture(),
+    requestAmount: '300.00',
+    maxSpendDate: '2026-12-12',
+    maxSettlementDate: '2026-12-22',
+    canEditLines: false,
+    lines: [],
+    totals: { expenses: '0.00', refunds: '0.00', requestAmount: '300.00', difference: '-300.00' },
+    history: [
+      { id: 1, fromStatus: null, toStatus: 0, actor: 'Ulises', at: '2026-12-07T10:00:00.000Z' },
+    ],
+    observations: [],
+    ...overrides,
+  };
+}
+
+export function settlementOptionsFixture() {
+  return {
+    documentTypes: [
+      { id: 1, name: 'Factura', hasVat: true, isRefund: false },
+      { id: 2, name: 'Boleta', hasVat: false, isRefund: false },
+      { id: 3, name: 'Ingreso de dinero', hasVat: false, isRefund: true },
+    ],
+    expenseTypes: [{ id: 1, name: 'Transporte', defaultDescription: 'Desplazamiento' }],
+  };
+}

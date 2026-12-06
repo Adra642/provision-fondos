@@ -16,6 +16,9 @@ import { registerView } from './views/register';
 import { requestDetailView } from './views/requests/detail';
 import { requestFormView } from './views/requests/form';
 import { requestListView } from './views/requests/list';
+import { settlementDetailView } from './views/settlements/detail';
+import { inboxView } from './views/settlements/inbox';
+import { settlementListView } from './views/settlements/list';
 import {
   forbiddenView,
   homeView,
@@ -91,8 +94,18 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
       guards: [guards.hasRole(...BUSINESS_ROLES)],
     },
     {
+      path: '/liquidaciones',
+      view: settlementListView(api),
+      guards: [guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Admin)],
+    },
+    {
+      path: '/liquidaciones/:id',
+      view: settlementDetailView(api),
+      guards: [guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Admin)],
+    },
+    {
       path: '/bandeja',
-      view: requestListView(api, { inbox: true, canCreate: () => false }),
+      view: inboxView(api),
       guards: [guards.hasRole(Role.AreaManager, Role.Control, Role.Treasury)],
     },
     { path: '/admin', view: adminIndexView, guards: [guards.hasRole(Role.Admin)] },

@@ -9,7 +9,8 @@ import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
 import { linkClass } from '../auth-form';
 
-const columns: Column<RequestSummary>[] = [
+/** Table columns shared by the request list and the inbox. */
+export const requestColumns: Column<RequestSummary>[] = [
   {
     header: es.requests.id,
     cell: (r) =>
@@ -50,7 +51,11 @@ export function requestListView(
       () => api.get(path, requestListSchema),
       (target, rows) => {
         target.append(
-          renderTable(columns, rows, options.inbox ? es.requests.inboxEmpty : es.requests.empty),
+          renderTable(
+            requestColumns,
+            rows,
+            options.inbox ? es.requests.inboxEmpty : es.requests.empty,
+          ),
         );
       },
     );

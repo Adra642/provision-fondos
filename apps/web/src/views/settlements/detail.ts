@@ -1,0 +1,368 @@
+import {
+  RECEIPT_MAX_BYTES,
+  RECEIPT_MIME_TYPES,
+  receiptLinkSchema,
+  type SettlementAction,
+  type SettlementDetail,
+  type SettlementLineView,
+  type SettlementOptions,
+  settlementDetailSchema,
+  settlementOptionsSchema,
+} from '@provision/shared';
+import type { ApiClient } from '../../api/client';
+import { loadInto } from '../../components/async';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  settlementStatusLabel,
+} from '../../components/format';
+import { actionErrorText } from '../../components/messages';
+import { settlementStatusBadge } from '../../components/status-badge';
+import { type Column, renderTable } from '../../components/table';
+import { el } from '../../dom';
+import { es } from '../../i18n/es';
+import type { View } from '../../router/router';
+import { errorBox, linkClass, primaryButton, secondaryButton } from '../auth-form';
+import { buildLineForm } from './line-form';
+
+const row = (label: string, value: string | Node): HTMLElement =>
+  el('div', { class: 'flex gap-2 py-1' }, [
+    el('dt', { class: 'w-56 font-medium', text: label }),
+    el('dd', {}, [value]),
+  ]);
+
+/** Settlement detail: documents, receipts, provisional totals and the actions allowed. */
+export function settlementDetailView(api: ApiClient): View {
+  return (container, context) => {
+    const id = Number(context.params.id);
+    const load = async () => {
+      const detail = await api.get(`/settlements/${id}`, settlementDetailSchema);
+      const options = detail.canEditLines
+        ? await api.get('/settlements/options', settlementOptionsSchema)
+        : null;
+      return { detail, options };
+    };
+    return loadInto(container, load, (target, data, reload) => {
+      target.append(renderDetail(api, data.detail, data.options, reload));
+    });
+  };
+}
+
+function renderDetail(
+  api: ApiClient,
+  detail: SettlementDetail,
+  options: SettlementOptions | null,
+  reload: () => void,
+): HTMLElement {
+  const message = errorBox();
+  const fail = (failure: unknown): void => {
+    message.textContent = actionErrorText(failure);
+  };
+  const canRejectLines =
+    detail.status === 6 && (detail.allowedActions as string[]).includes('observe');
+
+  const actionBar = el('div', { class: 'flex flex-wrap gap-2' });
+  const observeForm = detail.allowedActions.includes('observe')
+    ? buildObserveForm(api, detail.id, message, reload)
+    : null;
+  const buttons: HTMLButtonElement[] = [];
+  const run = (action: SettlementAction): void => {
+    for (const button of buttons) button.disabled = true;
+    message.textContent = '';
+    api.post(`/settlements/${detail.id}/${action}`, settlementDetailSchema).then(reload, (f) => {
+      fail(f);
+      for (const button of buttons) button.disabled = false;
+    });
+  };
+  for (const action of detail.allowedActions) {
+    if (action === 'observe') {
+      const button = el('button', {
+        class: secondaryButton.replace('w-full', ''),
+        text: es.actions.observe,
+        attrs: { type: 'button' },
+      });
+      button.addEventListener('click', () => observeForm?.classList.toggle('hidden'));
+      actionBar.append(button);
+      continue;
+    }
+    const button = el('button', {
+      class: (action === 'reject' ? secondaryButton : primaryButton).replace('w-full', ''),
+      text: es.actions[action],
+      attrs: { type: 'button' },
+    });
+    button.addEventListener('click', () => run(action));
+    buttons.push(button);
+    actionBar.append(button);
+  }
+
+  const facts = el('dl', { class: 'rounded bg-white p-4 shadow' }, [
+    row(es.settlements.status, settlementStatusBadge(detail.status)),
+    ...(detail.observationOrigin && detail.status === 3
+      ? [row(es.settlements.origin, es.settlements[`origin${detail.observationOrigin}`])]
+      : []),
+    row(
+      es.settlements.request,
+      el('a', {
+        class: linkClass,
+        text: `#${detail.requestId} · ${detail.requestTitle}`,
+        attrs: { href: `/solicitudes/${detail.requestId}` },
+      }),
+    ),
+    row(es.settlements.requester, detail.requester.name),
+    row(es.settlements.department, detail.department?.name ?? es.common.none),
+    row(es.settlements.requestAmount, formatMoney(detail.requestAmount)),
+    row(es.settlements.maxSpend, formatDate(detail.maxSpendDate)),
+    row(es.settlements.maxSettlement, formatDate(detail.maxSettlementDate)),
+  ]);
+
+  const overdue = detail.overdue
+    ? [
+        el('p', {
+          class: 'rounded bg-red-50 p-3 text-red-800',
+          text: es.settlements.overdueNotice,
+          attrs: { role: 'status' },
+        }),
+      ]
+    : [];
+
+  const reloadWith = (): void => reload();
+  const sections: Node[] = [
+    el('h1', { class: 'text-2xl font-semibold', text: `${es.settlements.title} #${detail.id}` }),
+    ...overdue,
+    facts,
+    actionBar,
+    ...(observeForm ? [observeForm] : []),
+    message,
+    el('h2', { class: 'text-lg font-medium', text: es.settlements.documents }),
+    renderTable(
+      lineColumns(api, detail, canRejectLines, { fail, reload: reloadWith, message }),
+      detail.lines,
+      es.settlements.noDocuments,
+    ),
+    totalsBlock(detail),
+  ];
+  if (detail.canEditLines && options) {
+    sections.push(buildLineForm(api, detail.id, options, reloadWith));
+  }
+  sections.push(
+    el('h2', { class: 'text-lg font-medium', text: es.settlements.observations }),
+    observationsBlock(detail),
+    el('h2', { class: 'text-lg font-medium', text: es.settlements.history }),
+    el(
+      'ol',
+      { class: 'list-decimal pl-6' },
+      detail.history.map((h) =>
+        el('li', {
+          text: `${h.fromStatus === null ? '' : `${settlementStatusLabel(h.fromStatus)} → `}${settlementStatusLabel(h.toStatus)} · ${h.actor} · ${formatDateTime(h.at)}`,
+        }),
+      ),
+    ),
+  );
+  return el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, sections);
+}
+
+interface LineContext {
+  fail(failure: unknown): void;
+  reload(): void;
+  message: HTMLElement;
+}
+
+function lineColumns(
+  api: ApiClient,
+  detail: SettlementDetail,
+  canRejectLines: boolean,
+  context: LineContext,
+): Column<SettlementLineView>[] {
+  const t = es.settlements.line;
+  const base = `/settlements/${detail.id}/lines`;
+  const columns: Column<SettlementLineView>[] = [
+    { header: t.number, cell: (l) => String(l.lineNumber) },
+    { header: t.type, cell: (l) => l.documentTypeName },
+    { header: t.date, cell: (l) => formatDate(l.documentDate) },
+    { header: t.total, cell: (l) => formatMoney(l.totalAmount) },
+    { header: t.vat, cell: (l) => formatMoney(l.vatAmount) },
+    { header: t.expenseType, cell: (l) => l.expenseTypeName ?? es.common.none },
+    { header: t.description, cell: (l) => l.description ?? es.common.none },
+    { header: t.status, cell: (l) => (l.status === 0 ? t.active : t.rejected) },
+    { header: t.receipt, cell: (l) => receiptCell(api, base, l, detail.canEditLines, context) },
+  ];
+  if (detail.canEditLines || canRejectLines) {
+    columns.push({
+      header: es.common.actions,
+      cell: (l) => lineActions(api, base, l, detail.canEditLines, canRejectLines, context),
+    });
+  }
+  return columns;
+}
+
+function smallButton(text: string, onClick: () => void): HTMLButtonElement {
+  const button = el('button', { class: 'underline', text, attrs: { type: 'button' } });
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function receiptCell(
+  api: ApiClient,
+  base: string,
+  line: SettlementLineView,
+  editable: boolean,
+  context: LineContext,
+): Node {
+  const cell = el('span', { class: 'flex flex-wrap items-center gap-2' });
+  if (line.hasReceipt) {
+    cell.append(
+      smallButton(es.settlements.line.viewReceipt, () => {
+        context.message.textContent = '';
+        api
+          .get(`${base}/${line.lineNumber}/receipt`, receiptLinkSchema)
+          .then((link) => window.open(link.url, '_blank', 'noopener,noreferrer'), context.fail);
+      }),
+    );
+  } else {
+    cell.append(el('span', { class: 'text-slate-500', text: es.settlements.line.noReceipt }));
+  }
+  if (editable && line.status === 0) {
+    cell.append(fileInput(api, base, line, context));
+  }
+  return cell;
+}
+
+function fileInput(
+  api: ApiClient,
+  base: string,
+  line: SettlementLineView,
+  context: LineContext,
+): HTMLElement {
+  const label = line.hasReceipt ? es.settlements.line.replace : es.settlements.line.attach;
+  const input = el('input', {
+    class: 'max-w-48 text-xs',
+    attrs: {
+      type: 'file',
+      accept: RECEIPT_MIME_TYPES.join(','),
+      'aria-label': `${label} ${line.lineNumber}`,
+    },
+  });
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    context.message.textContent = '';
+    if (
+      file.size > RECEIPT_MAX_BYTES ||
+      !(RECEIPT_MIME_TYPES as readonly string[]).includes(file.type)
+    ) {
+      context.message.textContent = es.settlements.line.fileInvalid;
+      input.value = '';
+      return;
+    }
+    api
+      .upload(`${base}/${line.lineNumber}/receipt`, settlementDetailSchema, file)
+      .then(context.reload, context.fail);
+  });
+  return input;
+}
+
+function lineActions(
+  api: ApiClient,
+  base: string,
+  line: SettlementLineView,
+  editable: boolean,
+  canReject: boolean,
+  context: LineContext,
+): Node {
+  const cell = el('span', { class: 'flex gap-2' });
+  if (line.status !== 0) return cell;
+  if (editable) {
+    cell.append(
+      smallButton(es.settlements.line.remove, () => {
+        context.message.textContent = '';
+        api
+          .delete(`${base}/${line.lineNumber}`, settlementDetailSchema)
+          .then(context.reload, context.fail);
+      }),
+    );
+  }
+  if (canReject) {
+    cell.append(
+      smallButton(es.settlements.line.reject, () => {
+        context.message.textContent = '';
+        api
+          .post(`${base}/${line.lineNumber}/reject`, settlementDetailSchema)
+          .then(context.reload, context.fail);
+      }),
+    );
+  }
+  return cell;
+}
+
+function totalsBlock(detail: SettlementDetail): HTMLElement {
+  return el('dl', { class: 'rounded bg-white p-4 shadow' }, [
+    el('h2', { class: 'pb-1 text-lg font-medium', text: es.settlements.totalsTitle }),
+    row(es.settlements.expenses, formatMoney(detail.totals.expenses)),
+    row(es.settlements.refunds, formatMoney(detail.totals.refunds)),
+    row(es.settlements.requestAmount, formatMoney(detail.totals.requestAmount)),
+    row(es.settlements.difference, formatMoney(detail.totals.difference)),
+    el('p', { class: 'pt-1 text-xs text-slate-500', text: es.settlements.differenceHelp }),
+  ]);
+}
+
+function observationsBlock(detail: SettlementDetail): HTMLElement {
+  if (detail.observations.length === 0) {
+    return el('p', { class: 'text-slate-600', text: es.settlements.noObservations });
+  }
+  return el(
+    'ul',
+    { class: 'space-y-2' },
+    detail.observations.map((o) =>
+      el('li', { class: 'rounded border bg-white p-3' }, [
+        el('p', { class: 'text-sm text-slate-500', text: `${o.author} · ${formatDateTime(o.at)}` }),
+        el('p', { text: o.text }),
+      ]),
+    ),
+  );
+}
+
+function buildObserveForm(
+  api: ApiClient,
+  id: number,
+  message: HTMLElement,
+  reload: () => void,
+): HTMLElement {
+  const text = el('textarea', {
+    class: 'mt-1 w-full rounded border border-slate-300 px-3 py-2',
+    attrs: { id: 'observation', rows: '3' },
+  });
+  const send = el('button', {
+    class: primaryButton.replace('w-full', ''),
+    text: es.settlements.sendObservation,
+    attrs: { type: 'submit' },
+  });
+  const form = el(
+    'form',
+    { class: 'hidden space-y-2 rounded bg-white p-4 shadow', attrs: { novalidate: '' } },
+    [
+      el('label', {
+        class: 'block text-sm font-medium',
+        text: es.settlements.observationText,
+        attrs: { for: 'observation' },
+      }),
+      text,
+      send,
+    ],
+  );
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!text.value.trim()) {
+      message.textContent = es.errors.rules.observationRequired;
+      return;
+    }
+    send.disabled = true;
+    api
+      .post(`/settlements/${id}/observe`, settlementDetailSchema, { text: text.value })
+      .then(reload, (failure: unknown) => {
+        message.textContent = actionErrorText(failure);
+        send.disabled = false;
+      });
+  });
+  return form;
+}

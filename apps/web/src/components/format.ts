@@ -19,6 +19,11 @@ export function formatDateTime(value: string): string {
   return new Date(value).toLocaleString('es-ES');
 }
 
+/** Spanish label of a settlement status code. */
+export function settlementStatusLabel(status: number): string {
+  return es.settlementStatus[status as keyof typeof es.settlementStatus] ?? String(status);
+}
+
 /** Spanish label of a request status code. */
 export function requestStatusLabel(status: number): string {
   return es.requestStatus[status as keyof typeof es.requestStatus] ?? String(status);

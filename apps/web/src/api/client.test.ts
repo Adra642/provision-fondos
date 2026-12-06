@@ -1,5 +1,6 @@
 import { meResponseSchema } from '@provision/shared';
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { fetchReturning, meFixture } from '../test/fakes';
 import { ApiRequestError, createApiClient } from './client';
 
@@ -55,5 +56,44 @@ describe('api client', () => {
     await expect(
       make(fetchReturning(200, { id: 'x' })).get('/me', meResponseSchema),
     ).rejects.toThrow();
+  });
+});
+
+describe('delete and upload', () => {
+  const schema = z.object({ ok: z.boolean() });
+
+  it('sends DELETE with the token', async () => {
+    const seen: { method?: string; auth?: string } = {};
+    const api = createApiClient({
+      baseUrl: 'http://api.test',
+      getToken: async () => 'tok',
+      fetchImpl: (async (_url: string, init?: RequestInit) => {
+        seen.method = init?.method;
+        seen.auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }) as typeof fetch,
+    });
+    expect(await api.delete('/x', schema)).toEqual({ ok: true });
+    expect(seen).toEqual({ method: 'DELETE', auth: 'Bearer tok' });
+  });
+
+  it('sends the file as multipart form data without forcing a JSON content type', async () => {
+    let sent: RequestInit | undefined;
+    const api = createApiClient({
+      baseUrl: 'http://api.test',
+      getToken: async () => 'tok',
+      fetchImpl: (async (_url: string, init?: RequestInit) => {
+        sent = init;
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }) as typeof fetch,
+    });
+    const file = new File(['%PDF-1.7'], 'a.pdf', { type: 'application/pdf' });
+    await api.upload('/x/receipt', schema, file);
+    const body = sent?.body;
+    expect(sent?.method).toBe('POST');
+    expect(body).toBeInstanceOf(FormData);
+    expect(body instanceof FormData && body.get('file')).toBeInstanceOf(File);
+    const headers = (sent?.headers ?? {}) as Record<string, string>;
+    expect(headers['Content-Type']).toBeUndefined();
   });
 });
