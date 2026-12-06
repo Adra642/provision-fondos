@@ -77,6 +77,13 @@
       "source": "prisma/skills",
       "sourceType": "github"
     },
+    "security-best-practices": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "f3a018deca655724357a5576d36026b78f174a97094d42d3ef5f7ff08c9c1f27",
+      "skillPath": "skills/.curated/security-best-practices/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
     "supabase": {
       "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
       "computedHash": "2fbff32fd63b7d31585cacf0ed43e5bf8d05dd20d6c0c751d256cb967a00eec1",
