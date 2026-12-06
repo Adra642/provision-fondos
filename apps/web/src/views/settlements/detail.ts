@@ -179,7 +179,7 @@ function lineColumns(
   const columns: Column<SettlementLineView>[] = [
     { header: t.number, cell: (l) => String(l.lineNumber) },
     { header: t.type, cell: (l) => l.documentTypeName },
-    { header: t.date, cell: (l) => formatDate(l.documentDate) },
+    { header: t.date, cell: (l) => dateCell(l) },
     { header: t.total, cell: (l) => formatMoney(l.totalAmount) },
     { header: t.vat, cell: (l) => formatMoney(l.vatAmount) },
     { header: t.expenseType, cell: (l) => l.expenseTypeName ?? es.common.none },
@@ -194,6 +194,22 @@ function lineColumns(
     });
   }
   return columns;
+}
+
+function dateCell(line: SettlementLineView): Node {
+  const cell = el('span', { class: 'flex flex-wrap items-center gap-1' }, [
+    formatDate(line.documentDate),
+  ]);
+  if (line.outsideWindow) {
+    cell.append(
+      el('span', {
+        class: 'rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800',
+        text: es.settlements.line.outsideWindow,
+        attrs: { title: es.settlements.line.outsideWindowHelp },
+      }),
+    );
+  }
+  return cell;
 }
 
 function smallButton(text: string, onClick: () => void): HTMLButtonElement {

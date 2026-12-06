@@ -164,6 +164,7 @@ export function settlementLineFixture(overrides: Record<string, unknown> = {}) {
     documentTypeName: 'Factura',
     isRefund: false,
     documentDate: '2026-12-08',
+    outsideWindow: false,
     totalAmount: '121.00',
     vatAmount: '21.00',
     status: 0,

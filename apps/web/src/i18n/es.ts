@@ -99,6 +99,9 @@ export const es = {
       receipt: 'Justificante',
       active: 'Activo',
       rejected: 'Rechazado',
+      outsideWindow: 'Fuera de plazo',
+      outsideWindowHelp:
+        'La fecha del documento es anterior a la entrega o posterior a la fecha máxima de gasto.',
       noReceipt: 'Sin justificante',
       viewReceipt: 'Ver justificante',
       attach: 'Adjuntar justificante',

@@ -116,6 +116,22 @@ describe('settlements (API)', () => {
       expect((await detail(id)).lines).toHaveLength(0);
     });
 
+    it('saves documents outside the spending window and only marks them', async () => {
+      const id = await openSettlement();
+      // Delivered 2026-12-07 with 5 spend days: the window is 2026-12-07 to 2026-12-12.
+      const dates = ['2026-12-06', '2026-12-07', '2026-12-12', '2026-12-13'];
+      let last = await addLine(id, { documentDate: dates[0] });
+      for (const documentDate of dates.slice(1)) last = await addLine(id, { documentDate });
+      expect(last.status).toBe(201);
+      expect(last.body.lines.map((l: { outsideWindow: boolean }) => l.outsideWindow)).toEqual([
+        true,
+        false,
+        false,
+        true,
+      ]);
+      expect((await act(People.user, id, 'submit')).status).toBe(200);
+    });
+
     it('accepts a document without VAT and a refund without expense type', async () => {
       const id = await openSettlement();
       const ticket = await addLine(id, {

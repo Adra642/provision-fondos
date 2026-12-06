@@ -69,6 +69,8 @@ export const settlementLineSchema = z.object({
   documentTypeName: z.string(),
   isRefund: z.boolean(),
   documentDate: z.string(),
+  /** Dated before delivery or after the maximum spend date. Informational only. */
+  outsideWindow: z.boolean(),
   totalAmount: z.string(),
   vatAmount: z.string(),
   /** 0 active, 1 rejected by Control de Gestión. */

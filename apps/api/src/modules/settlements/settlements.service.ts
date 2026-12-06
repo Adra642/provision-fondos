@@ -43,6 +43,7 @@ import {
   SettlementsRepository,
   type SettlementsTx,
 } from './settlements.repository';
+import { isOutsideSpendWindow } from './spend-window';
 
 /** A receipt as received from the upload. */
 export interface ReceiptUpload {
@@ -373,7 +374,7 @@ export class SettlementsService {
       maxSettlementDate: date(row.request.maxSettlementDate),
       canEditLines:
         canEditLines(row.status, originOf(row)) && isActor('REQUESTER', user, factsOf(row)),
-      lines: row.lines.map(toLineView),
+      lines: row.lines.map((line) => toLineView(line, row)),
       totals: {
         expenses: figures.expenses.toFixed(2),
         refunds: figures.refunds.toFixed(2),
@@ -412,13 +413,18 @@ function findLine(row: SettlementRow, lineNumber: number): LineRow {
   return line;
 }
 
-function toLineView(line: LineRow): SettlementLineView {
+function toLineView(line: LineRow, row: SettlementRow): SettlementLineView {
   return {
     lineNumber: line.lineNumber,
     documentTypeId: line.documentTypeId,
     documentTypeName: line.documentType.name,
     isRefund: line.documentType.isRefund,
     documentDate: toDateString(line.documentDate),
+    outsideWindow: isOutsideSpendWindow(
+      line.documentDate,
+      row.request.deliveryDate,
+      row.request.maxSpendDate,
+    ),
     totalAmount: line.totalAmount.toFixed(2),
     vatAmount: line.vatAmount.toFixed(2),
     status: line.status,

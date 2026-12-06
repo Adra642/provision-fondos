@@ -1,5 +1,6 @@
 import {
   fireEvent,
+  getAllByText,
   getByLabelText,
   getByRole,
   getByText,
@@ -123,6 +124,19 @@ describe('settlement detail', () => {
     expect(container.textContent).toContain('-179,00');
     expect(getByText(container, es.settlements.line.rejected)).toBeTruthy();
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+  });
+
+  it('marks a document dated outside the spending window without hiding it', async () => {
+    await open(
+      settlementDetailFixture({
+        lines: [
+          settlementLineFixture(),
+          settlementLineFixture({ lineNumber: 2, outsideWindow: true }),
+        ],
+      }),
+    );
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(getAllByText(container, es.settlements.line.outsideWindow)).toHaveLength(1);
   });
 
   it('warns about an overdue settlement', async () => {

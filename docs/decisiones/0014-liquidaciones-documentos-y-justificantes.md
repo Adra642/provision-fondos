@@ -17,6 +17,6 @@ La Fase 4 implementa el ciclo de la liquidación hasta Control de Gestión. `doc
 - Una liquidación vencida (decisión 0007) solo se marca.
 
 ## Consecuencias
-- La fecha del documento no se valida contra los plazos de la solicitud porque el dominio no lo define.
+- La fecha del documento se marca, no se valida, contra los plazos de la solicitud (decisión 0015).
 - El bucket `justificantes` debe existir como privado en cada proyecto de Supabase antes de subir archivos.
 - La autorización final (6→2) y el cierre llegan en la Fase 5 y reutilizan los totales y la tabla de transiciones.
