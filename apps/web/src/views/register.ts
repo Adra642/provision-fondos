@@ -1,0 +1,86 @@
+import type { AuthService } from '../auth/auth';
+import { el } from '../dom';
+import { es } from '../i18n/es';
+import type { View } from '../router/router';
+import { cardClass, errorBox, fieldRow, linkClass, primaryButton } from './auth-form';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Registration screen. Email confirmation stays on, so a new account first asks to confirm. */
+export function registerView(auth: AuthService): View {
+  return (container) => {
+    const email = fieldRow({
+      id: 'email',
+      label: es.register.email,
+      type: 'email',
+      autocomplete: 'email',
+    });
+    const password = fieldRow({
+      id: 'password',
+      label: es.register.password,
+      type: 'password',
+      autocomplete: 'new-password',
+    });
+    const confirm = fieldRow({
+      id: 'confirm',
+      label: es.register.confirm,
+      type: 'password',
+      autocomplete: 'new-password',
+    });
+    const error = errorBox();
+    const info = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
+    const submit = el('button', {
+      class: primaryButton,
+      text: es.register.submit,
+      attrs: { type: 'submit' },
+    });
+    const form = el('form', { class: 'space-y-4', attrs: { novalidate: '' } }, [
+      email.row,
+      password.row,
+      confirm.row,
+      error,
+      info,
+      submit,
+    ]);
+
+    const validate = (): string | null => {
+      if (!EMAIL_PATTERN.test(email.input.value.trim())) return es.validation.emailRequired;
+      if (password.input.value.length < 8) return es.validation.passwordShort;
+      if (password.input.value !== confirm.input.value) return es.validation.passwordMismatch;
+      return null;
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      error.textContent = '';
+      info.textContent = '';
+      const problem = validate();
+      if (problem) {
+        error.textContent = problem;
+        return;
+      }
+      submit.disabled = true;
+      void auth
+        .signUp(email.input.value.trim(), password.input.value)
+        .then((result) => {
+          if (!result.ok) error.textContent = es.authErrors[result.error];
+          else if (result.needsConfirmation) info.textContent = es.register.checkEmail;
+        })
+        .finally(() => {
+          submit.disabled = false;
+        });
+    });
+
+    container.append(
+      el('main', { class: cardClass }, [
+        el('h1', { class: 'text-2xl font-semibold', text: es.register.title }),
+        form,
+        el('p', { class: 'text-sm' }, [
+          `${es.register.haveAccount} `,
+          el('a', { class: linkClass, text: es.register.loginLink, attrs: { href: '/login' } }),
+        ]),
+      ]),
+    );
+    return undefined;
+  };
+}
