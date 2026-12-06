@@ -1,0 +1,128 @@
+import {
+  type SettlementDetail,
+  type SettlementOptions,
+  settlementDetailSchema,
+  settlementLineInputSchema,
+} from '@provision/shared';
+import type { ApiClient } from '../../api/client';
+import { actionErrorText } from '../../components/messages';
+import { el } from '../../dom';
+import { es } from '../../i18n/es';
+import { errorBox, primaryButton } from '../auth-form';
+
+const inputClass = 'mt-1 w-full rounded border border-slate-300 px-3 py-2';
+
+function labelled(label: string, id: string, control: HTMLElement, hint?: string): HTMLElement {
+  const children: Node[] = [
+    el('label', { class: 'block text-sm font-medium', text: label, attrs: { for: id } }),
+    control,
+  ];
+  if (hint) children.push(el('p', { class: 'text-xs text-slate-500', text: hint }));
+  return el('div', {}, children);
+}
+
+/**
+ * Form to add a document. Fields follow the document type: no VAT input for types
+ * without VAT and no expense type for refunds. The body is checked with the shared schema
+ * before it is sent; the API repeats every check.
+ */
+export function buildLineForm(
+  api: ApiClient,
+  settlementId: number,
+  options: SettlementOptions,
+  onSaved: (detail: SettlementDetail) => void,
+): HTMLElement {
+  const message = errorBox();
+  const type = el('select', { class: inputClass, attrs: { id: 'documentType' } }, [
+    el('option', { text: es.settlements.line.chooseType, attrs: { value: '' } }),
+    ...options.documentTypes.map((t) =>
+      el('option', { text: t.name, attrs: { value: String(t.id) } }),
+    ),
+  ]);
+  const date = el('input', { class: inputClass, attrs: { id: 'documentDate', type: 'date' } });
+  const total = el('input', {
+    class: inputClass,
+    attrs: { id: 'totalAmount', inputmode: 'decimal', type: 'text' },
+  });
+  const vat = el('input', {
+    class: inputClass,
+    attrs: { id: 'vatAmount', inputmode: 'decimal', type: 'text' },
+  });
+  vat.value = '0';
+  const expense = el('select', { class: inputClass, attrs: { id: 'expenseType' } }, [
+    el('option', { text: es.settlements.line.chooseExpense, attrs: { value: '' } }),
+    ...options.expenseTypes.map((t) =>
+      el('option', { text: t.name, attrs: { value: String(t.id) } }),
+    ),
+  ]);
+  const description = el('input', {
+    class: inputClass,
+    attrs: { id: 'description', maxlength: '500', type: 'text' },
+  });
+  const submit = el('button', {
+    class: primaryButton.replace('w-full', ''),
+    text: es.settlements.line.add,
+    attrs: { type: 'submit' },
+  });
+
+  const vatRow = labelled(es.settlements.line.vat, 'vatAmount', vat);
+  const vatHelp = el('p', {
+    class: 'hidden text-xs text-slate-500',
+    text: es.settlements.line.vatHelp,
+  });
+  vatRow.append(vatHelp);
+  const expenseRow = labelled(es.settlements.line.expenseType, 'expenseType', expense);
+
+  const selectedType = () => options.documentTypes.find((t) => String(t.id) === type.value);
+  type.addEventListener('change', () => {
+    const chosen = selectedType();
+    const noVat = chosen !== undefined && !chosen.hasVat;
+    vat.disabled = noVat;
+    vatHelp.classList.toggle('hidden', !noVat);
+    if (noVat) vat.value = '0';
+    expenseRow.classList.toggle('hidden', chosen?.isRefund === true);
+    if (chosen?.isRefund) expense.value = '';
+  });
+
+  const form = el(
+    'form',
+    { class: 'space-y-3 rounded bg-white p-4 shadow', attrs: { novalidate: '' } },
+    [
+      el('h3', { class: 'text-lg font-medium', text: es.settlements.line.addTitle }),
+      labelled(es.settlements.line.type, 'documentType', type),
+      labelled(es.settlements.line.date, 'documentDate', date),
+      labelled(es.settlements.line.total, 'totalAmount', total, es.settlements.line.amountHelp),
+      vatRow,
+      expenseRow,
+      labelled(es.settlements.line.description, 'description', description),
+      message,
+      submit,
+    ],
+  );
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    message.textContent = '';
+    const parsed = settlementLineInputSchema.safeParse({
+      documentTypeId: Number(type.value),
+      documentDate: date.value,
+      totalAmount: total.value.trim(),
+      vatAmount: vat.value.trim() || '0',
+      expenseTypeId: expense.value ? Number(expense.value) : null,
+      description: description.value.trim() || null,
+    });
+    if (!parsed.success) {
+      message.textContent = es.settlements.line.invalid;
+      return;
+    }
+    submit.disabled = true;
+    api.post(`/settlements/${settlementId}/lines`, settlementDetailSchema, parsed.data).then(
+      (detail) => onSaved(detail),
+      (failure: unknown) => {
+        message.textContent = actionErrorText(failure);
+        submit.disabled = false;
+      },
+    );
+  });
+  return form;
+}

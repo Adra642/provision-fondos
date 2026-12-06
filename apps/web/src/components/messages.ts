@@ -10,6 +10,7 @@ export function actionErrorText(error: unknown): string {
   }
   if (error.status === 0) return es.errors.network;
   if (error.status === 403) return es.errors.forbidden;
+  if (error.status === 413) return es.errors.tooLarge;
   if (error.status === 404) return es.errors.notFound;
   if (error.status === 409) return es.errors.conflict;
   if (error.status === 422) return `${es.errors.rule}: ${ruleText(error.message)}`;
@@ -27,6 +28,12 @@ const RULES: [RegExp, string][] = [
   [/budget line does not exist/i, es.errors.rules.lineMissing],
   [/lower than the amount already used/i, es.errors.rules.totalBelowUsed],
   [/active member of the department/i, es.errors.rules.managerMustBeMember],
+  [/at least one document/i, es.errors.rules.noDocuments],
+  [/VAT exceeds/i, es.errors.rules.vatExceedsTotal],
+  [/carries no VAT/i, es.errors.rules.noVatAllowed],
+  [/expense type is required/i, es.errors.rules.expenseTypeRequired],
+  [/unknown (document|expense) type/i, es.errors.rules.unknownCatalog],
+  [/PDF, JPG or PNG/i, es.errors.rules.fileType],
 ];
 
 function ruleText(message: string): string {

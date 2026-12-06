@@ -17,6 +17,7 @@ import {
 } from '@provision/shared';
 import type { CurrentUser } from '../../auth/auth.types';
 import { readScopeFor } from '../../auth/read-scope.policy';
+import { fullName } from '../../common/people/full-name';
 import {
   addDays,
   Clock,
@@ -317,14 +318,4 @@ export class RequestsService {
       })),
     };
   }
-}
-
-function fullName(person: {
-  firstName: string | null;
-  lastName1: string | null;
-  lastName2: string | null;
-  email: string;
-}): string {
-  const name = [person.firstName, person.lastName1, person.lastName2].filter(Boolean).join(' ');
-  return name || person.email;
 }

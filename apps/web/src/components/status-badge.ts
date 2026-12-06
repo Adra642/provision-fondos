@@ -1,5 +1,5 @@
 import { el } from '../dom';
-import { requestStatusLabel } from './format';
+import { requestStatusLabel, settlementStatusLabel } from './format';
 
 const COLORS: Record<number, string> = {
   0: 'bg-slate-200 text-slate-800',
@@ -11,10 +11,19 @@ const COLORS: Record<number, string> = {
   6: 'bg-zinc-200 text-zinc-700',
 };
 
-/** Colored label of a request status. */
-export function requestStatusBadge(status: number): HTMLElement {
+function badge(status: number, text: string): HTMLElement {
   return el('span', {
     class: `rounded px-2 py-0.5 text-xs font-medium ${COLORS[status] ?? COLORS[0]}`,
-    text: requestStatusLabel(status),
+    text,
   });
+}
+
+/** Colored label of a request status. */
+export function requestStatusBadge(status: number): HTMLElement {
+  return badge(status, requestStatusLabel(status));
+}
+
+/** Colored label of a settlement status. */
+export function settlementStatusBadge(status: number): HTMLElement {
+  return badge(status, settlementStatusLabel(status));
 }
