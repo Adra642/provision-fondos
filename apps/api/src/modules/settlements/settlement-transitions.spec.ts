@@ -89,6 +89,7 @@ describe('settlement transition table', () => {
     expect(target(SettlementAction.Revert)).toBe(S.Editing);
     expect(target(SettlementAction.Send)).toBe(S.SentToControl);
     expect(target(SettlementAction.Return)).toBe(S.Editing);
+    expect(target(SettlementAction.Authorize)).toBe(S.Authorized);
   });
 
   it('never leaves a final status', () => {
@@ -156,7 +157,11 @@ describe('settlement actors', () => {
     ]);
     expect(allowedActions(manager, facts(S.Approved))).toEqual(['revert', 'send']);
     expect(allowedActions(manager, facts(S.Observed, 'CONTROL'))).toEqual(['send', 'return']);
-    expect(allowedActions(control, facts(S.SentToControl))).toEqual(['observe', 'reject']);
+    expect(allowedActions(control, facts(S.SentToControl))).toEqual([
+      'observe',
+      'reject',
+      'authorize',
+    ]);
     expect(allowedActions(treasury, facts(S.PendingApproval))).toEqual([]);
   });
 });

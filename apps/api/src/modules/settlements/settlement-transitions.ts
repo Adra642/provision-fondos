@@ -19,12 +19,14 @@ export interface SettlementTransition {
   setsOrigin?: ObservationOrigin;
 }
 
-const { Editing, Approved, Observed, Rejected, PendingApproval, SentToControl } = SettlementStatus;
+const { Editing, Approved, Authorized, Observed, Rejected, PendingApproval, SentToControl } =
+  SettlementStatus;
 const { Area, Control } = ObservationOrigin;
 
 /**
  * The single transition table of the settlement (docs/dominio.md section 3).
- * Rejected is final. Authorization (6 to 2) belongs to the closing step and is not here.
+ * Rejected and Authorized are final. `authorize` also checks the closing rules (difference
+ * limit, budget balance), which live in the service.
  * `observe` and `reject` appear twice: the area manager acts on 5 and Control on 6.
  * A source with an origin only matches an Observed settlement from that origin.
  */
@@ -92,6 +94,12 @@ export const SETTLEMENT_TRANSITIONS: readonly SettlementTransition[] = [
     to: Rejected,
     actor: 'CONTROL',
     setsOrigin: Control,
+  },
+  {
+    action: SettlementAction.Authorize,
+    from: [{ status: SentToControl }],
+    to: Authorized,
+    actor: 'CONTROL',
   },
 ];
 

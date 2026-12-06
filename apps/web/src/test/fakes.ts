@@ -168,6 +168,7 @@ export function settlementLineFixture(overrides: Record<string, unknown> = {}) {
     totalAmount: '121.00',
     vatAmount: '21.00',
     status: 0,
+    budget: null,
     expenseTypeId: 1,
     expenseTypeName: 'Transporte',
     description: 'Taxi',
@@ -185,6 +186,9 @@ export function settlementDetailFixture(overrides: Record<string, unknown> = {})
     canEditLines: false,
     lines: [],
     totals: { expenses: '0.00', refunds: '0.00', requestAmount: '300.00', difference: '-300.00' },
+    closing: { result: 'OUT_OF_LIMIT', amount: '300.00', limit: '100.00' },
+    entries: [],
+    assignmentLines: [],
     history: [
       { id: 1, fromStatus: null, toStatus: 0, actor: 'Ulises', at: '2026-12-07T10:00:00.000Z' },
     ],

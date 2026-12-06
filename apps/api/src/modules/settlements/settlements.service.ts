@@ -8,11 +8,14 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
+  ClosingResult,
   LineStatus,
   ObservationOrigin,
+  ParameterKey,
   RECEIPT_MAX_BYTES,
   type ReceiptLink,
   type SettlementAction,
+  type SettlementAuthorizeInput,
   type SettlementDetail,
   type SettlementLineInput,
   type SettlementLineView,
@@ -23,10 +26,12 @@ import {
 import type { CurrentUser } from '../../auth/auth.types';
 import { readScopeFor } from '../../auth/read-scope.policy';
 import { fullName } from '../../common/people/full-name';
-import { Clock, toDateString, todayInMadrid } from '../../common/time/clock';
+import { Clock, currentPeriod, toDateString, todayInMadrid } from '../../common/time/clock';
 import { Prisma } from '../../generated/client';
 import { detectReceiptType, extensionFor } from '../storage/file-type';
 import { ReceiptStorage } from '../storage/receipt-storage';
+import { selectAdjustment } from './closing/adjustment';
+import { closeSettlement } from './closing/authorize';
 import { computeFigures } from './settlement-totals';
 import {
   allowedActions,
@@ -109,6 +114,7 @@ export class SettlementsService {
     action: SettlementAction,
     observation?: string,
   ): Promise<SettlementDetail> {
+    if (action === 'authorize') throw new UnprocessableEntityException('Use the authorize route');
     const now = this.clock.now();
     await this.repository.runInTransaction(async (tx) => {
       const row = await this.lockVisible(tx, user, id);
@@ -133,6 +139,39 @@ export class SettlementsService {
       if (transition.to === SettlementStatus.Rejected) {
         await tx.createNext(row.requestId, row.creatorId);
       }
+    });
+    return this.afterAction(user, id);
+  }
+
+  /**
+   * Control de Gestión authorizes a settlement sent to it. In one transaction it assigns
+   * the budget lines, checks the difference limit and each line's balance with the rows
+   * locked, raises `used`, and stores the adjustment and the accounting entries.
+   * Errors: 403 not Control, 404, 409 wrong state, 422 difference outside the limit,
+   * invalid assignment or insufficient balance (nothing is stored in that case).
+   */
+  async authorize(
+    user: CurrentUser,
+    id: number,
+    input: SettlementAuthorizeInput,
+  ): Promise<SettlementDetail> {
+    const now = this.clock.now();
+    await this.repository.runInTransaction(async (tx) => {
+      const row = await this.lockVisible(tx, user, id);
+      const resolution = resolveTransition('authorize', user, factsOf(row));
+      if (resolution.kind === 'forbidden') throw new ForbiddenException('Not allowed to do this');
+      if (resolution.kind === 'wrong-state') {
+        throw new ConflictException(`Cannot authorize a settlement in status ${row.status}`);
+      }
+      await closeSettlement(tx, row, input, currentPeriod(now));
+      const to = resolution.transition.to;
+      await tx.update(id, {
+        status: to,
+        observationOrigin: null,
+        authorizerId: user.personId,
+        authorizedAt: now,
+      });
+      await tx.addHistory(id, row.status, to, user.personId);
     });
     return this.afterAction(user, id);
   }
@@ -355,6 +394,25 @@ export class SettlementsService {
     return today > toDateString(row.request.maxSettlementDate);
   }
 
+  /** Budget lines Control may assign, only for the person who can authorize now. */
+  private async assignmentLines(
+    row: SettlementRow,
+    actions: readonly SettlementAction[],
+  ): Promise<SettlementDetail['assignmentLines']> {
+    const departmentId = row.request.requester.departmentId;
+    if (!actions.includes('authorize') || departmentId === null) return [];
+    const lines = await this.repository.budgetLineOptions(
+      currentPeriod(this.clock.now()),
+      departmentId,
+    );
+    return lines.map((line) => ({
+      breakdownId: line.breakdownId,
+      lineId: line.lineId,
+      label: `${line.line.breakdown.name} · ${line.line.name}`,
+      available: line.allocated.plus(line.extension).minus(line.used).toFixed(2),
+    }));
+  }
+
   private async toDetail(row: SettlementRow, user: CurrentUser): Promise<SettlementDetail> {
     const extras = await this.repository.detailExtras(row.id);
     const names = new Map(extras.people.map((person) => [person.id, fullName(person)]));
@@ -367,8 +425,12 @@ export class SettlementsService {
       })),
       row.request.amount,
     );
+    const summary = this.toSummary(row, user);
+    const limit = new Prisma.Decimal(
+      await this.repository.stringParameter(ParameterKey.DifferenceLimit),
+    );
     return {
-      ...this.toSummary(row, user),
+      ...summary,
       requestAmount: row.request.amount.toFixed(2),
       maxSpendDate: date(row.request.maxSpendDate),
       maxSettlementDate: date(row.request.maxSettlementDate),
@@ -381,6 +443,16 @@ export class SettlementsService {
         requestAmount: row.request.amount.toFixed(2),
         difference: figures.difference.toFixed(2),
       },
+      closing: closingView(figures.difference, limit),
+      entries:
+        row.status === SettlementStatus.Authorized
+          ? (await this.repository.entries(row.id)).map((entry) => ({
+              account: entry.account,
+              debit: entry.debit.toFixed(2),
+              credit: entry.credit.toFixed(2),
+            }))
+          : [],
+      assignmentLines: await this.assignmentLines(row, summary.allowedActions),
       history: extras.history.map((entry) => ({
         id: entry.id,
         fromStatus: entry.fromStatus,
@@ -396,6 +468,15 @@ export class SettlementsService {
       })),
     };
   }
+}
+
+function closingView(difference: Prisma.Decimal, limit: Prisma.Decimal) {
+  const strategy = selectAdjustment(difference, limit);
+  return {
+    result: strategy?.result ?? ClosingResult.OutOfLimit,
+    amount: (strategy ? strategy.amount(difference) : difference.abs()).toFixed(2),
+    limit: limit.toFixed(2),
+  };
 }
 
 function factsOf(row: SettlementRow): SettlementFacts {
@@ -428,6 +509,13 @@ function toLineView(line: LineRow, row: SettlementRow): SettlementLineView {
     totalAmount: line.totalAmount.toFixed(2),
     vatAmount: line.vatAmount.toFixed(2),
     status: line.status,
+    budget: line.budgetLine
+      ? {
+          breakdownId: line.budgetLine.breakdownId,
+          lineId: line.budgetLine.lineId,
+          label: `${line.budgetLine.line.breakdown.name} · ${line.budgetLine.line.name}`,
+        }
+      : null,
     expenseTypeId: line.expenseTypeId,
     expenseTypeName: line.expenseType?.name ?? null,
     description: line.description,
