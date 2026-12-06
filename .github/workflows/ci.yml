@@ -40,6 +40,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: verify
     env:
+      VITE_SUPABASE_URL: https://placeholder.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+      VITE_API_URL: http://localhost:3000
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/provision_fondos
       TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
