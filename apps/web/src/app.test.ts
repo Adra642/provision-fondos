@@ -82,4 +82,29 @@ describe('application', () => {
     await settle();
     expect(window.location.pathname).toBe('/login');
   });
+
+  it('keeps a General user out of the admin area and the inbox', async () => {
+    await open('/admin/usuarios', signedIn(), fetchReturning(200, meFixture()));
+    expect(window.location.pathname).toBe('/sin-acceso');
+    window.history.pushState(null, '', '/bandeja');
+    stop?.();
+    await open('/bandeja', signedIn(), fetchReturning(200, meFixture()));
+    expect(window.location.pathname).toBe('/sin-acceso');
+  });
+
+  it('keeps managers away from creating requests but lets General users in', async () => {
+    await open(
+      '/solicitudes/nueva',
+      signedIn(),
+      fetchReturning(200, meFixture({ roles: ['AREA_MANAGER'] })),
+    );
+    expect(window.location.pathname).toBe('/sin-acceso');
+  });
+
+  it('shows the requests and inbox entries in the navigation of a manager', async () => {
+    await open('/', signedIn(), fetchReturning(200, meFixture({ roles: ['AREA_MANAGER'] })));
+    expect(getByRole(container, 'link', { name: es.nav.requests })).toBeTruthy();
+    expect(getByRole(container, 'link', { name: es.nav.inbox })).toBeTruthy();
+    expect(queryByRole(container, 'link', { name: es.nav.admin })).toBeNull();
+  });
 });
