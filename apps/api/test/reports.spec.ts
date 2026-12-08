@@ -8,6 +8,11 @@ describe('reports (API)', () => {
 
   beforeAll(async () => {
     t = await createTestApp();
+    // Reimbursements and deductions only exist when the limit allows a difference.
+    await t.prisma.parameter.update({
+      where: { key: 'limite_diferencia' },
+      data: { value: '100' },
+    });
     budgetBefore = await t.prisma.departmentBudgetLine.findMany();
   });
 
@@ -25,6 +30,10 @@ describe('reports (API)', () => {
         data: { allocated: line.allocated, extension: line.extension, used: line.used },
       });
     }
+    await t.prisma.parameter.update({
+      where: { key: 'limite_diferencia' },
+      data: { value: '0' },
+    });
     await t.close();
   });
 

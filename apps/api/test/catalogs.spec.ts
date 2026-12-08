@@ -170,7 +170,7 @@ describe('catalogs and parameters (API)', () => {
       const put = (key: string, value: string) =>
         t.as(People.admin).put(`/parameters/${key}`, { value });
       expect((await put('limite_diferencia', '150.50')).body.value).toBe('150.50');
-      expect((await put('limite_diferencia', '100')).status).toBe(200);
+      expect((await put('limite_diferencia', '0')).status).toBe(200);
       for (const [key, value] of [
         ['limite_diferencia', '-5'],
         ['limite_diferencia', '10.123'],

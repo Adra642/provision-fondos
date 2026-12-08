@@ -31,7 +31,7 @@ import { Prisma } from '../../generated/client';
 import { detectReceiptType, extensionFor } from '../storage/file-type';
 import { ReceiptStorage } from '../storage/receipt-storage';
 import { selectAdjustment } from './closing/adjustment';
-import { closeSettlement } from './closing/authorize';
+import { assertWithinLimit, closeSettlement } from './closing/authorize';
 import { computeFigures } from './settlement-totals';
 import {
   allowedActions,
@@ -106,7 +106,8 @@ export class SettlementsService {
   /**
    * Runs submit, edit, approve, observe, reject, revert, send or return.
    * A rejection opens the next settlement in the same transaction (decision 0004).
-   * Errors: 404, 403, 409, and 422 (no active document to submit, observation missing).
+   * Errors: 404, 403, 409, and 422 (no active document or difference outside the limit on submit,
+   * observation missing).
    */
   async perform(
     user: CurrentUser,
@@ -324,12 +325,17 @@ export class SettlementsService {
     action: SettlementAction,
     observation: string | undefined,
   ): Promise<void> {
-    if (action === 'submit' && (await tx.countActiveLines(row.id)) === 0) {
-      throw new UnprocessableEntityException('Add at least one document before submitting');
-    }
+    if (action === 'submit') await this.assertSubmittable(tx, row);
     if (action === 'observe' && !observation) {
       throw new UnprocessableEntityException('Observation is required');
     }
+  }
+
+  private async assertSubmittable(tx: SettlementsTx, row: SettlementRow): Promise<void> {
+    if ((await tx.countActiveLines(row.id)) === 0) {
+      throw new UnprocessableEntityException('Add at least one document before submitting');
+    }
+    await assertWithinLimit(tx, figuresOf(row).difference);
   }
 
   private async buildLine(tx: SettlementsTx, input: SettlementLineInput): Promise<NewLine> {
@@ -379,6 +385,7 @@ export class SettlementsService {
       requestId: row.requestId,
       requestTitle: row.request.title,
       status: row.status,
+      requestAmount: row.request.amount.toFixed(2),
       observationOrigin: origin,
       requester: { id: row.request.requesterId, name: fullName(row.request.requester) },
       department: department ? { id: department.id, name: department.name } : null,
@@ -418,21 +425,13 @@ export class SettlementsService {
     const extras = await this.repository.detailExtras(row.id);
     const names = new Map(extras.people.map((person) => [person.id, fullName(person)]));
     const date = (value: Date | null) => (value ? toDateString(value) : null);
-    const figures = computeFigures(
-      row.lines.map((line) => ({
-        status: line.status,
-        totalAmount: line.totalAmount,
-        isRefund: line.documentType.isRefund,
-      })),
-      row.request.amount,
-    );
+    const figures = figuresOf(row);
     const summary = this.toSummary(row, user);
     const limit = new Prisma.Decimal(
       await this.repository.stringParameter(ParameterKey.DifferenceLimit),
     );
     return {
       ...summary,
-      requestAmount: row.request.amount.toFixed(2),
       maxSpendDate: date(row.request.maxSpendDate),
       maxSettlementDate: date(row.request.maxSettlementDate),
       canEditLines:
@@ -469,6 +468,17 @@ export class SettlementsService {
       })),
     };
   }
+}
+
+function figuresOf(row: SettlementRow) {
+  return computeFigures(
+    row.lines.map((line) => ({
+      status: line.status,
+      totalAmount: line.totalAmount,
+      isRefund: line.documentType.isRefund,
+    })),
+    row.request.amount,
+  );
 }
 
 function closingView(difference: Prisma.Decimal, limit: Prisma.Decimal) {

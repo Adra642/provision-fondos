@@ -50,7 +50,7 @@ describe('database schema and seed', () => {
       [3, false, true],
     ]);
     const limit = await prisma.parameter.findUniqueOrThrow({ where: { key: 'limite_diferencia' } });
-    expect(limit.value).toBe('100');
+    expect(limit.value).toBe('0');
   });
 
   it('rejects a second active email but allows it after the first person is inactive', async () => {

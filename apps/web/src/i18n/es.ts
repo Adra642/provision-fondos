@@ -81,6 +81,8 @@ export const es = {
     expenses: 'Gastos',
     refunds: 'Devoluciones',
     difference: 'Diferencia',
+    submitBlocked:
+      'No se puede enviar: los documentos deben cuadrar con el importe solicitado. Diferencia permitida:',
     differenceHelp:
       'Gastos + devoluciones − importe de la solicitud. Solo cuentan los documentos activos.',
     history: 'Historial',

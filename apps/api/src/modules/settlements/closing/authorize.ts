@@ -50,14 +50,7 @@ export async function closeSettlement(
     row.request.amount,
   );
 
-  const limit = new Prisma.Decimal(await tx.stringParameter(ParameterKey.DifferenceLimit));
-  const strategy = selectAdjustment(figures.difference, limit);
-  if (!strategy) {
-    throw unprocessable('The difference is outside the allowed limit', {
-      difference: figures.difference.toFixed(2),
-      limit: limit.toFixed(2),
-    });
-  }
+  const strategy = await assertWithinLimit(tx, figures.difference);
 
   const targets = resolveTargets(row, expenses, input);
   const charges = chargesByLine(expenses, targets);
@@ -151,4 +144,22 @@ function chargesByLine(expenses: readonly LineRow[], targets: Map<number, Target
 function accountOf(line: LineRow): string {
   if (!line.expenseType) throw new Error(`Expense document ${line.lineNumber} has no expense type`);
   return line.expenseType.accountCode;
+}
+
+/**
+ * Business rule: the difference between the documents and the requested amount must stay
+ * inside `limite_diferencia` (0 by default: they must match exactly). Checked when the
+ * requester submits and again when Control authorizes. Returns how it would be settled.
+ * Errors: 422 with the difference and the limit.
+ */
+export async function assertWithinLimit(tx: SettlementsTx, difference: Prisma.Decimal) {
+  const limit = new Prisma.Decimal(await tx.stringParameter(ParameterKey.DifferenceLimit));
+  const strategy = selectAdjustment(difference, limit);
+  if (!strategy) {
+    throw unprocessable('The difference is outside the allowed limit', {
+      difference: difference.toFixed(2),
+      limit: limit.toFixed(2),
+    });
+  }
+  return strategy;
 }

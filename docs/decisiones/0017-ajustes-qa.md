@@ -7,6 +7,8 @@ La revisión de QA pidió correcciones de permisos, acceso, liquidaciones, presu
 - **El Administrador no crea solicitudes.** Una persona administradora no recibe el rol Usuario General. Sustituye el supuesto S5 del plan de implementación.
 - **Semilla.** Nombres de persona realistas, un segundo Usuario General (`usuario2@fondos.test`) para probar el aislamiento entre iguales, y `SEED_PASSWORD` se aplica también a las cuentas ya existentes.
 - **Número de documento.** Cada documento de una liquidación lleva `num_documento`, obligatorio (hasta 30 caracteres). Las filas anteriores eran de prueba y recibieron uno generado (`DOC-<liquidación>-<línea>`).
+- **Importe exacto.** `limite_diferencia` pasa de 100 a 0 y se comprueba también al enviar a aprobación (0/3→5), no solo al autorizar. Sustituye el valor por defecto de la decisión 0016. Las estrategias de descuento y reembolso se mantienen para cuando se amplíe el límite.
+- **Importe en el listado.** La lista de liquidaciones muestra el importe solicitado.
 
 ## Consecuencias
 - El Administrador sigue viendo todo (decisión 0010), pero no puede solicitar fondos para sí.

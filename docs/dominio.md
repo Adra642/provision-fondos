@@ -46,7 +46,7 @@ Códigos: 0 En edición, 1 Aprobada, 2 Autorizada, 3 Observada, 4 Rechazada, 5 P
 
 | Desde              | Hacia              | Actor              | Condición                           |
 | ------------------ | ------------------ | ------------------ | ----------------------------------- |
-| 0, 3 (origen AREA) | 5                  | Solicitante        | Al menos un documento               |
+| 0, 3 (origen AREA) | 5                  | Solicitante        | Al menos un documento y diferencia dentro del límite (§4) |
 | 3 (origen AREA)    | 0                  | Solicitante        | Al editar                           |
 | 5                  | 1                  | Responsable        | Registra fecha, hora y aprobador    |
 | 5                  | 3 (origen AREA)    | Responsable        | Observación obligatoria             |
@@ -81,7 +81,7 @@ Solo cuentan los documentos activos (0).
 | entre 0 y +límite | Reembolso             |
 | fuera de ±límite  | No se puede autorizar |
 
-Límite por defecto: 100 € (inclusive). Al autorizar, en una transacción:
+Límite por defecto: **0 €** (inclusive): los documentos deben cuadrar exactamente con el importe solicitado (decisión 0017). Se comprueba al enviar (0/3→5) y al autorizar. El Administrador puede ampliarlo con el parámetro `limite_diferencia`; solo entonces hay descuentos y reembolsos. Al autorizar, en una transacción:
 
 1. Control de Gestión asigna año, departamento del solicitante, desglose y línea a cada gasto activo.
 2. Cada línea debe tener saldo suficiente para sus cargos (saldo igual es válido). Las devoluciones no consumen presupuesto.
@@ -111,7 +111,7 @@ Modelos Prisma en inglés, mapeados con `@@map` / `@map` a los nombres en españ
 | historial_estado                     |                                                                                                                               | entidad, estado_anterior, estado_nuevo, actor, fecha                                                                                                   |
 | asiento_contable                     |                                                                                                                               | liquidación, cuenta, debe, haber, fecha                                                                                                                |
 | ajuste_liquidacion                   |                                                                                                                               | liquidación, tipo (REEMBOLSO/DESCUENTO), importe                                                                                                       |
-| parametro                            |                                                                                                                               | max_dias_gasto=30, dias_extra_liquidacion=10, limite_diferencia=100, cuentas contables de anticipo, de personal y de tesorería (`cuenta_tesoreria`)                                       |
+| parametro                            |                                                                                                                               | max_dias_gasto=30, dias_extra_liquidacion=10, limite_diferencia=0, cuentas contables de anticipo, de personal y de tesorería (`cuenta_tesoreria`)                                       |
 
 Notas:
 

@@ -54,6 +54,8 @@ export const settlementSummarySchema = z.object({
   id: z.number().int(),
   requestId: z.number().int(),
   requestTitle: z.string(),
+  /** Amount of the funds request being settled. */
+  requestAmount: z.string(),
   status: z.number().int(),
   observationOrigin: z.enum(['AREA', 'CONTROL']).nullable(),
   requester: z.object({ id: z.number().int(), name: z.string() }),
@@ -152,7 +154,6 @@ export const settlementAuthorizeInputSchema = z.object({
 export type SettlementAuthorizeInput = z.infer<typeof settlementAuthorizeInputSchema>;
 
 export const settlementDetailSchema = settlementSummarySchema.extend({
-  requestAmount: z.string(),
   maxSpendDate: z.string().nullable(),
   maxSettlementDate: z.string().nullable(),
   canEditLines: z.boolean(),

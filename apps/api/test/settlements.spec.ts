@@ -22,11 +22,17 @@ const line = (overrides: Record<string, unknown> = {}) => ({
 describe('settlements (API)', () => {
   let t: TestApp;
 
+  const setLimit = (value: string) =>
+    t.prisma.parameter.update({ where: { key: 'limite_diferencia' }, data: { value } });
+
   beforeAll(async () => {
     t = await createTestApp();
+    // These tests are about states and permissions: a wide limit lets any amount be sent.
+    await setLimit('100000');
   });
 
   afterAll(async () => {
+    await setLimit('0');
     await t.close();
   });
 
@@ -64,6 +70,32 @@ describe('settlements (API)', () => {
     await act(People.manager, id, 'send');
     return id;
   };
+
+  describe('exact amount', () => {
+    beforeAll(() => setLimit('0'));
+    afterAll(() => setLimit('100000'));
+
+    it.each([
+      ['one cent short', '299.99', '-0.01'],
+      ['one cent over', '300.01', '0.01'],
+      ['4.500 short of a 4.800 request', '300.00', '-4500.00'],
+    ])('refuses to submit %s with 422', async (_name, totalAmount, difference) => {
+      const id = await openSettlement(difference === '-4500.00' ? '4800' : '300');
+      await addLine(id, { totalAmount });
+      const refused = await act(People.user, id, 'submit');
+      expect(refused.status).toBe(422);
+      expect(refused.body.details).toEqual({ difference, limit: '0.00' });
+      expect((await detail(id)).status).toBe(SettlementStatus.Editing);
+    });
+
+    it('submits when documents match the requested amount, shown in the list', async () => {
+      const id = await openSettlement();
+      await addLine(id, { totalAmount: '300.00' });
+      expect((await act(People.user, id, 'submit')).status).toBe(200);
+      const list = await t.as(People.user).get('/settlements');
+      expect(list.body.find((s: { id: number }) => s.id === id).requestAmount).toBe('300.00');
+    });
+  });
 
   describe('documents', () => {
     it('opens in Editing with the requester actions and no documents', async () => {

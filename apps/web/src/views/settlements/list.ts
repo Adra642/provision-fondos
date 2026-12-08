@@ -1,7 +1,7 @@
 import { type SettlementSummary, settlementListSchema } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
-import { formatDate } from '../../components/format';
+import { formatDate, formatMoney } from '../../components/format';
 import { settlementStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
 import { el } from '../../dom';
@@ -19,6 +19,7 @@ export const settlementColumns: Column<SettlementSummary>[] = [
   { header: es.settlements.request, cell: (s) => `#${s.requestId} · ${s.requestTitle}` },
   { header: es.settlements.requester, cell: (s) => s.requester.name },
   { header: es.settlements.department, cell: (s) => s.department?.name ?? es.common.none },
+  { header: es.settlements.requestAmount, cell: (s) => formatMoney(s.requestAmount) },
   { header: es.settlements.date, cell: (s) => formatDate(s.date) },
   {
     header: es.settlements.status,
