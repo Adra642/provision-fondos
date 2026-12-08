@@ -6,7 +6,7 @@ Si el código y este documento discrepan, se corrige el código o se registra un
 
 | Rol                 | Cómo se obtiene                                          | Qué hace                                                                          |
 | ------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Usuario General     | Persona activa con departamento que no es su responsable | Crea y anula solicitudes, rellena y envía liquidaciones                           |
+| Usuario General     | Persona activa con departamento que no es su responsable ni administrador | Crea y anula solicitudes, rellena y envía liquidaciones                           |
 | Responsable de Área | `departamento.id_persona = persona.id_usuario`           | Aprueba, observa o rechaza lo de sus subordinados. **No puede crear solicitudes** |
 | Control de Gestión  | Responsable de `CONTROL DE GESTION`                      | Autoriza solicitudes y liquidaciones de todos los departamentos                   |
 | Pagaduría           | Responsable de `TESORERIA`                               | Entrega fondos y abre la liquidación                                              |
