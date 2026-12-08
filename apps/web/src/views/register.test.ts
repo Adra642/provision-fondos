@@ -30,6 +30,14 @@ describe('register view', () => {
     expect(auth.calls).toEqual([]);
   });
 
+  it('rejects spaces in the email and around the password', () => {
+    fill(' a@b.co', 'suficiente1', 'suficiente1');
+    expect(getByRole(container, 'alert').textContent).toBe(es.validation.emailSpaces);
+    fill('a@b.co', '          ', '          ');
+    expect(getByRole(container, 'alert').textContent).toBe(es.validation.passwordSpaces);
+    expect(auth.calls).toEqual([]);
+  });
+
   it('asks the person to confirm their email after signing up', async () => {
     auth.nextResult = { ok: true, needsConfirmation: true };
     fill('a@b.co', 'suficiente1', 'suficiente1');

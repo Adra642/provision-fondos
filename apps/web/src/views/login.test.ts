@@ -34,8 +34,29 @@ describe('login view', () => {
     expect(getByRole(container, 'alert').textContent).toBe(es.validation.passwordRequired);
   });
 
-  it('signs in with the trimmed email and password', async () => {
-    fill('  a@b.co ', 'secreto');
+  it.each([
+    ['  a@b.co ', 'secreto', es.validation.emailSpaces],
+    ['a @b.co', 'secreto', es.validation.emailSpaces],
+    ['a@b.co', '    ', es.validation.passwordSpaces],
+    ['a@b.co', ' secreto', es.validation.passwordSpaces],
+    ['a@b.co', 'secreto ', es.validation.passwordSpaces],
+  ])('rejects spaces in "%s" / "%s"', (email, password, message) => {
+    fill(email, password);
+    submit();
+    expect(getByRole(container, 'alert').textContent).toBe(message);
+    expect(auth.calls).toEqual([]);
+  });
+
+  it('shows and hides the password', () => {
+    const input = getByLabelText(container, es.login.password) as HTMLInputElement;
+    fireEvent.click(getByRole(container, 'button', { name: es.password.showLabel }));
+    expect(input.type).toBe('text');
+    fireEvent.click(getByRole(container, 'button', { name: es.password.hideLabel }));
+    expect(input.type).toBe('password');
+  });
+
+  it('signs in with the email and password', async () => {
+    fill('a@b.co', 'secreto');
     submit();
     await settle();
     expect(auth.calls).toEqual(['password:a@b.co:secreto']);

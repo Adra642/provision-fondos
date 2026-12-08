@@ -353,9 +353,17 @@ export const es = {
     already_registered: 'Ya existe una cuenta con ese correo.',
     unknown: 'No se pudo completar la operación. Inténtalo de nuevo.',
   },
+  password: {
+    show: 'Mostrar',
+    hide: 'Ocultar',
+    showLabel: 'Mostrar contraseña',
+    hideLabel: 'Ocultar contraseña',
+  },
   validation: {
     emailRequired: 'Escribe un correo electrónico válido.',
+    emailSpaces: 'El correo no puede contener espacios.',
     passwordRequired: 'Escribe la contraseña.',
+    passwordSpaces: 'La contraseña no puede empezar ni terminar con espacios.',
     passwordShort: 'La contraseña debe tener al menos 8 caracteres.',
     passwordMismatch: 'Las contraseñas no coinciden.',
   },
