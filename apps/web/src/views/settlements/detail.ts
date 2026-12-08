@@ -185,6 +185,7 @@ function lineColumns(
   const columns: Column<SettlementLineView>[] = [
     { header: t.number, cell: (l) => String(l.lineNumber) },
     { header: t.type, cell: (l) => l.documentTypeName },
+    { header: t.documentNumber, cell: (l) => l.documentNumber },
     { header: t.date, cell: (l) => dateCell(l) },
     { header: t.total, cell: (l) => formatMoney(l.totalAmount) },
     { header: t.vat, cell: (l) => formatMoney(l.vatAmount) },

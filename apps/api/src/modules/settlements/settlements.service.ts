@@ -354,6 +354,7 @@ export class SettlementsService {
     }
     return {
       documentTypeId: documentType.id,
+      documentNumber: input.documentNumber,
       documentDate: new Date(input.documentDate),
       totalAmount: total.toFixed(2),
       vatAmount: vat.toFixed(2),
@@ -500,6 +501,7 @@ function toLineView(line: LineRow, row: SettlementRow): SettlementLineView {
     documentTypeId: line.documentTypeId,
     documentTypeName: line.documentType.name,
     isRefund: line.documentType.isRefund,
+    documentNumber: line.documentNumber,
     documentDate: toDateString(line.documentDate),
     outsideWindow: isOutsideSpendWindow(
       line.documentDate,

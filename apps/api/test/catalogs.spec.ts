@@ -88,6 +88,7 @@ describe('catalogs and parameters (API)', () => {
           settlementId: open.id,
           lineNumber: 99,
           documentTypeId: id,
+          documentNumber: 'F-099',
           documentDate: new Date('2026-12-08'),
           totalAmount: '10',
           expenseTypeId: null,
@@ -225,6 +226,7 @@ describe('catalogs and parameters (API)', () => {
         const sid = delivered.body.settlementId as number;
         await t.as(People.user).post(`/settlements/${sid}/lines`, {
           documentTypeId: 1,
+          documentNumber: 'F-001',
           documentDate: '2026-12-08',
           totalAmount: '300',
           vatAmount: '0',

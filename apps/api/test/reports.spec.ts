@@ -49,6 +49,7 @@ describe('reports (API)', () => {
     const id = delivered.body.settlementId as number;
     await t.as(People.user).post(`/settlements/${id}/lines`, {
       documentTypeId: 1,
+      documentNumber: 'F-001',
       documentDate: '2026-12-08',
       totalAmount: total,
       vatAmount: '0',

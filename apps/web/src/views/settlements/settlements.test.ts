@@ -281,6 +281,9 @@ describe('settlement detail', () => {
       fireEvent.change(getByLabelText(container, es.settlements.line.type), {
         target: { value: '1' },
       });
+      fireEvent.input(getByLabelText(container, es.settlements.line.documentNumber), {
+        target: { value: ' F-123 ' },
+      });
       fireEvent.input(getByLabelText(container, es.settlements.line.date), {
         target: { value: '2026-12-08' },
       });
@@ -300,6 +303,7 @@ describe('settlement detail', () => {
         path: '/settlements/12/lines',
         body: {
           documentTypeId: 1,
+          documentNumber: 'F-123',
           documentDate: '2026-12-08',
           totalAmount: '121.00',
           vatAmount: '21.00',

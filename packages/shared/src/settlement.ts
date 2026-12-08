@@ -14,6 +14,8 @@ export const vatStringSchema = z
  */
 export const settlementLineInputSchema = z.object({
   documentTypeId: z.number().int().positive(),
+  /** Number printed on the document (invoice, receipt or payment slip). */
+  documentNumber: z.string().trim().min(1).max(30),
   documentDate: dateString,
   totalAmount: moneyStringSchema,
   vatAmount: vatStringSchema.default('0'),
@@ -70,6 +72,7 @@ export const settlementLineSchema = z.object({
   documentTypeId: z.number().int(),
   documentTypeName: z.string(),
   isRefund: z.boolean(),
+  documentNumber: z.string(),
   documentDate: z.string(),
   /** Dated before delivery or after the maximum spend date. Informational only. */
   outsideWindow: z.boolean(),

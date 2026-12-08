@@ -11,6 +11,7 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0
 
 const line = (overrides: Record<string, unknown> = {}) => ({
   documentTypeId: INVOICE,
+  documentNumber: 'F-001',
   documentDate: '2026-12-08',
   totalAmount: '121.00',
   vatAmount: '21.00',
@@ -92,6 +93,7 @@ describe('settlements (API)', () => {
         totalAmount: '121.00',
         vatAmount: '21.00',
         status: 0,
+        documentNumber: 'F-001',
         expenseTypeName: 'Transporte',
         description: 'Desplazamiento por motivos de trabajo',
         hasReceipt: false,
@@ -106,6 +108,9 @@ describe('settlements (API)', () => {
     it('validates the body with 400 and the catalog rules with 422', async () => {
       const id = await openSettlement();
       expect((await addLine(id, { totalAmount: '0' })).status).toBe(400);
+      expect((await addLine(id, { documentNumber: undefined })).status).toBe(400);
+      expect((await addLine(id, { documentNumber: '   ' })).status).toBe(400);
+      expect((await addLine(id, { documentNumber: 'x'.repeat(31) })).status).toBe(400);
       expect((await addLine(id, { totalAmount: '10.123' })).status).toBe(400);
       expect((await addLine(id, { documentDate: '08/12/2026' })).status).toBe(400);
       expect((await addLine(id, { documentTypeId: 99 })).status).toBe(422);

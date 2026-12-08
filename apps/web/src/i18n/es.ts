@@ -114,6 +114,7 @@ export const es = {
     line: {
       number: 'N.º',
       type: 'Tipo de documento',
+      documentNumber: 'N.º de documento',
       date: 'Fecha del documento',
       total: 'Importe total',
       vat: 'IVA',

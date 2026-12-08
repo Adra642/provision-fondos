@@ -85,6 +85,7 @@ describe('settlement closing (API)', () => {
       const isRefund = doc.type === REFUND;
       const added = await t.as(People.user).post(`/settlements/${id}/lines`, {
         documentTypeId: doc.type ?? INVOICE,
+        documentNumber: 'F-001',
         documentDate: '2026-12-08',
         totalAmount: doc.total,
         vatAmount: '0',
