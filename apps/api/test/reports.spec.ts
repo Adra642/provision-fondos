@@ -263,6 +263,42 @@ describe('reports (API)', () => {
       );
     });
 
+    it('leaves rejected requests and settlements out of the department and line summaries', async () => {
+      type Report = {
+        byDepartment: { name: string; count: number; amount: string }[];
+        byLine: { breakdownId: number; lineId: number; count: number }[];
+      };
+      const department = (report: Report) =>
+        report.byDepartment.find((d) => d.name === 'COMERCIAL') ?? { count: 0, amount: '0' };
+      const line = (report: Report) =>
+        report.byLine.find((l) => l.breakdownId === 2 && l.lineId === 1)?.count ?? 0;
+
+      const id = await sentToControl('300');
+      const requestsBefore = (await get(People.admin, '/reports/requests')).body;
+      const settlementsBefore = (await get(People.admin, '/reports/settlements')).body;
+      const created = await t.as(People.user).post('/requests', {
+        title: 'x',
+        description: 'x',
+        amount: '100',
+        breakdownId: 2,
+        lineId: 1,
+        neededDate: '2026-12-20',
+        spendDays: 5,
+      });
+      await t.as(People.manager).post(`/requests/${created.body.id}/reject`);
+      expect((await t.as(People.control).post(`/settlements/${id}/reject`)).status).toBe(200);
+
+      const requests = (await get(People.admin, '/reports/requests')).body;
+      expect(department(requests)).toEqual(department(requestsBefore));
+      expect(line(requests)).toBe(line(requestsBefore));
+      // The rejected settlement leaves; the new empty one opened in its place stays.
+      const settlements = (await get(People.admin, '/reports/settlements')).body;
+      expect(department(settlements).count).toBe(department(settlementsBefore).count);
+      expect(money(department(settlements).amount)).toBe(
+        money(department(settlementsBefore).amount) - 30000,
+      );
+    });
+
     it('shows a role only its own dashboard figures', async () => {
       const admin = (await get(People.admin, '/reports/dashboard')).body;
       const treasury = (await get(People.treasury, '/reports/dashboard')).body;

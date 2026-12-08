@@ -296,7 +296,7 @@ export const es = {
     empty: 'No hay datos en este periodo.',
     invalidRange: 'La fecha inicial no puede ser posterior a la final.',
     settlementAmountHelp:
-      'En liquidaciones, el importe son los gastos de los documentos activos. Por partida solo cuentan las autorizadas.',
+      'En liquidaciones, el importe son los gastos de los documentos activos. Por partida solo cuentan las autorizadas. Los resúmenes por departamento y partida no incluyen lo rechazado.',
   },
   catalogs: {
     title: 'Catálogos',

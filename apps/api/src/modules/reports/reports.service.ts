@@ -57,7 +57,10 @@ function expensesOf(row: ReportSettlementRow): Prisma.Decimal {
 export class ReportsService {
   constructor(private readonly repository: ReportsRepository) {}
 
-  /** Requests by status, department and chosen budget line. Amounts are request amounts. */
+  /**
+   * Requests by status, department and chosen budget line. Amounts are request amounts.
+   * Rejected requests count in the total and by status, never by department or line.
+   */
   async requests(user: CurrentUser, filter: ReportFilter): Promise<RequestsReport> {
     const rows = await this.repository.requests(readScopeFor(user), toRange(filter));
     const byStatus = new Map<number, Bucket>();
@@ -69,6 +72,8 @@ export class ReportsService {
     let total: Bucket = { count: 0, amount: ZERO };
     for (const row of rows) {
       add(byStatus, row.status, row.amount);
+      total = { count: total.count + 1, amount: total.amount.plus(row.amount) };
+      if (row.status === RequestStatus.Rejected) continue;
       const department = row.requester.department;
       const departmentKey = department?.name ?? NO_DEPARTMENT;
       const current = byDepartment.get(departmentKey) ?? {
@@ -94,7 +99,6 @@ export class ReportsService {
         count: line.count + 1,
         amount: line.amount.plus(row.amount),
       });
-      total = { count: total.count + 1, amount: total.amount.plus(row.amount) };
     }
     return {
       total: { count: total.count, amount: fixed(total.amount) },
@@ -116,6 +120,7 @@ export class ReportsService {
   /**
    * Settlements by status, department and assigned budget line, with the reimbursements and
    * deductions of the authorized ones. Amounts are expenses of the active documents.
+   * Rejected settlements are left out of the department grouping.
    */
   async settlements(user: CurrentUser, filter: ReportFilter): Promise<SettlementsReport> {
     const rows = await this.repository.settlements(readScopeFor(user), toRange(filter));
@@ -131,18 +136,20 @@ export class ReportsService {
     for (const row of rows) {
       const expenses = expensesOf(row);
       add(byStatus, row.status, expenses);
-      const department = row.request.requester.department;
-      const key = department?.name ?? NO_DEPARTMENT;
-      const current = byDepartment.get(key) ?? {
-        id: department?.id ?? null,
-        count: 0,
-        amount: ZERO,
-      };
-      byDepartment.set(key, {
-        ...current,
-        count: current.count + 1,
-        amount: current.amount.plus(expenses),
-      });
+      if (row.status !== SettlementStatus.Rejected) {
+        const department = row.request.requester.department;
+        const key = department?.name ?? NO_DEPARTMENT;
+        const current = byDepartment.get(key) ?? {
+          id: department?.id ?? null,
+          count: 0,
+          amount: ZERO,
+        };
+        byDepartment.set(key, {
+          ...current,
+          count: current.count + 1,
+          amount: current.amount.plus(expenses),
+        });
+      }
       total = { count: total.count + 1, amount: total.amount.plus(expenses) };
       if (row.status === SettlementStatus.Authorized) this.addAuthorized(row, byLine);
       if (row.adjustment?.type === 'REEMBOLSO') {
