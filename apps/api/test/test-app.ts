@@ -21,6 +21,7 @@ export const NOW = new Date('2026-12-07T10:00:00.000Z');
 /** Seeded people, one per profile. */
 export const People = {
   user: 'usuario@fondos.test',
+  otherUser: 'usuario2@fondos.test',
   manager: 'comercial@fondos.test',
   control: 'control@fondos.test',
   treasury: 'tesoreria@fondos.test',

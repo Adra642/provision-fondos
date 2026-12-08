@@ -123,7 +123,7 @@ Notas:
 ## 6. Datos semilla
 
 - Departamentos: TESORERIA, CONTROL DE GESTION, COMERCIAL (creados sin responsable y asignado después).
-- Personas: responsable de cada departamento, un Usuario General en COMERCIAL y un Administrador en CONTROL DE GESTION.
+- Personas: responsable de cada departamento, dos Usuarios Generales en COMERCIAL y un Administrador en CONTROL DE GESTION.
 - Tipos de documento: 1 Factura (IVA sí), 2 Boleta (IVA no), 3 Ingreso de dinero (IVA no, devolución).
 - Tipos de gasto, desgloses, líneas y presupuesto del año en curso.
 
