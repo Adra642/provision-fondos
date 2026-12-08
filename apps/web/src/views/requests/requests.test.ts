@@ -250,6 +250,30 @@ describe('request form', () => {
     expect(calls.some((c) => c.method === 'PUT' && c.path === '/requests/7')).toBe(true);
   });
 
+  it('shows the observation to answer while editing an observed request', async () => {
+    const observed = requestDetailFixture({
+      status: 3,
+      observations: [
+        {
+          id: 1,
+          author: 'Andrés',
+          text: 'Detalla el destino',
+          reply: null,
+          at: '2026-12-07T10:00:00.000Z',
+        },
+      ],
+    });
+    const { api } = createRecordingApi((call) => ({
+      status: 200,
+      body: call.path === '/requests/options' ? options : observed,
+    }));
+    requestFormView(api, 'edit')(container, context({ id: '7' }));
+    await settle();
+    expect(getByText(container, es.requests.observationToAnswer)).toBeTruthy();
+    expect(getByText(container, 'Detalla el destino')).toBeTruthy();
+    expect(getByLabelText(container, es.requests.reply)).toBeTruthy();
+  });
+
   it('shows the translated rule when the API answers 422', async () => {
     const recorder = createRecordingApi((call) => {
       if (call.path === '/requests/options') return { status: 200, body: options };

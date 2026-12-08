@@ -8,6 +8,7 @@ import {
   requestStatusLabel,
 } from '../../components/format';
 import { actionErrorText } from '../../components/messages';
+import { observationCard } from '../../components/observations';
 import { requestStatusBadge } from '../../components/status-badge';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
@@ -97,23 +98,7 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
       : el(
           'ul',
           { class: 'space-y-2' },
-          detail.observations.map((o) => {
-            const item = el('li', { class: 'rounded border bg-white p-3' }, [
-              el('p', {
-                class: 'text-sm text-slate-500',
-                text: `${o.author} · ${formatDateTime(o.at)}`,
-              }),
-              el('p', { text: o.text }),
-            ]);
-            if (o.reply)
-              item.append(
-                el('p', {
-                  class: 'mt-1 border-l-2 pl-2',
-                  text: `${es.requests.answer}: ${o.reply}`,
-                }),
-              );
-            return item;
-          }),
+          detail.observations.map((o) => el('li', {}, [observationCard(o)])),
         );
 
   const facts = el('dl', { class: 'rounded bg-white p-4 shadow' }, [

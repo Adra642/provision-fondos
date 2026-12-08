@@ -172,6 +172,7 @@ export const es = {
     observations: 'Observaciones',
     noObservations: 'Sin observaciones.',
     answer: 'Respuesta',
+    observationToAnswer: 'Observación recibida',
     observationText: 'Observación (obligatoria)',
     sendObservation: 'Enviar observación',
     settlement: 'Liquidación',
