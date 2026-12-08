@@ -145,8 +145,8 @@ export class AdminService {
     return updated;
   }
 
-  async listBudgets(period: number): Promise<BudgetLineRow[]> {
-    const rows = await this.repository.budgetRows(period);
+  async listBudgets(period: number, departmentId: number): Promise<BudgetLineRow[]> {
+    const rows = await this.repository.budgetRows(period, departmentId);
     return rows.map((row) => ({
       period: row.period,
       departmentId: row.departmentId,

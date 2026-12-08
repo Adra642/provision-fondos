@@ -253,6 +253,8 @@ export const es = {
     newDepartment: 'Nombre del nuevo departamento',
     period: 'Año',
     load: 'Ver',
+    chooseDepartment: 'Elige un departamento',
+    budgetHint: 'Elige el año y el departamento y pulsa el botón para ver el presupuesto.',
     breakdown: 'Desglose',
     line: 'Línea',
     allocated: 'Importe',

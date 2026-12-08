@@ -70,6 +70,13 @@ export const budgetLineSchema = z.object({
 export type BudgetLineRow = z.infer<typeof budgetLineSchema>;
 export const budgetListSchema = z.array(budgetLineSchema);
 
+/** Query of the budget screen: both the year and the department are required. */
+export const budgetQuerySchema = z.object({
+  period: z.coerce.number().int().min(2000).max(2100),
+  departmentId: z.coerce.number().int().positive(),
+});
+export type BudgetQuery = z.infer<typeof budgetQuerySchema>;
+
 export const budgetLineUpsertSchema = z.object({
   period: z.number().int().min(2000).max(2100),
   departmentId: z.number().int().positive(),

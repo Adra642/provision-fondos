@@ -42,7 +42,7 @@ Patrones: State (ciclos de vida, como tabla de transiciones), Strategy (reembols
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `/health`                                                                                | Estado, con una consulta a la base de datos                         |
 | `/me`                                                                                    | Perfil y roles                                                      |
-| `/users`, `/departments`, `/budgets`, `/document-types`, `/expense-types`, `/parameters` | CRUD de Administrador (lectura de catálogos para el resto)          |
+| `/users`, `/departments`, `/budgets?period&departmentId`, `/document-types`, `/expense-types`, `/parameters` | CRUD de Administrador (lectura de catálogos para el resto)          |
 | `/requests`                                                                              | listar por ámbito, crear, ver, editar                               |
 | `/requests/:id/{approve,observe,reject,cancel,authorize,deliver}`                        | transiciones                                                        |
 | `/settlements`                                                                           | listar, ver (la nueva liquidación tras rechazo es automática)                                |

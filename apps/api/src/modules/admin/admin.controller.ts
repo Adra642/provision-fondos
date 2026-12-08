@@ -14,7 +14,9 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   type BudgetLineRow,
   type BudgetLineUpsert,
+  type BudgetQuery,
   budgetLineUpsertSchema,
+  budgetQuerySchema,
   budgetStatusSchema,
   type Department,
   type DepartmentUpdate,
@@ -28,7 +30,6 @@ import {
 import { z } from 'zod';
 import { Roles } from '../../auth/decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { Clock, currentPeriod } from '../../common/time/clock';
 import { AdminService } from './admin.service';
 
 /** Administration endpoints; every route is restricted to the Administrator role. */
@@ -36,10 +37,7 @@ import { AdminService } from './admin.service';
 @ApiBearerAuth()
 @Controller()
 export class AdminController {
-  constructor(
-    private readonly service: AdminService,
-    private readonly clock: Clock,
-  ) {}
+  constructor(private readonly service: AdminService) {}
 
   @Get('users')
   @Roles(Role.Admin)
@@ -88,11 +86,10 @@ export class AdminController {
 
   @Get('budgets')
   @Roles(Role.Admin, Role.Control)
-  budgets(@Query('period') period?: string): Promise<BudgetLineRow[]> {
-    const year = period ? Number(period) : currentPeriod(this.clock.now());
-    return this.service.listBudgets(
-      Number.isInteger(year) ? year : currentPeriod(this.clock.now()),
-    );
+  budgets(
+    @Query(new ZodValidationPipe(budgetQuerySchema)) query: BudgetQuery,
+  ): Promise<BudgetLineRow[]> {
+    return this.service.listBudgets(query.period, query.departmentId);
   }
 
   @Put('budgets/lines')

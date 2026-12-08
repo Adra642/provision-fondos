@@ -69,9 +69,9 @@ export class AdminRepository {
   }
 
   // Budgets
-  budgetRows(period: number) {
+  budgetRows(period: number, departmentId: number) {
     return this.prisma.departmentBudgetLine.findMany({
-      where: { period },
+      where: { period, departmentId },
       include: { budget: { include: { department: true, breakdown: true } }, line: true },
       orderBy: [{ departmentId: 'asc' }, { breakdownId: 'asc' }, { lineId: 'asc' }],
     });
