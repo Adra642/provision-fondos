@@ -9,6 +9,7 @@ export const es = {
     retry: 'Reintentar',
     signOut: 'Cerrar sesión',
     backHome: 'Volver al inicio',
+    notAccessible: 'No encontrado o no tienes acceso.',
     loadError: 'No se pudieron cargar los datos.',
     save: 'Guardar',
     cancel: 'Cancelar',

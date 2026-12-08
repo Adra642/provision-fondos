@@ -62,6 +62,14 @@ describe('request list', () => {
     expect(getByText(container, es.requests.empty)).toBeTruthy();
   });
 
+  it('explains a record the person cannot see, without offering a retry', async () => {
+    const { api } = createRecordingApi(() => ({ status: 404, body: null }));
+    requestDetailView(api)(container, context({ id: '999' }));
+    await settle();
+    expect(getByRole(container, 'alert').textContent).toBe(es.common.notAccessible);
+    expect(queryByText(container, es.common.retry)).toBeNull();
+  });
+
   it('renders titles as text, never as markup', async () => {
     const { api } = createRecordingApi(() => ({
       status: 200,

@@ -411,6 +411,24 @@ describe('settlements (API)', () => {
       expect(list.body.map((s: { id: number }) => s.id)).toContain(id);
     });
 
+    it('keeps one General user out of the settlements of another', async () => {
+      const id = await openSettlement();
+      await addLine(id);
+      await t.as(People.user).upload(`/settlements/${id}/lines/1/receipt`, PNG, 'a.png');
+      const other = t.as(People.otherUser);
+      expect((await other.get(`/settlements/${id}`)).status).toBe(404);
+      expect((await other.get(`/settlements/${id}/lines/1/receipt`)).status).toBe(404);
+      expect((await addLine(id, {}, People.otherUser)).status).toBe(404);
+      expect((await other.upload(`/settlements/${id}/lines/1/receipt`, PNG, 'b.png')).status).toBe(
+        404,
+      );
+      expect((await other.delete(`/settlements/${id}/lines/1`)).status).toBe(404);
+      expect((await other.post(`/settlements/${id}/submit`)).status).toBe(404);
+      const list = await other.get('/settlements');
+      expect(list.body.map((s: { id: number }) => s.id)).not.toContain(id);
+      expect((await detail(id)).lines).toHaveLength(1);
+    });
+
     it('shows each person only what waits for their action in the inbox', async () => {
       const id = await openSettlement();
       const ids = async (who: string) =>

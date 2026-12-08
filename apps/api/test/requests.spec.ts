@@ -195,6 +195,18 @@ describe('funds requests (API)', () => {
       expect((await t.as(People.treasury).get(`/requests/${id}`)).status).toBe(404);
     });
 
+    it('keeps one General user out of the requests of another', async () => {
+      const id = await create();
+      const other = t.as(People.otherUser);
+      expect((await other.get(`/requests/${id}`)).status).toBe(404);
+      expect((await other.put(`/requests/${id}`, input())).status).toBe(404);
+      expect((await other.post(`/requests/${id}/cancel`)).status).toBe(404);
+      expect((await other.post(`/requests/${id}/approve`)).status).toBe(403);
+      const list = await other.get('/requests');
+      expect(list.body.map((r: { id: number }) => r.id)).not.toContain(id);
+      expect(await status(id)).toBe(RequestStatus.Editing);
+    });
+
     it('lets the requester edit while Editing and nobody else', async () => {
       const id = await create();
       const edited = await t.as(People.user).put(`/requests/${id}`, input({ amount: '450' }));

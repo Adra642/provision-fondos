@@ -325,6 +325,16 @@ describe('settlement detail', () => {
   });
 });
 
+describe('settlement of someone else', () => {
+  it('explains that it is not accessible, without offering a retry', async () => {
+    const { api } = createRecordingApi(() => ({ status: 404, body: null }));
+    settlementDetailView(api)(container, context({ id: '999' }));
+    await settle();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(es.common.notAccessible);
+    expect(container.querySelector('button')).toBeNull();
+  });
+});
+
 describe('closing panel', () => {
   const sent = (overrides: Record<string, unknown> = {}) =>
     settlementDetailFixture({
