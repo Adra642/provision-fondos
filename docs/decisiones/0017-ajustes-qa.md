@@ -11,6 +11,7 @@ La revisión de QA pidió correcciones de permisos, acceso, liquidaciones, presu
 - **Importe en el listado.** La lista de liquidaciones muestra el importe solicitado.
 - **Presupuestos bajo demanda.** `GET /budgets` exige año y departamento; la pantalla no carga nada hasta pulsar el botón.
 - **Consultas sin rechazados.** Los resúmenes por departamento y por partida no incluyen solicitudes ni liquidaciones rechazadas. El total, el resumen por estado y la tarjeta de rechazadas no cambian.
+- **Reinicio manual.** `db:reset-data` vacía todas las tablas y ejecuta la semilla. Exige `--confirm`, y `--allow-remote` si la base de datos no es local. No toca Supabase Auth.
 
 ## Consecuencias
 - El Administrador sigue viendo todo (decisión 0010), pero no puede solicitar fondos para sí.

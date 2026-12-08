@@ -110,6 +110,12 @@ const BREAKDOWNS = [
 
 const SEED_ALLOCATION = '5000.00';
 
+/** Current year in Europe/Madrid, the one whose budget the scripts load. */
+export function currentSeedPeriod(): number {
+  const format = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Europe/Madrid' });
+  return Number(format.format(new Date()));
+}
+
 /** Year used for the seeded budget; the caller supplies it so tests are deterministic. */
 export interface SeedOptions {
   period: number;

@@ -10,7 +10,8 @@
     "test": "vitest run",
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
-    "db:seed": "bun prisma/seed.ts"
+    "db:seed": "bun prisma/seed.ts",
+    "db:reset-data": "bun prisma/reset.ts"
   },
   "dependencies": {
     "@nestjs/common": "latest",

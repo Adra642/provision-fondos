@@ -4,7 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { config } from 'dotenv';
 import { PrismaClient } from '../src/generated/client';
 import { ensureAuthUser } from './seed-auth';
-import { SEED_PEOPLE, seedDatabase } from './seed-core';
+import { currentSeedPeriod, SEED_PEOPLE, seedDatabase } from './seed-core';
 
 config({ path: resolve(__dirname, '../../..', process.env.ENV_FILE ?? '.env'), quiet: true });
 
@@ -13,11 +13,7 @@ async function main(): Promise<void> {
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
   try {
-    const period = Number(
-      new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Europe/Madrid' }).format(
-        new Date(),
-      ),
-    );
+    const period = currentSeedPeriod();
     await seedDatabase(prisma, { period });
     await linkAuthUsers(prisma);
     console.log(`Seed completed for period ${period}.`);

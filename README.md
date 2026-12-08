@@ -21,6 +21,17 @@ bun run db:seed        # datos semilla
 
 `bun run dev`, `db:generate`, `check`, `typecheck`, `test`, `test:e2e`, `build`, `db:migrate`, `db:seed`.
 
+## Reiniciar los datos
+
+`db:reset-data` vacía todas las tablas y vuelve a cargar la semilla: solo quedan los usuarios base. **Borra todos los datos.**
+
+```sh
+bun run db:reset-data -- --confirm                  # base de datos local
+bun run db:reset-data -- --confirm --allow-remote   # base de datos remota
+```
+
+`db:migrate`, `db:seed` y `db:reset-data` actúan sobre `DATABASE_URL` de `.env`: compruébala antes. Las cuentas de Supabase Auth no se borran; `db:seed` aplica `SEED_PASSWORD` a las de los usuarios base.
+
 ## Estructura
 
 `apps/api` (NestJS), `apps/web` (Vite), `packages/shared`, `e2e`, `docs`.
