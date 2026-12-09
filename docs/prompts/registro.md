@@ -211,3 +211,7 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 - **Sobre el acceso por ID:** la API ya filtraba por ámbito. Se añadieron pruebas con un segundo Usuario General y una pantalla clara de "sin acceso".
 - **Corregido durante la revisión:** el plan dejaba el número de documento opcional; se pidió obligatorio y rellenar las filas de prueba.
 - **Incidente:** `bun run db:migrate` se ejecutó contra la base de datos remota de Supabase del `.env`, creyendo que era la local, y aplicó la migración `document_number`. No se borraron datos. Antes de usar estos scripts hay que comprobar `DATABASE_URL`.
+
+### 2026-12-09T00:03:48.908Z
+
+> push it, open the PR and merge
