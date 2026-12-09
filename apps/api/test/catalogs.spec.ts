@@ -88,6 +88,7 @@ describe('catalogs and parameters (API)', () => {
           settlementId: open.id,
           lineNumber: 99,
           documentTypeId: id,
+          documentNumber: 'F-099',
           documentDate: new Date('2026-12-08'),
           totalAmount: '10',
           expenseTypeId: null,
@@ -169,7 +170,7 @@ describe('catalogs and parameters (API)', () => {
       const put = (key: string, value: string) =>
         t.as(People.admin).put(`/parameters/${key}`, { value });
       expect((await put('limite_diferencia', '150.50')).body.value).toBe('150.50');
-      expect((await put('limite_diferencia', '100')).status).toBe(200);
+      expect((await put('limite_diferencia', '0')).status).toBe(200);
       for (const [key, value] of [
         ['limite_diferencia', '-5'],
         ['limite_diferencia', '10.123'],
@@ -225,6 +226,7 @@ describe('catalogs and parameters (API)', () => {
         const sid = delivered.body.settlementId as number;
         await t.as(People.user).post(`/settlements/${sid}/lines`, {
           documentTypeId: 1,
+          documentNumber: 'F-001',
           documentDate: '2026-12-08',
           totalAmount: '300',
           vatAmount: '0',

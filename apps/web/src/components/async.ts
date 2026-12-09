@@ -1,6 +1,11 @@
+import { ApiRequestError } from '../api/client';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { ViewCleanup } from '../router/router';
+
+/** True when the record does not exist or is outside the person's scope: retrying is useless. */
+const isHidden = (failure: unknown): boolean =>
+  failure instanceof ApiRequestError && (failure.status === 403 || failure.status === 404);
 
 /**
  * Loads data and renders it into the container, handling the loading and error states
@@ -23,8 +28,18 @@ export function loadInto<T>(
         container.replaceChildren();
         render(container, data, reload);
       },
-      () => {
+      (failure: unknown) => {
         if (disposed) return;
+        if (isHidden(failure)) {
+          container.replaceChildren(
+            el('p', {
+              class: 'p-6 text-red-700',
+              text: es.common.notAccessible,
+              attrs: { role: 'alert' },
+            }),
+          );
+          return;
+        }
         const retry = el('button', {
           class: 'underline',
           text: es.common.retry,

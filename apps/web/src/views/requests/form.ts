@@ -7,6 +7,7 @@ import {
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
+import { observationCard } from '../../components/observations';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -103,6 +104,15 @@ function buildForm(
     ),
   ];
   const observed = current?.status === 3;
+  const observation = observed ? current.observations.at(-1) : undefined;
+  if (observation) {
+    fields.unshift(
+      el('section', { attrs: { 'aria-label': es.requests.observationToAnswer } }, [
+        el('h2', { class: 'text-sm font-medium', text: es.requests.observationToAnswer }),
+        observationCard(observation),
+      ]),
+    );
+  }
   if (observed) fields.push(labelled(es.requests.reply, 'reply', reply));
 
   const form = el('form', { class: 'space-y-4', attrs: { novalidate: '' } }, [

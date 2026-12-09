@@ -68,7 +68,7 @@ export type ParameterKey = (typeof ParameterKey)[keyof typeof ParameterKey];
 export const DEFAULT_PARAMETERS: Readonly<Record<ParameterKey, string>> = {
   [ParameterKey.MaxSpendDays]: '30',
   [ParameterKey.ExtraSettlementDays]: '10',
-  [ParameterKey.DifferenceLimit]: '100',
+  [ParameterKey.DifferenceLimit]: '0',
   [ParameterKey.AdvanceAccount]: '4070',
   [ParameterKey.PersonnelAccount]: '4650',
   [ParameterKey.TreasuryAccount]: '5700',

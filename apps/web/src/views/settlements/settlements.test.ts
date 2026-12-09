@@ -184,7 +184,11 @@ describe('settlement detail', () => {
   });
 
   it('shows an action error in Spanish when the API refuses', async () => {
-    await open(settlementDetailFixture({ allowedActions: ['submit'] }), (call) =>
+    const balanced = settlementDetailFixture({
+      allowedActions: ['submit'],
+      closing: { result: 'BALANCED', amount: '0.00', limit: '0.00' },
+    });
+    await open(balanced, (call) =>
       call.method === 'POST'
         ? {
             status: 422,
@@ -281,6 +285,9 @@ describe('settlement detail', () => {
       fireEvent.change(getByLabelText(container, es.settlements.line.type), {
         target: { value: '1' },
       });
+      fireEvent.input(getByLabelText(container, es.settlements.line.documentNumber), {
+        target: { value: ' F-123 ' },
+      });
       fireEvent.input(getByLabelText(container, es.settlements.line.date), {
         target: { value: '2026-12-08' },
       });
@@ -300,6 +307,7 @@ describe('settlement detail', () => {
         path: '/settlements/12/lines',
         body: {
           documentTypeId: 1,
+          documentNumber: 'F-123',
           documentDate: '2026-12-08',
           totalAmount: '121.00',
           vatAmount: '21.00',
@@ -322,6 +330,39 @@ describe('settlement detail', () => {
       fireEvent.change(type, { target: { value: '1' } });
       expect(vat.disabled).toBe(false);
     });
+  });
+});
+
+describe('settlement of someone else', () => {
+  it('explains that it is not accessible, without offering a retry', async () => {
+    const { api } = createRecordingApi(() => ({ status: 404, body: null }));
+    settlementDetailView(api)(container, context({ id: '999' }));
+    await settle();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(es.common.notAccessible);
+    expect(container.querySelector('button')).toBeNull();
+  });
+});
+
+describe('submit button', () => {
+  const open = async (result: string) => {
+    const detail = settlementDetailFixture({
+      allowedActions: ['submit'],
+      closing: { result, amount: '0.00', limit: '0.00' },
+    });
+    const { api } = createRecordingApi(() => ({ status: 200, body: detail }));
+    settlementDetailView(api)(container, context({ id: '12' }));
+    await settle();
+    return getByRole(container, 'button', { name: es.actions.submit }) as HTMLButtonElement;
+  };
+
+  it('is disabled with the reason while the documents do not match the request', async () => {
+    expect((await open('OUT_OF_LIMIT')).disabled).toBe(true);
+    expect(container.textContent).toContain(es.settlements.submitBlocked);
+  });
+
+  it('is enabled when they match', async () => {
+    expect((await open('BALANCED')).disabled).toBe(false);
+    expect(container.textContent).not.toContain(es.settlements.submitBlocked);
   });
 });
 

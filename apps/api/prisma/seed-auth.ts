@@ -11,7 +11,8 @@ interface AdminUser {
 }
 
 /**
- * Creates a Supabase Auth user with a confirmed email, or returns the id of the existing one.
+ * Creates a Supabase Auth user with a confirmed email. An existing user keeps its id and
+ * receives the configured password, so changing SEED_PASSWORD and seeding again applies it.
  * Uses the admin REST API with the secret key; never call it from the browser.
  */
 export async function ensureAuthUser(input: AuthUserInput): Promise<string> {
@@ -26,8 +27,26 @@ export async function ensureAuthUser(input: AuthUserInput): Promise<string> {
     body: JSON.stringify({ email: input.email, password: input.password, email_confirm: true }),
   });
   if (response.ok) return ((await response.json()) as AdminUser).id;
-  if (response.status === 422) return findAuthUserId(input.url, headers, input.email);
-  throw new Error(`Supabase Auth user creation failed (${response.status})`);
+  if (response.status !== 422) {
+    throw new Error(`Supabase Auth user creation failed (${response.status})`);
+  }
+  const id = await findAuthUserId(input.url, headers, input.email);
+  await setPassword(input.url, headers, id, input.password);
+  return id;
+}
+
+async function setPassword(
+  url: string,
+  headers: Record<string, string>,
+  id: string,
+  password: string,
+): Promise<void> {
+  const response = await fetch(`${url}/auth/v1/admin/users/${id}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ password }),
+  });
+  if (!response.ok) throw new Error(`Supabase Auth password update failed (${response.status})`);
 }
 
 async function findAuthUserId(

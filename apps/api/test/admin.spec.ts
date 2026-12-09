@@ -27,7 +27,9 @@ describe('administration (API)', () => {
   });
 
   it('lets Control read budgets but not change them', async () => {
-    const response = await t.as(People.control).get('/budgets?period=2026');
+    const response = await t
+      .as(People.control)
+      .get(`/budgets?period=2026&departmentId=${comercialId}`);
     expect(response.status).toBe(200);
     expect(response.body.length).toBeGreaterThan(0);
     expect(response.body[0]).toHaveProperty('available');
@@ -133,12 +135,22 @@ describe('administration (API)', () => {
       expect(
         (await put({ ...key(), period: 2027, allocated: '1000', extension: '0' })).status,
       ).toBe(204);
-      const rows = await t.as(People.admin).get('/budgets?period=2027');
+      const rows = await t.as(People.admin).get(`/budgets?period=2027&departmentId=${comercialId}`);
       expect(rows.body[0]).toMatchObject({
         allocated: '1000.00',
         available: '1000.00',
         periodStatus: 0,
       });
+    });
+
+    it('requires year and department and returns only that department', async () => {
+      const get = (query: string) => t.as(People.admin).get(`/budgets${query}`);
+      expect((await get('')).status).toBe(400);
+      expect((await get('?period=2026')).status).toBe(400);
+      expect((await get(`?departmentId=${comercialId}`)).status).toBe(400);
+      const rows = await get(`?period=2026&departmentId=${comercialId}`);
+      const ids = new Set(rows.body.map((r: { departmentId: number }) => r.departmentId));
+      expect([...ids]).toEqual([comercialId]);
     });
 
     it('never lets the total drop below what is already used', async () => {
@@ -173,7 +185,7 @@ describe('administration (API)', () => {
         status: 1,
       });
       expect(close.status).toBe(204);
-      const rows = await t.as(People.admin).get('/budgets?period=2026');
+      const rows = await t.as(People.admin).get(`/budgets?period=2026&departmentId=${comercialId}`);
       const closed = rows.body.find(
         (r: { departmentId: number; breakdownId: number }) =>
           r.departmentId === comercialId && r.breakdownId === 2,

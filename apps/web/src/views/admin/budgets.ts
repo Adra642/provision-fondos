@@ -1,4 +1,9 @@
-import { type BudgetLineRow, budgetListSchema } from '@provision/shared';
+import {
+  type BudgetLineRow,
+  budgetListSchema,
+  budgetQuerySchema,
+  departmentListSchema,
+} from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatMoney } from '../../components/format';
@@ -19,7 +24,21 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
       attrs: { id: 'period', type: 'number', min: '2000', max: '2100' },
     });
     year.value = String(new Date().getFullYear());
-    const body = el('div');
+    const department = el('select', {
+      class: 'rounded border px-2 py-1',
+      attrs: { id: 'budgetDepartment' },
+    });
+    department.append(el('option', { text: es.admin.chooseDepartment, attrs: { value: '' } }));
+    const body = el('div', {}, [el('p', { class: 'text-slate-600', text: es.admin.budgetHint })]);
+    api.get('/departments', departmentListSchema).then(
+      (list) =>
+        department.append(
+          ...list.map((d) => el('option', { text: d.name, attrs: { value: String(d.id) } })),
+        ),
+      (failure: unknown) => {
+        error.textContent = actionErrorText(failure);
+      },
+    );
     const controls = el('div', { class: 'flex items-end gap-2' }, [
       el('div', {}, [
         el('label', {
@@ -28,6 +47,14 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
           attrs: { for: 'period' },
         }),
         year,
+      ]),
+      el('div', {}, [
+        el('label', {
+          class: 'block text-sm font-medium',
+          text: es.admin.department,
+          attrs: { for: 'budgetDepartment' },
+        }),
+        department,
       ]),
     ]);
     container.append(
@@ -42,10 +69,24 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
 
     let stop: (() => void) | undefined;
     const show = (): void => {
+      const query = budgetQuerySchema.safeParse({
+        period: year.value,
+        departmentId: department.value,
+      });
+      message.textContent = '';
+      error.textContent = '';
+      if (!query.success) {
+        error.textContent = es.admin.budgetHint;
+        return;
+      }
       stop?.();
       stop = loadInto(
         body,
-        () => api.get(`/budgets?period=${Number(year.value)}`, budgetListSchema),
+        () =>
+          api.get(
+            `/budgets?period=${query.data.period}&departmentId=${query.data.departmentId}`,
+            budgetListSchema,
+          ),
         (target, rows, reload) => {
           const report = (ok: string | null, failure?: unknown) => {
             message.textContent = ok ?? '';
@@ -54,8 +95,7 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
           target.append(
             renderTable(
               [
-                { header: es.admin.department, cell: (r: BudgetLineRow) => r.departmentName },
-                { header: es.admin.breakdown, cell: (r) => r.breakdownName },
+                { header: es.admin.breakdown, cell: (r: BudgetLineRow) => r.breakdownName },
                 { header: es.admin.line, cell: (r) => r.lineName },
                 { header: es.admin.allocated, cell: (r) => amountCell(r, 'allocated', canEdit()) },
                 { header: es.admin.extension, cell: (r) => amountCell(r, 'extension', canEdit()) },
@@ -88,7 +128,6 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
     });
     load.addEventListener('click', show);
     controls.append(load);
-    show();
     return () => stop?.();
   };
 }

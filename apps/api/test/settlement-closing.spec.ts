@@ -18,8 +18,12 @@ describe('settlement closing (API)', () => {
   let departmentId: number;
   let budgetBefore: Awaited<ReturnType<TestApp['prisma']['departmentBudgetLine']['findMany']>>;
 
+  const setLimit = (value: string) =>
+    t.prisma.parameter.update({ where: { key: 'limite_diferencia' }, data: { value } });
+
   beforeAll(async () => {
     t = await createTestApp();
+    await setLimit('100');
     departmentId = (await t.prisma.department.findUniqueOrThrow({ where: { name: 'COMERCIAL' } }))
       .id;
     budgetBefore = await t.prisma.departmentBudgetLine.findMany({ where: { departmentId } });
@@ -40,6 +44,7 @@ describe('settlement closing (API)', () => {
         data: { allocated: line.allocated, extension: line.extension, used: line.used },
       });
     }
+    await setLimit('0');
     await t.close();
   });
 
@@ -85,6 +90,7 @@ describe('settlement closing (API)', () => {
       const isRefund = doc.type === REFUND;
       const added = await t.as(People.user).post(`/settlements/${id}/lines`, {
         documentTypeId: doc.type ?? INVOICE,
+        documentNumber: 'F-001',
         documentDate: '2026-12-08',
         totalAmount: doc.total,
         vatAmount: '0',
@@ -92,7 +98,12 @@ describe('settlement closing (API)', () => {
       });
       expect(added.status).toBe(201);
     }
+    // Submitting also checks the limit: widen it so authorize can be tested out of range.
+    const where = { key: 'limite_diferencia' };
+    const { value } = await t.prisma.parameter.findUniqueOrThrow({ where });
+    await setLimit('100000');
     await t.as(People.user).post(`/settlements/${id}/submit`);
+    await setLimit(value);
     await t.as(People.manager).post(`/settlements/${id}/approve`);
     await t.as(People.manager).post(`/settlements/${id}/send`);
     return id;

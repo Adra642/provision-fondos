@@ -62,6 +62,7 @@ erDiagram
         int id_liquidacion_provision_fondos_detalle PK
         decimal importe_total_documento
         decimal iva_documento
+        string num_documento
         int est_liquidacion_provision_fondos_detalle
     }
 ```

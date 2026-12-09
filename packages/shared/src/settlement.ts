@@ -14,6 +14,8 @@ export const vatStringSchema = z
  */
 export const settlementLineInputSchema = z.object({
   documentTypeId: z.number().int().positive(),
+  /** Number printed on the document (invoice, receipt or payment slip). */
+  documentNumber: z.string().trim().min(1).max(30),
   documentDate: dateString,
   totalAmount: moneyStringSchema,
   vatAmount: vatStringSchema.default('0'),
@@ -52,6 +54,8 @@ export const settlementSummarySchema = z.object({
   id: z.number().int(),
   requestId: z.number().int(),
   requestTitle: z.string(),
+  /** Amount of the funds request being settled. */
+  requestAmount: z.string(),
   status: z.number().int(),
   observationOrigin: z.enum(['AREA', 'CONTROL']).nullable(),
   requester: z.object({ id: z.number().int(), name: z.string() }),
@@ -70,6 +74,7 @@ export const settlementLineSchema = z.object({
   documentTypeId: z.number().int(),
   documentTypeName: z.string(),
   isRefund: z.boolean(),
+  documentNumber: z.string(),
   documentDate: z.string(),
   /** Dated before delivery or after the maximum spend date. Informational only. */
   outsideWindow: z.boolean(),
@@ -149,7 +154,6 @@ export const settlementAuthorizeInputSchema = z.object({
 export type SettlementAuthorizeInput = z.infer<typeof settlementAuthorizeInputSchema>;
 
 export const settlementDetailSchema = settlementSummarySchema.extend({
-  requestAmount: z.string(),
   maxSpendDate: z.string().nullable(),
   maxSettlementDate: z.string().nullable(),
   canEditLines: z.boolean(),

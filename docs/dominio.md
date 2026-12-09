@@ -6,7 +6,7 @@ Si el código y este documento discrepan, se corrige el código o se registra un
 
 | Rol                 | Cómo se obtiene                                          | Qué hace                                                                          |
 | ------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Usuario General     | Persona activa con departamento que no es su responsable | Crea y anula solicitudes, rellena y envía liquidaciones                           |
+| Usuario General     | Persona activa con departamento que no es su responsable ni administrador | Crea y anula solicitudes, rellena y envía liquidaciones                           |
 | Responsable de Área | `departamento.id_persona = persona.id_usuario`           | Aprueba, observa o rechaza lo de sus subordinados. **No puede crear solicitudes** |
 | Control de Gestión  | Responsable de `CONTROL DE GESTION`                      | Autoriza solicitudes y liquidaciones de todos los departamentos                   |
 | Pagaduría           | Responsable de `TESORERIA`                               | Entrega fondos y abre la liquidación                                              |
@@ -46,7 +46,7 @@ Códigos: 0 En edición, 1 Aprobada, 2 Autorizada, 3 Observada, 4 Rechazada, 5 P
 
 | Desde              | Hacia              | Actor              | Condición                           |
 | ------------------ | ------------------ | ------------------ | ----------------------------------- |
-| 0, 3 (origen AREA) | 5                  | Solicitante        | Al menos un documento               |
+| 0, 3 (origen AREA) | 5                  | Solicitante        | Al menos un documento y diferencia dentro del límite (§4) |
 | 3 (origen AREA)    | 0                  | Solicitante        | Al editar                           |
 | 5                  | 1                  | Responsable        | Registra fecha, hora y aprobador    |
 | 5                  | 3 (origen AREA)    | Responsable        | Observación obligatoria             |
@@ -81,7 +81,7 @@ Solo cuentan los documentos activos (0).
 | entre 0 y +límite | Reembolso             |
 | fuera de ±límite  | No se puede autorizar |
 
-Límite por defecto: 100 € (inclusive). Al autorizar, en una transacción:
+Límite por defecto: **0 €** (inclusive): los documentos deben cuadrar exactamente con el importe solicitado (decisión 0017). Se comprueba al enviar (0/3→5) y al autorizar. El Administrador puede ampliarlo con el parámetro `limite_diferencia`; solo entonces hay descuentos y reembolsos. Al autorizar, en una transacción:
 
 1. Control de Gestión asigna año, departamento del solicitante, desglose y línea a cada gasto activo.
 2. Cada línea debe tener saldo suficiente para sus cargos (saldo igual es válido). Las devoluciones no consumen presupuesto.
@@ -106,12 +106,12 @@ Modelos Prisma en inglés, mapeados con `@@map` / `@map` a los nombres en españ
 | tipo_gasto                           |                                                                                                                               | id, nombre, cuenta_contable, descripcion_defecto, activo                                                                                               |
 | solicitud_provision_fondos           | id, nom, des, fecha, est                                                                                                      | importe, solicitante, línea elegida, fecha_necesidad, dias_gasto, fecha_max_gasto, fecha_max_liquidacion, aprobador, autorizador, pagador y sus fechas |
 | liquidacion_provision_fondos         | id, id_solicitud, fecha, est                                                                                                  | creador, aprobador, autorizador, fechas, origen_observacion                                                                                            |
-| liquidacion_provision_fondos_detalle | todos los de la especificación                                                                                                | id_tipo_gasto, descripcion, ruta_justificante                                                                                                          |
+| liquidacion_provision_fondos_detalle | todos los de la especificación                                                                                                | id_tipo_gasto, descripcion, ruta_justificante, num_documento (obligatorio, hasta 30 caracteres, decisión 0017)                                          |
 | observacion                          |                                                                                                                               | entidad, autor, texto, respuesta, fecha                                                                                                                |
 | historial_estado                     |                                                                                                                               | entidad, estado_anterior, estado_nuevo, actor, fecha                                                                                                   |
 | asiento_contable                     |                                                                                                                               | liquidación, cuenta, debe, haber, fecha                                                                                                                |
 | ajuste_liquidacion                   |                                                                                                                               | liquidación, tipo (REEMBOLSO/DESCUENTO), importe                                                                                                       |
-| parametro                            |                                                                                                                               | max_dias_gasto=30, dias_extra_liquidacion=10, limite_diferencia=100, cuentas contables de anticipo, de personal y de tesorería (`cuenta_tesoreria`)                                       |
+| parametro                            |                                                                                                                               | max_dias_gasto=30, dias_extra_liquidacion=10, limite_diferencia=0, cuentas contables de anticipo, de personal y de tesorería (`cuenta_tesoreria`)                                       |
 
 Notas:
 
@@ -123,7 +123,7 @@ Notas:
 ## 6. Datos semilla
 
 - Departamentos: TESORERIA, CONTROL DE GESTION, COMERCIAL (creados sin responsable y asignado después).
-- Personas: responsable de cada departamento, un Usuario General en COMERCIAL y un Administrador en CONTROL DE GESTION.
+- Personas: responsable de cada departamento, dos Usuarios Generales en COMERCIAL y un Administrador en CONTROL DE GESTION.
 - Tipos de documento: 1 Factura (IVA sí), 2 Boleta (IVA no), 3 Ingreso de dinero (IVA no, devolución).
 - Tipos de gasto, desgloses, líneas y presupuesto del año en curso.
 

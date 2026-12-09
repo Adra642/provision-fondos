@@ -9,6 +9,7 @@ export const es = {
     retry: 'Reintentar',
     signOut: 'Cerrar sesión',
     backHome: 'Volver al inicio',
+    notAccessible: 'No encontrado o no tienes acceso.',
     loadError: 'No se pudieron cargar los datos.',
     save: 'Guardar',
     cancel: 'Cancelar',
@@ -80,6 +81,8 @@ export const es = {
     expenses: 'Gastos',
     refunds: 'Devoluciones',
     difference: 'Diferencia',
+    submitBlocked:
+      'No se puede enviar: los documentos deben cuadrar con el importe solicitado. Diferencia permitida:',
     differenceHelp:
       'Gastos + devoluciones − importe de la solicitud. Solo cuentan los documentos activos.',
     history: 'Historial',
@@ -113,6 +116,7 @@ export const es = {
     line: {
       number: 'N.º',
       type: 'Tipo de documento',
+      documentNumber: 'N.º de documento',
       date: 'Fecha del documento',
       total: 'Importe total',
       vat: 'IVA',
@@ -171,6 +175,7 @@ export const es = {
     observations: 'Observaciones',
     noObservations: 'Sin observaciones.',
     answer: 'Respuesta',
+    observationToAnswer: 'Observación recibida',
     observationText: 'Observación (obligatoria)',
     sendObservation: 'Enviar observación',
     settlement: 'Liquidación',
@@ -248,6 +253,8 @@ export const es = {
     newDepartment: 'Nombre del nuevo departamento',
     period: 'Año',
     load: 'Ver',
+    chooseDepartment: 'Elige un departamento',
+    budgetHint: 'Elige el año y el departamento y pulsa el botón para ver el presupuesto.',
     breakdown: 'Desglose',
     line: 'Línea',
     allocated: 'Importe',
@@ -289,7 +296,7 @@ export const es = {
     empty: 'No hay datos en este periodo.',
     invalidRange: 'La fecha inicial no puede ser posterior a la final.',
     settlementAmountHelp:
-      'En liquidaciones, el importe son los gastos de los documentos activos. Por partida solo cuentan las autorizadas.',
+      'En liquidaciones, el importe son los gastos de los documentos activos. Por partida solo cuentan las autorizadas. Los resúmenes por departamento y partida no incluyen lo rechazado.',
   },
   catalogs: {
     title: 'Catálogos',
@@ -352,9 +359,17 @@ export const es = {
     already_registered: 'Ya existe una cuenta con ese correo.',
     unknown: 'No se pudo completar la operación. Inténtalo de nuevo.',
   },
+  password: {
+    show: 'Mostrar',
+    hide: 'Ocultar',
+    showLabel: 'Mostrar contraseña',
+    hideLabel: 'Ocultar contraseña',
+  },
   validation: {
     emailRequired: 'Escribe un correo electrónico válido.',
+    emailSpaces: 'El correo no puede contener espacios.',
     passwordRequired: 'Escribe la contraseña.',
+    passwordSpaces: 'La contraseña no puede empezar ni terminar con espacios.',
     passwordShort: 'La contraseña debe tener al menos 8 caracteres.',
     passwordMismatch: 'Las contraseñas no coinciden.',
   },

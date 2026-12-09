@@ -51,6 +51,7 @@ export function settlementScopeWhere(clauses: ScopeClause[]): Prisma.SettlementW
 /** Data of a document to insert. */
 export interface NewLine {
   documentTypeId: number;
+  documentNumber: string;
   documentDate: Date;
   totalAmount: string;
   vatAmount: string;

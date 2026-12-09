@@ -146,6 +146,7 @@ export function settlementSummaryFixture(overrides: Record<string, unknown> = {}
     id: 12,
     requestId: 7,
     requestTitle: 'Viaje a cliente',
+    requestAmount: '300.00',
     status: 0,
     observationOrigin: null,
     requester: { id: 1, name: 'Ulises Comercial Perez' },
@@ -163,6 +164,7 @@ export function settlementLineFixture(overrides: Record<string, unknown> = {}) {
     documentTypeId: 1,
     documentTypeName: 'Factura',
     isRefund: false,
+    documentNumber: 'F-2026-001',
     documentDate: '2026-12-08',
     outsideWindow: false,
     totalAmount: '121.00',
@@ -180,7 +182,6 @@ export function settlementLineFixture(overrides: Record<string, unknown> = {}) {
 export function settlementDetailFixture(overrides: Record<string, unknown> = {}) {
   return {
     ...settlementSummaryFixture(),
-    requestAmount: '300.00',
     maxSpendDate: '2026-12-12',
     maxSettlementDate: '2026-12-22',
     canEditLines: false,

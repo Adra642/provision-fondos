@@ -1,3 +1,4 @@
+import { type CredentialsProblem, credentialsSchema } from '@provision/shared';
 import type { AuthResult, AuthService, OAuthProvider } from '../auth/auth';
 import { el } from '../dom';
 import { es } from '../i18n/es';
@@ -10,8 +11,6 @@ import {
   primaryButton,
   secondaryButton,
 } from './auth-form';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Login screen: email and password, Google and GitHub. On success the session store redirects. */
 export function loginView(auth: AuthService): View {
@@ -56,15 +55,15 @@ export function loginView(auth: AuthService): View {
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!EMAIL_PATTERN.test(email.input.value.trim())) {
-        error.textContent = es.validation.emailRequired;
+      const parsed = credentialsSchema.safeParse({
+        email: email.input.value,
+        password: password.input.value,
+      });
+      if (!parsed.success) {
+        error.textContent = es.validation[parsed.error.issues[0]?.message as CredentialsProblem];
         return;
       }
-      if (!password.input.value) {
-        error.textContent = es.validation.passwordRequired;
-        return;
-      }
-      void run(() => auth.signInWithPassword(email.input.value.trim(), password.input.value));
+      void run(() => auth.signInWithPassword(parsed.data.email, parsed.data.password));
     });
 
     const oauthButton = (provider: OAuthProvider, text: string) => {

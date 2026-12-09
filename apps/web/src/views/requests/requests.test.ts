@@ -62,6 +62,14 @@ describe('request list', () => {
     expect(getByText(container, es.requests.empty)).toBeTruthy();
   });
 
+  it('explains a record the person cannot see, without offering a retry', async () => {
+    const { api } = createRecordingApi(() => ({ status: 404, body: null }));
+    requestDetailView(api)(container, context({ id: '999' }));
+    await settle();
+    expect(getByRole(container, 'alert').textContent).toBe(es.common.notAccessible);
+    expect(queryByText(container, es.common.retry)).toBeNull();
+  });
+
   it('renders titles as text, never as markup', async () => {
     const { api } = createRecordingApi(() => ({
       status: 200,
@@ -240,6 +248,30 @@ describe('request form', () => {
     fireEvent.click(getByRole(container, 'button', { name: es.requests.submit }));
     await settle();
     expect(calls.some((c) => c.method === 'PUT' && c.path === '/requests/7')).toBe(true);
+  });
+
+  it('shows the observation to answer while editing an observed request', async () => {
+    const observed = requestDetailFixture({
+      status: 3,
+      observations: [
+        {
+          id: 1,
+          author: 'Andrés',
+          text: 'Detalla el destino',
+          reply: null,
+          at: '2026-12-07T10:00:00.000Z',
+        },
+      ],
+    });
+    const { api } = createRecordingApi((call) => ({
+      status: 200,
+      body: call.path === '/requests/options' ? options : observed,
+    }));
+    requestFormView(api, 'edit')(container, context({ id: '7' }));
+    await settle();
+    expect(getByText(container, es.requests.observationToAnswer)).toBeTruthy();
+    expect(getByText(container, 'Detalla el destino')).toBeTruthy();
+    expect(getByLabelText(container, es.requests.reply)).toBeTruthy();
   });
 
   it('shows the translated rule when the API answers 422', async () => {

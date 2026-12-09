@@ -1,10 +1,9 @@
+import { type CredentialsProblem, credentialsSchema } from '@provision/shared';
 import type { AuthService } from '../auth/auth';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
 import { cardClass, errorBox, fieldRow, linkClass, primaryButton } from './auth-form';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Registration screen. Email confirmation stays on, so a new account first asks to confirm. */
 export function registerView(auth: AuthService): View {
@@ -44,7 +43,13 @@ export function registerView(auth: AuthService): View {
     ]);
 
     const validate = (): string | null => {
-      if (!EMAIL_PATTERN.test(email.input.value.trim())) return es.validation.emailRequired;
+      const parsed = credentialsSchema.safeParse({
+        email: email.input.value,
+        password: password.input.value,
+      });
+      if (!parsed.success) {
+        return es.validation[parsed.error.issues[0]?.message as CredentialsProblem];
+      }
       if (password.input.value.length < 8) return es.validation.passwordShort;
       if (password.input.value !== confirm.input.value) return es.validation.passwordMismatch;
       return null;
@@ -61,7 +66,7 @@ export function registerView(auth: AuthService): View {
       }
       submit.disabled = true;
       void auth
-        .signUp(email.input.value.trim(), password.input.value)
+        .signUp(email.input.value, password.input.value)
         .then((result) => {
           if (!result.ok) error.textContent = es.authErrors[result.error];
           else if (result.needsConfirmation) info.textContent = es.register.checkEmail;

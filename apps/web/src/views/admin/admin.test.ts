@@ -150,12 +150,38 @@ describe('admin budgets', () => {
     periodStatus: 0,
   };
 
-  it('saves edited amounts as decimal strings', async () => {
-    const { api, calls } = createRecordingApi((call) =>
-      call.method === 'GET' ? { status: 200, body: [row] } : { status: 204 },
-    );
+  const departments = [
+    { id: 3, name: 'COMERCIAL', managerId: null, managerName: null, memberCount: 2 },
+  ];
+  const respond = (call: { method: string; path: string }) =>
+    call.method === 'GET'
+      ? { status: 200, body: call.path === '/departments' ? departments : [row] }
+      : { status: 204 };
+
+  /** Chooses the department and presses the load button. */
+  const query = async () => {
+    await settle();
+    fireEvent.change(getByLabelText(container, es.admin.department), { target: { value: '3' } });
+    fireEvent.click(getByRole(container, 'button', { name: es.admin.load }));
+    await settle();
+  };
+
+  it('loads nothing until year and department are chosen and the button is pressed', async () => {
+    const { api, calls } = createRecordingApi(respond);
     adminBudgetsView(api, () => true)(container, context);
     await settle();
+    fireEvent.click(getByRole(container, 'button', { name: es.admin.load }));
+    await settle();
+    expect(calls.map((c) => c.path)).toEqual(['/departments']);
+    expect(container.querySelector('table')).toBeNull();
+    await query();
+    expect(calls.at(-1)?.path).toBe(`/budgets?period=${new Date().getFullYear()}&departmentId=3`);
+  });
+
+  it('saves edited amounts as decimal strings', async () => {
+    const { api, calls } = createRecordingApi(respond);
+    adminBudgetsView(api, () => true)(container, context);
+    await query();
     fireEvent.input(getByLabelText(container, 'extension COMERCIAL Transporte'), {
       target: { value: '250.50' },
     });
@@ -172,9 +198,9 @@ describe('admin budgets', () => {
   });
 
   it('is read-only without edit permission', async () => {
-    const { api } = createRecordingApi(() => ({ status: 200, body: [row] }));
+    const { api } = createRecordingApi(respond);
     adminBudgetsView(api, () => false)(container, context);
-    await settle();
+    await query();
     expect(container.querySelectorAll('table input')).toHaveLength(0);
     expect(getByText(container, /4\.?900,00/)).toBeTruthy();
   });

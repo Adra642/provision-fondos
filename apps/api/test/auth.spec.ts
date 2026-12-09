@@ -143,7 +143,7 @@ describe('authentication and roles (API)', () => {
     expect((await meFor('comercial@fondos.test')).roles).toEqual([Role.AreaManager]);
     expect((await meFor('control@fondos.test')).roles).toEqual([Role.AreaManager, Role.Control]);
     expect((await meFor('tesoreria@fondos.test')).roles).toEqual([Role.AreaManager, Role.Treasury]);
-    expect((await meFor('admin@fondos.test')).roles).toEqual([Role.Admin, Role.General]);
+    expect((await meFor('admin@fondos.test')).roles).toEqual([Role.Admin]);
   });
 
   it('ignores role claims inside the token', async () => {

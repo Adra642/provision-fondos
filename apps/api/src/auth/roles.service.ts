@@ -19,7 +19,8 @@ export interface RoleFacts {
  * The single place that derives domain roles (docs/dominio.md section 1).
  * Business rules: an inactive person has no roles; a manager is Area Manager and,
  * for CONTROL DE GESTION or TESORERIA, also Control or Treasury; a person with a
- * department who does not manage it is General; no department and not admin is Pending.
+ * department who neither manages it nor is admin is General (an admin never creates
+ * requests, decision 0017); no department and not admin is Pending.
  */
 @Injectable()
 export class RolesService {
@@ -31,7 +32,7 @@ export class RolesService {
       roles.push(Role.AreaManager);
       if (facts.managedDepartmentName === ControlDepartmentName) roles.push(Role.Control);
       if (facts.managedDepartmentName === TreasuryDepartmentName) roles.push(Role.Treasury);
-    } else if (facts.departmentId !== null) {
+    } else if (facts.departmentId !== null && !facts.isAdmin) {
       roles.push(Role.General);
     }
     if (roles.length === 0) roles.push(Role.Pending);

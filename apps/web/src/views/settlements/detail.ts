@@ -94,7 +94,9 @@ function renderDetail(
       attrs: { type: 'button' },
     });
     button.addEventListener('click', () => run(action));
-    buttons.push(button);
+    // The API refuses it too; a blocked button is left out of `buttons` so it stays disabled.
+    if (action === 'submit' && detail.closing.result === 'OUT_OF_LIMIT') button.disabled = true;
+    else buttons.push(button);
     actionBar.append(button);
   }
 
@@ -134,6 +136,14 @@ function renderDetail(
     ...overdue,
     facts,
     actionBar,
+    ...(detail.allowedActions.includes('submit') && detail.closing.result === 'OUT_OF_LIMIT'
+      ? [
+          el('p', {
+            class: 'text-sm text-amber-800',
+            text: `${es.settlements.submitBlocked} ±${formatMoney(detail.closing.limit)}.`,
+          }),
+        ]
+      : []),
     ...(observeForm ? [observeForm] : []),
     ...(detail.allowedActions.includes('authorize')
       ? [buildAuthorizePanel(api, detail, message, reload)]
@@ -185,6 +195,7 @@ function lineColumns(
   const columns: Column<SettlementLineView>[] = [
     { header: t.number, cell: (l) => String(l.lineNumber) },
     { header: t.type, cell: (l) => l.documentTypeName },
+    { header: t.documentNumber, cell: (l) => l.documentNumber },
     { header: t.date, cell: (l) => dateCell(l) },
     { header: t.total, cell: (l) => formatMoney(l.totalAmount) },
     { header: t.vat, cell: (l) => formatMoney(l.vatAmount) },

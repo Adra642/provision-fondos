@@ -209,6 +209,7 @@ model SettlementLine {
   expenseTypeId  Int?     @map("id_tipo_gasto")
   description    String?  @map("descripcion")
   receiptPath    String?  @map("ruta_justificante")
+  documentNumber String   @map("num_documento") @db.VarChar(30)
 
   settlement   Settlement            @relation(fields: [settlementId], references: [id], onDelete: Cascade)
   documentType DocumentType          @relation(fields: [documentTypeId], references: [id])

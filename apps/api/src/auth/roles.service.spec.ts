@@ -35,8 +35,8 @@ describe('RolesService', () => {
     ]);
   });
 
-  it('keeps Admin next to General for an admin who is a plain member', () => {
-    expect(service.resolve({ ...base, isAdmin: true })).toEqual([Role.Admin, Role.General]);
+  it('does not make an admin a General user, so they cannot create requests', () => {
+    expect(service.resolve({ ...base, isAdmin: true })).toEqual([Role.Admin]);
   });
 
   it('marks a person without department as Pending', () => {

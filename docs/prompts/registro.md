@@ -136,3 +136,82 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-06T16:05:13.517Z
 
 > start phase 5
+
+### 2026-12-06T17:46:38.322Z
+
+> Give me the steps to test locally
+
+### 2026-12-06T18:38:57.916Z
+
+> push it, open the PR and merge
+
+### 2026-12-08T17:49:12.059Z
+
+> whats the current status?
+
+### 2026-12-08T18:15:50.264Z
+
+> 
+> 
+> <pasted_content id="42de">
+> # Requerimientos de Corrección y Mejoras (QA / Bugfixes)
+> 
+> A continuación se detallan los ajustes funcionales, de seguridad y de entorno requeridos para el sistema:
+> 
+> ---
+> 
+> ### 1. Permisos y Control de Acceso (RBAC)
+> * **Restricción de creación para Administradores:** El usuario con rol **Admin** no debe tener acceso ni permisos para ejecutar la acción **"Nueva Solicitud"**.
+> * **Control de acceso por ID (IDOR) en Solicitudes:** Actualmente, al modificar manualmente el parámetro `ID` de una solicitud en la URL o petición, el sistema permite visualizar solicitudes ajenas. Se debe validar que el usuario autenticado tenga permisos para ver dicha solicitud antes de renderizar la información.
+> 
+> ---
+> 
+> ### 2. Autenticación y Formulario de Login
+> * **Validación de espacios en blanco:** Los campos de inicio de sesión (usuario/correo y contraseña) no deben aceptar espacios en blanco (ni al inicio, ni al final, ni cadenas compuestas únicamente por espacios).
+> * **Visibilidad de contraseña:** Agregar un botón o ícono (*"Mostrar / Ocultar"*) en el campo de contraseña para permitir al usuario visualizar el texto ingresado.
+> 
+> ---
+> 
+> ### 3. Flujo de Solicitudes y Observaciones
+> * **Visualización de observaciones al editar:** Cuando un usuario con rol **Usuario** visualiza una solicitud en estado **"Observada"** y selecciona **"Editar"** para dar **"Respuesta a Observación"**, el sistema debe mostrar el texto de la observación realizada previamente dentro de la vista/formulario de edición para que sirva de referencia.
+> * **Validación de cuadre para envío a aprobación:** El sistema actualmente permite enviar una solicitud a aprobación incluso existiendo una diferencia de montos (ej. 4.500 €). Se debe bloquear el envío si la diferencia no es exactamente **0,00 €**.
+> 
+> ---
+> 
+> ### 4. Módulo de Liquidaciones y Documentos
+> * **Visibilidad de importe en listado:** En la vista de lista de **Liquidaciones**, la columna correspondiente al **importe** debe ser visible correctamente.
+> * **Registro y visualización del número de documento:** Se debe solicitar el **número de documento** en el formulario de creación/edición para posteriormente mostrarlo dentro del apartado **"Documentos"** en la vista de detalle.
+> * **Validación estricta de monto a liquidar:** El sistema no debe permitir realizar una liquidación por un monto mayor ni menor al monto solicitado. La liquidación solo debe proceder si el importe coincide de manera exacta con el **monto solicitado**.
+> 
+> ---
+> 
+> ### 5. Administración de Presupuestos
+> * **Carga de información bajo demanda (filtro + botón):** En el módulo de **Administración de Presupuestos**, el usuario debe seleccionar tanto el **Año** como el **Departamento** y pulsar el botón de consulta/búsqueda para que se cargue y muestre la información y los campos correspondientes.
+> 
+> ---
+> 
+> ### 6. Módulo de Consultas y Reportes
+> * **Exclusión de registros rechazados en resúmenes:** En el apartado de **Consultas**, dentro de los resúmenes de **solicitudes y liquidaciones por departamento y partida**, se deben calcular y mostrar únicamente los datos de los registros que **no** se encuentren en estado **"Rechazada"**.
+> 
+> ---
+> 
+> ### 7. Base de Datos y Entorno de Desarrollo (Seed / Reset)
+> * **Script manual de reinicio de BD:** Implementar un script o comando a nivel de código que permita restablecer la base de datos a su estado inicial (conservando únicamente los usuarios base) para ser ejecutado de forma manual cuando se requiera.
+> * **Datos semilla (Seeds) más realistas:** Actualizar los datos iniciales de los usuarios para asignarles nombres reales/realistas en lugar de nombres genéricos de prueba.
+> * **Actualización de contraseña por defecto:** Modificar la contraseña predeterminada generada en el *seed* para los usuarios iniciales, reemplazando la actual (`[contraseña anterior omitida]`) por una nueva credencial definida en la configuración.
+> </pasted_content id="42de">
+> 
+>  take in account this bugs and changes and make a plan to fix them
+
+## Correcciones de QA (8 de diciembre)
+
+- **Objetivo:** corregir los 14 puntos de la revisión de QA (permisos, acceso, solicitudes, liquidaciones, presupuestos, consultas y entorno).
+- **Prompt clave:** el texto de requerimientos de QA de arriba, con la petición de hacer primero un plan.
+- **Generado:** rama `fix/qa-feedback` con el rol del administrador, validación de credenciales y botón de mostrar contraseña, observación visible al editar, número de documento, importe exacto al enviar, importe en el listado, filtro de presupuestos, consultas sin rechazados, semilla actualizada y `db:reset-data`. Decisión 0017.
+- **Sobre el acceso por ID:** la API ya filtraba por ámbito. Se añadieron pruebas con un segundo Usuario General y una pantalla clara de "sin acceso".
+- **Corregido durante la revisión:** el plan dejaba el número de documento opcional; se pidió obligatorio y rellenar las filas de prueba.
+- **Incidente:** `bun run db:migrate` se ejecutó contra la base de datos remota de Supabase del `.env`, creyendo que era la local, y aplicó la migración `document_number`. No se borraron datos. Antes de usar estos scripts hay que comprobar `DATABASE_URL`.
+
+### 2026-12-09T00:03:48.908Z
+
+> push it, open the PR and merge

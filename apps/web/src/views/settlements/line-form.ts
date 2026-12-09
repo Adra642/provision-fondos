@@ -39,6 +39,10 @@ export function buildLineForm(
       el('option', { text: t.name, attrs: { value: String(t.id) } }),
     ),
   ]);
+  const documentNumber = el('input', {
+    class: inputClass,
+    attrs: { id: 'documentNumber', maxlength: '30', type: 'text' },
+  });
   const date = el('input', { class: inputClass, attrs: { id: 'documentDate', type: 'date' } });
   const total = el('input', {
     class: inputClass,
@@ -90,6 +94,7 @@ export function buildLineForm(
     [
       el('h3', { class: 'text-lg font-medium', text: es.settlements.line.addTitle }),
       labelled(es.settlements.line.type, 'documentType', type),
+      labelled(es.settlements.line.documentNumber, 'documentNumber', documentNumber),
       labelled(es.settlements.line.date, 'documentDate', date),
       labelled(es.settlements.line.total, 'totalAmount', total, es.settlements.line.amountHelp),
       vatRow,
@@ -105,6 +110,7 @@ export function buildLineForm(
     message.textContent = '';
     const parsed = settlementLineInputSchema.safeParse({
       documentTypeId: Number(type.value),
+      documentNumber: documentNumber.value,
       documentDate: date.value,
       totalAmount: total.value.trim(),
       vatAmount: vat.value.trim() || '0',
