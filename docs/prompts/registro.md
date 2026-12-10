@@ -373,3 +373,7 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-10T20:30:36.541Z
 
 > Yes better implement forgot my password to avoid admin to sign in as other users
+
+### 2026-12-10T20:43:28.738Z
+
+> Fix the mostrar button because it changes the width when its pressed and alter the contraseña wide in login then make the necessary commits and merge
