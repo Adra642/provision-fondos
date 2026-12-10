@@ -231,3 +231,7 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 - **Generado:** 19 pruebas Playwright (registro, ciclo completo, observaciones, rechazos, anulación, descuento y reembolso, acceso denegado, administración), job de CI con PostgreSQL, README, `docs/permisos.md`, `docs/demo.md` y TypeDoc (`bun run docs`).
 - **Corregido durante la fase:** las E2E encontraron que tras "Devolver al solicitante" o "Revertir a edición" la pantalla mostraba "sin acceso" aunque la acción había funcionado; ahora vuelve al listado. Algunas pruebas tenían localizadores o expectativas erróneas (dos elementos `status`; 404 y no 409 para lo que está fuera de ámbito).
 - **Revisión de seguridad:** secretos, `innerHTML`, RLS, CORS y acceso sin token; resultado en `docs/permisos.md`.
+
+### 2026-12-10T11:14:16.986Z
+
+> In this phase i also want to create a simple repo with a astro web page for the explanation of the code parts to be reviewed, the a summary of the unitary tests showing the most important parts of it and also the same for the e2e tests, i think is convinient to create another repo for that and make the deploy in gh pages but give me your feedback and ask me everything you consider necessary, first make the plan and then i tell you which 3 parts of the code are going to be reviewed, i also accept suggestions
