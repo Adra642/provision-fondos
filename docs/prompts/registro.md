@@ -317,3 +317,7 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-10T11:14:16.986Z
 
 > In this phase i also want to create a simple repo with a astro web page for the explanation of the code parts to be reviewed, the a summary of the unitary tests showing the most important parts of it and also the same for the e2e tests, i think is convinient to create another repo for that and make the deploy in gh pages but give me your feedback and ask me everything you consider necessary, first make the plan and then i tell you which 3 parts of the code are going to be reviewed, i also accept suggestions
+
+### 2026-12-10T12:21:15.570Z
+
+> Now set aside the docs part, now that the functionality is done i want a major rework of the fronted because is to simple, i want to add icons where is possible for example in the oauth buttons or buttons like mostrar in the login or bandeja, also i want to have animations when possible to avoid the feel of slowness when the backend is responding and the front charging. i want the inicio page to be more detailed and merge it with control. Look for js libraries, technologies or skills that could be use for this purpose and give me suggestions and ask questions wherever is possible
