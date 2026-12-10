@@ -14,6 +14,7 @@ import {
   type UserUpdate,
 } from '@provision/shared';
 import { Prisma } from '../../generated/client';
+import { availableOf } from '../requests/budget-availability.policy';
 import { AdminRepository, type PersonRow } from './admin.repository';
 
 function toUser(row: PersonRow): User {
@@ -151,7 +152,7 @@ export class AdminService {
       allocated: row.allocated.toFixed(2),
       extension: row.extension.toFixed(2),
       used: row.used.toFixed(2),
-      available: row.allocated.add(row.extension).sub(row.used).toFixed(2),
+      available: availableOf(row).toFixed(2),
       periodStatus: row.budget.status,
     }));
   }

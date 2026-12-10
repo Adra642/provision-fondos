@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PersonStatus } from '@provision/shared';
 import type { Prisma } from '../../generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -22,7 +23,11 @@ export class AdminRepository {
   /** True when someone else with that email is active. */
   async activeEmailTaken(email: string, exceptId: number): Promise<boolean> {
     const count = await this.prisma.person.count({
-      where: { email: { equals: email, mode: 'insensitive' }, status: 0, id: { not: exceptId } },
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+        status: PersonStatus.Active,
+        id: { not: exceptId },
+      },
     });
     return count > 0;
   }
@@ -34,7 +39,10 @@ export class AdminRepository {
   // Departments
   departments() {
     return this.prisma.department.findMany({
-      include: { manager: true, _count: { select: { members: { where: { status: 0 } } } } },
+      include: {
+        manager: true,
+        _count: { select: { members: { where: { status: PersonStatus.Active } } } },
+      },
       orderBy: { id: 'asc' },
     });
   }

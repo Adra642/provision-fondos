@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SettlementStatus } from '@provision/shared';
 import type { ReadScope } from '../../auth/read-scope.policy';
 import type { Prisma } from '../../generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -74,7 +75,7 @@ export class ReportsRepository {
    */
   async openSettlementStatuses(requestIds: readonly number[]): Promise<Map<number, number>> {
     const rows = await this.prisma.settlement.findMany({
-      where: { requestId: { in: [...requestIds] }, status: { not: 4 } },
+      where: { requestId: { in: [...requestIds] }, status: { not: SettlementStatus.Rejected } },
       select: { requestId: true, status: true },
     });
     return new Map(rows.map((row) => [row.requestId, row.status]));
