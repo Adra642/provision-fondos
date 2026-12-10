@@ -26,6 +26,9 @@ const isCurrent = (current: string, path: string): boolean =>
  * access a sidebar with their role's navigation, which folds away on small screens.
  */
 export function renderHeader(header: HTMLElement, state: SessionState, deps: HeaderDeps): void {
+  const signedIn = state.status === 'ready' && state.me.active;
+  // Only the sidebar sits beside the screen; the visitors' bar stays on top of it.
+  header.parentElement?.classList.toggle('md:flex', signedIn);
   if (state.status !== 'ready' || !state.me.active) {
     header.className = 'border-b bg-surface px-6 py-3';
     header.classList.add('flex', 'items-center', 'justify-between');

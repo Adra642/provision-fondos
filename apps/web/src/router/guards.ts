@@ -26,6 +26,7 @@ export function createGuards(getState: () => SessionState) {
 
   const guestOnly: Guard = () => {
     const state = getState();
+    if (state.status === 'error') return '/error';
     return state.status === 'ready' ? homeFor(state) : null;
   };
 

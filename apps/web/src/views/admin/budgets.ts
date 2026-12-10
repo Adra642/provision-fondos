@@ -22,12 +22,12 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
   return (container) => {
     const error = errorBox();
     const year = el('input', {
-      class: 'w-24 rounded border px-2 py-1',
+      class: 'w-24 rounded-lg border px-3 py-1.5',
       attrs: { id: 'period', type: 'number', min: '2000', max: '2100' },
     });
     year.value = String(new Date().getFullYear());
     const department = el('select', {
-      class: 'rounded border px-2 py-1',
+      class: 'rounded-lg border px-3 py-1.5',
       attrs: { id: 'budgetDepartment' },
     });
     department.append(el('option', { text: es.admin.chooseDepartment, attrs: { value: '' } }));
@@ -135,7 +135,7 @@ function amountCell(
 ): string | Node {
   if (!editable) return formatMoney(row[field]);
   const input = el('input', {
-    class: 'w-28 rounded border px-2 py-1 text-right',
+    class: 'w-28 rounded-lg border px-3 py-1.5 text-right',
     attrs: {
       type: 'text',
       inputmode: 'decimal',

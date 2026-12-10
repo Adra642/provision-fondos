@@ -5,7 +5,7 @@ import { button, linkClass, screenClass, setBusy } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
-import { errorBox, fieldRow } from './auth-form';
+import { errorBox, fieldRow, showError } from './auth-form';
 
 /** Login screen: email and password, Google and GitHub. On success the session store redirects. */
 export function loginView(auth: AuthService): View {
@@ -31,14 +31,28 @@ export function loginView(auth: AuthService): View {
       submit,
     ]);
 
+    const inputs = [email.input, password.input];
+    const markInvalid = (invalid: boolean): void => {
+      for (const input of inputs) {
+        if (invalid) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
+    };
+    for (const input of inputs) input.addEventListener('input', () => markInvalid(false));
+
     const show = (result: AuthResult): void => {
-      error.textContent = result.ok ? '' : es.authErrors[result.error];
+      showError(error, result.ok ? '' : es.authErrors[result.error]);
+      const wrong = !result.ok && result.error === 'invalid_credentials';
+      markInvalid(wrong);
+      if (wrong) password.input.select();
     };
 
     const run = async (action: () => Promise<AuthResult>): Promise<void> => {
       setBusy(submit, true);
       try {
         show(await action());
+      } catch {
+        show({ ok: false, error: 'unknown' });
       } finally {
         setBusy(submit, false);
       }
@@ -46,12 +60,14 @@ export function loginView(auth: AuthService): View {
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
+      showError(error, '');
+      markInvalid(false);
       const parsed = credentialsSchema.safeParse({
         email: email.input.value,
         password: password.input.value,
       });
       if (!parsed.success) {
-        error.textContent = es.validation[parsed.error.issues[0]?.message as CredentialsProblem];
+        showError(error, es.validation[parsed.error.issues[0]?.message as CredentialsProblem]);
         return;
       }
       void run(() => auth.signInWithPassword(parsed.data.email, parsed.data.password));

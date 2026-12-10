@@ -56,7 +56,7 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
 
   const header = el('header', { class: 'border-b bg-surface' });
   const main = el('div', { class: 'min-w-0 flex-1', attrs: { id: 'view' } });
-  container.replaceChildren(el('div', { class: 'min-h-screen md:flex' }, [header, main]));
+  container.replaceChildren(el('div', { class: 'min-h-screen' }, [header, main]));
 
   const getMe = () => {
     const state = session.store.get();
@@ -114,7 +114,7 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
       guards: [guards.hasRole(Role.AreaManager, Role.Control, Role.Treasury)],
     },
     { path: '/consultas', view: reportsView(api), guards: [guards.hasRole(...BUSINESS_ROLES)] },
-    { path: '/admin', view: adminIndexView, guards: [guards.hasRole(Role.Admin)] },
+    { path: '/admin', view: adminIndexView(api), guards: [guards.hasRole(Role.Admin)] },
     {
       path: '/admin/catalogos',
       view: adminCatalogsView(api),

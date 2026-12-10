@@ -51,6 +51,9 @@
   textarea {
     background-color: var(--color-surface);
   }
+  input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;

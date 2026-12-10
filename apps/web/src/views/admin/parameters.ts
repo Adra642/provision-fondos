@@ -38,7 +38,7 @@ export function adminParametersView(api: ApiClient): View {
                 header: es.parameters.value,
                 cell: (r) => {
                   const input = el('input', {
-                    class: 'rounded border px-2 py-1',
+                    class: 'rounded-lg border px-3 py-1.5',
                     attrs: { type: 'text', 'aria-label': labels[r.key] ?? r.key },
                   });
                   input.value = r.value;

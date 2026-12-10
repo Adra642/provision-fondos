@@ -70,11 +70,11 @@ function tables(
 export function reportsView(api: ApiClient): View {
   return (container) => {
     const from = el('input', {
-      class: 'rounded border px-2 py-1',
+      class: 'rounded-lg border px-3 py-1.5',
       attrs: { id: 'from', type: 'date' },
     });
     const to = el('input', {
-      class: 'rounded border px-2 py-1',
+      class: 'rounded-lg border px-3 py-1.5',
       attrs: { id: 'to', type: 'date' },
     });
     const apply = el('button', {

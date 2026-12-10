@@ -64,7 +64,7 @@ function columns(
         const select = el(
           'select',
           {
-            class: 'rounded border px-2 py-1',
+            class: 'rounded-lg border px-3 py-1.5',
             attrs: { 'aria-label': `${es.admin.department} ${u.email}` },
           },
           [

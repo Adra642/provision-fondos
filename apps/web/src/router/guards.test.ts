@@ -30,6 +30,7 @@ describe('route guards', () => {
   it('keeps signed-in people away from the login', () => {
     expect(guardsFor(ready()).guestOnly(ctx)).toBe('/');
     expect(guardsFor({ status: 'anonymous' }).guestOnly(ctx)).toBeNull();
+    expect(guardsFor({ status: 'error', code: 'server' }).guestOnly(ctx)).toBe('/error');
   });
 
   it('redirects to "sin acceso" when the role is missing and allows it when held', () => {

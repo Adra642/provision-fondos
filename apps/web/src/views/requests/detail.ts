@@ -3,19 +3,15 @@ import type { ApiClient } from '../../api/client';
 import { ACTION_ICONS } from '../../components/action-icons';
 import { loadInto } from '../../components/async';
 import { confirmAction } from '../../components/confirm';
-import {
-  formatDate,
-  formatDateTime,
-  formatMoney,
-  requestStatusLabel,
-} from '../../components/format';
+import { formatDate, formatMoney } from '../../components/format';
 import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
-import { observationCard } from '../../components/observations';
+import { observationList } from '../../components/observations';
+import { progressBar, requestProgress } from '../../components/progress';
 import { requestStatusBadge } from '../../components/status-badge';
 import { timeline } from '../../components/timeline';
 import { showToast } from '../../components/toast';
-import { buttonClass, setBusy } from '../../components/ui';
+import { buttonClass, inputClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -108,21 +104,6 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
     }
   }
 
-  const history = timeline(
-    detail.history.map(
-      (h) =>
-        `${h.fromStatus === null ? '' : `${requestStatusLabel(h.fromStatus)} → `}${requestStatusLabel(h.toStatus)} · ${h.actor} · ${formatDateTime(h.at)}`,
-    ),
-  );
-  const observations =
-    detail.observations.length === 0
-      ? el('p', { class: 'text-muted', text: es.requests.noObservations })
-      : el(
-          'ul',
-          { class: 'space-y-2' },
-          detail.observations.map((o) => el('li', {}, [observationCard(o)])),
-        );
-
   const facts = el('dl', { class: 'rounded-xl border bg-surface p-4 shadow-sm' }, [
     row(es.requests.status, requestStatusBadge(detail.status)),
     row(es.requests.requester, detail.requester.name),
@@ -139,14 +120,15 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
 
   return el('main', { class: 'mx-auto max-w-3xl space-y-4 p-6' }, [
     el('h1', { class: 'text-2xl font-semibold', text: `#${detail.id} · ${detail.title}` }),
+    progressBar(es.process.request, requestProgress(detail.status)),
     facts,
     actionBar,
     ...(observeForm ? [observeForm] : []),
     message,
     el('h2', { class: 'text-lg font-medium', text: es.requests.observations }),
-    observations,
+    observationList(detail.observations, es.requests.noObservations),
     el('h2', { class: 'text-lg font-medium', text: es.requests.history }),
-    history,
+    timeline(detail.history, requestStatusBadge),
   ]);
 }
 
@@ -157,7 +139,7 @@ function buildObserveForm(
   reload: () => void,
 ): HTMLElement {
   const text = el('textarea', {
-    class: 'mt-1 w-full rounded border px-3 py-2',
+    class: inputClass,
     attrs: { id: 'observation', rows: '3' },
   });
   const send = el('button', {

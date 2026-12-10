@@ -13,20 +13,17 @@ import type { ApiClient } from '../../api/client';
 import { ACTION_ICONS } from '../../components/action-icons';
 import { loadInto } from '../../components/async';
 import { confirmAction } from '../../components/confirm';
-import {
-  formatDate,
-  formatDateTime,
-  formatMoney,
-  settlementStatusLabel,
-} from '../../components/format';
+import { formatDate, formatMoney } from '../../components/format';
 import type { IconName } from '../../components/icons';
 import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
+import { observationList } from '../../components/observations';
+import { progressBar, settlementProgress } from '../../components/progress';
 import { settlementStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
 import { timeline } from '../../components/timeline';
 import { showToast } from '../../components/toast';
-import { buttonClass, linkClass, setBusy } from '../../components/ui';
+import { buttonClass, inputClass, linkClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -148,7 +145,7 @@ function renderDetail(
   const overdue = detail.overdue
     ? [
         el('p', {
-          class: 'rounded bg-red-500/10 p-3 text-danger',
+          class: 'rounded-lg bg-red-500/10 p-3 text-danger',
           text: es.settlements.overdueNotice,
           attrs: { role: 'status' },
         }),
@@ -159,6 +156,10 @@ function renderDetail(
   const sections: Node[] = [
     el('h1', { class: 'text-2xl font-semibold', text: `${es.settlements.title} #${detail.id}` }),
     ...overdue,
+    progressBar(
+      es.process.settlement,
+      settlementProgress(detail.status, detail.observationOrigin, detail.history),
+    ),
     facts,
     actionBar,
     ...(detail.allowedActions.includes('submit') && detail.closing.result === 'OUT_OF_LIMIT'
@@ -188,14 +189,9 @@ function renderDetail(
   }
   sections.push(
     el('h2', { class: 'text-lg font-medium', text: es.settlements.observations }),
-    observationsBlock(detail),
+    observationList(detail.observations, es.settlements.noObservations),
     el('h2', { class: 'text-lg font-medium', text: es.settlements.history }),
-    timeline(
-      detail.history.map(
-        (h) =>
-          `${h.fromStatus === null ? '' : `${settlementStatusLabel(h.fromStatus)} → `}${settlementStatusLabel(h.toStatus)} · ${h.actor} · ${formatDateTime(h.at)}`,
-      ),
-    ),
+    timeline(detail.history, settlementStatusBadge),
   );
   return el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, sections);
 }
@@ -303,7 +299,8 @@ function fileInput(
 ): HTMLElement {
   const label = line.hasReceipt ? es.settlements.line.replace : es.settlements.line.attach;
   const input = el('input', {
-    class: 'max-w-48 text-xs',
+    class:
+      'max-w-64 text-xs file:mr-2 file:cursor-pointer file:rounded-lg file:border file:bg-surface file:px-3 file:py-1 file:font-medium file:text-fg hover:file:bg-subtle',
     attrs: {
       type: 'file',
       accept: RECEIPT_MIME_TYPES.join(','),
@@ -378,22 +375,6 @@ function totalsBlock(detail: SettlementDetail): HTMLElement {
   ]);
 }
 
-function observationsBlock(detail: SettlementDetail): HTMLElement {
-  if (detail.observations.length === 0) {
-    return el('p', { class: 'text-muted', text: es.settlements.noObservations });
-  }
-  return el(
-    'ul',
-    { class: 'space-y-2' },
-    detail.observations.map((o) =>
-      el('li', { class: 'rounded border bg-surface p-3' }, [
-        el('p', { class: 'text-sm text-muted', text: `${o.author} · ${formatDateTime(o.at)}` }),
-        el('p', { text: o.text }),
-      ]),
-    ),
-  );
-}
-
 function buildObserveForm(
   api: ApiClient,
   id: number,
@@ -401,7 +382,7 @@ function buildObserveForm(
   reload: () => void,
 ): HTMLElement {
   const text = el('textarea', {
-    class: 'mt-1 w-full rounded border px-3 py-2',
+    class: inputClass,
     attrs: { id: 'observation', rows: '3' },
   });
   const send = el('button', {

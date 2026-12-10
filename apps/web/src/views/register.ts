@@ -4,7 +4,7 @@ import { button, linkClass, screenClass, setBusy } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
-import { errorBox, fieldRow } from './auth-form';
+import { errorBox, fieldRow, showError } from './auth-form';
 
 /** Registration screen. Email confirmation stays on, so a new account first asks to confirm. */
 export function registerView(auth: AuthService): View {
@@ -54,18 +54,18 @@ export function registerView(auth: AuthService): View {
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      error.textContent = '';
+      showError(error, '');
       info.textContent = '';
       const problem = validate();
       if (problem) {
-        error.textContent = problem;
+        showError(error, problem);
         return;
       }
       setBusy(submit, true);
       void auth
         .signUp(email.input.value, password.input.value)
         .then((result) => {
-          if (!result.ok) error.textContent = es.authErrors[result.error];
+          if (!result.ok) showError(error, es.authErrors[result.error]);
           else if (result.needsConfirmation) info.textContent = es.register.checkEmail;
         })
         .finally(() => {

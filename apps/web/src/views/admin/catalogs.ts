@@ -1,56 +1,111 @@
 import {
   type DocumentTypeView,
+  documentTypeInputSchema,
   documentTypeListSchema,
   documentTypeSchema,
   type ExpenseTypeView,
+  expenseTypeInputSchema,
   expenseTypeListSchema,
   expenseTypeSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { pageTitle } from '../../components/page';
 import { renderTable } from '../../components/table';
 import { showToast } from '../../components/toast';
-import { button } from '../../components/ui';
+import { button, cardClass, inputClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox } from '../auth-form';
+import { errorBox, showError } from '../auth-form';
 
 const c = es.catalogs;
-const inputClass = 'rounded border px-2 py-1';
+const cellClass = 'w-full rounded-lg border px-3 py-1.5';
 
 function textInput(label: string, value = ''): HTMLInputElement {
-  const input = el('input', { class: inputClass, attrs: { type: 'text', 'aria-label': label } });
+  const input = el('input', { class: cellClass, attrs: { type: 'text', 'aria-label': label } });
   input.value = value;
   return input;
 }
 
 function checkbox(label: string, checked: boolean, disabled = false): HTMLInputElement {
-  const input = el('input', { attrs: { type: 'checkbox', 'aria-label': label } });
+  const input = el('input', {
+    class: 'size-4 accent-blue-700',
+    attrs: { type: 'checkbox', 'aria-label': label },
+  });
   input.checked = checked;
   input.disabled = disabled;
   return input;
 }
 
-function saveButton(text: string = es.common.save): HTMLButtonElement {
-  return button(text, { size: 'sm', icon: text === es.common.save ? 'save' : 'add' });
+const saveButton = (): HTMLButtonElement =>
+  button(es.common.save, { variant: 'secondary', size: 'sm', icon: 'save' });
+
+/** A labelled field of the "new type" forms, with an optional hint under it. */
+function field(
+  id: string,
+  label: string,
+  hint?: string,
+  extra = '',
+): {
+  row: HTMLElement;
+  input: HTMLInputElement;
+} {
+  const input = el('input', { class: inputClass, attrs: { id, type: 'text' } });
+  const row = el('div', { class: extra }, [
+    el('label', { class: 'block text-sm font-medium', text: label, attrs: { for: id } }),
+    input,
+    ...(hint ? [el('p', { class: 'mt-1 text-xs text-muted', text: hint })] : []),
+  ]);
+  return { row, input };
+}
+
+const option = (control: HTMLInputElement, label: string): HTMLElement =>
+  el(
+    'label',
+    { class: 'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm' },
+    [control, label],
+  );
+
+/** The card holding a "new type" form: title, fields, its own error and the add button. */
+function newTypeForm(
+  title: string,
+  fields: HTMLElement[],
+  error: HTMLElement,
+  submit: () => void,
+): HTMLElement {
+  const form = el('form', { class: `${cardClass} space-y-3`, attrs: { novalidate: '' } }, [
+    el('h3', { class: 'flex items-center gap-2 font-medium' }, [
+      icon('add', 'size-5 shrink-0 text-accent'),
+      title,
+    ]),
+    el('div', { class: 'grid gap-3 sm:grid-cols-2' }, fields),
+    error,
+    el('div', { class: 'flex justify-end' }, [button(c.add, { type: 'submit', icon: 'add' })]),
+  ]);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    showError(error, '');
+    submit();
+  });
+  return form;
 }
 
 /** Administration of document types and expense types. Nothing is deleted. */
 export function adminCatalogsView(api: ApiClient): View {
   return (container) => {
     const error = errorBox();
-    const documents = el('div');
-    const expenses = el('div');
+    const documents = el('div', { class: 'space-y-3' });
+    const expenses = el('div', { class: 'space-y-3' });
     container.append(
-      el('main', { class: 'mx-auto max-w-5xl space-y-6 p-6' }, [
+      el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
         pageTitle(c.title, 'tags'),
         error,
-        el('h2', { class: 'text-xl font-medium', text: c.documentTypes }),
+        el('h2', { class: 'pt-2 text-xl font-medium', text: c.documentTypes }),
         documents,
-        el('h2', { class: 'text-xl font-medium', text: c.expenseTypes }),
+        el('h2', { class: 'pt-2 text-xl font-medium', text: c.expenseTypes }),
         expenses,
       ]),
     );
@@ -119,35 +174,34 @@ function documentSection(
     rows,
     es.admin.empty,
   );
-  const name = textInput(c.newDocumentType);
+  const name = field('newDocumentType', c.newDocumentType, undefined, 'sm:col-span-2');
   const hasVat = checkbox(c.hasVat, false);
   const isRefund = checkbox(c.isRefund, false);
-  const add = saveButton(c.add);
-  add.addEventListener('click', () => {
-    api
-      .post('/document-types', documentTypeSchema, {
-        name: name.value,
+  const error = errorBox();
+  const form = newTypeForm(
+    c.newDocumentType,
+    [name.row, option(hasVat, c.hasVat), option(isRefund, c.isRefund)],
+    error,
+    () => {
+      const parsed = documentTypeInputSchema.safeParse({
+        name: name.input.value,
         hasVat: hasVat.checked,
         isRefund: isRefund.checked,
-      })
-      .then(
+      });
+      if (!parsed.success) {
+        showError(error, c.nameRequired);
+        return;
+      }
+      api.post('/document-types', documentTypeSchema, parsed.data).then(
         () => {
           report(es.admin.saved);
           reload();
         },
-        (failure: unknown) => report(null, failure),
+        (failure: unknown) => showError(error, actionErrorText(failure)),
       );
-  });
-  return [
-    table,
-    el('p', { class: 'text-xs text-muted', text: c.usedHelp }),
-    el('div', { class: 'flex flex-wrap items-center gap-2' }, [
-      name,
-      el('label', { class: 'text-sm' }, [hasVat, ` ${c.hasVat}`]),
-      el('label', { class: 'text-sm' }, [isRefund, ` ${c.isRefund}`]),
-      add,
-    ]),
-  ];
+    },
+  );
+  return [table, el('p', { class: 'text-xs text-muted', text: c.usedHelp }), form];
 }
 
 function nameField(row: DocumentTypeView): Node {
@@ -207,27 +261,42 @@ function expenseSection(
     rows,
     es.admin.empty,
   );
-  const name = textInput(c.newExpenseType);
-  const account = textInput(c.accountCode);
-  const description = textInput(c.defaultDescription);
-  const add = saveButton(c.add);
-  add.addEventListener('click', () => {
-    api
-      .post('/expense-types', expenseTypeSchema, {
-        name: name.value,
-        accountCode: account.value,
-        defaultDescription: description.value || null,
-      })
-      .then(
+  const name = field('newExpenseName', c.newExpenseType);
+  const account = field('newExpenseAccount', c.accountCode, c.accountExample);
+  account.input.setAttribute('inputmode', 'numeric');
+  const description = field(
+    'newExpenseDescription',
+    c.defaultDescription,
+    c.optional,
+    'sm:col-span-2',
+  );
+  const error = errorBox();
+  const form = newTypeForm(
+    c.newExpenseType,
+    [name.row, account.row, description.row],
+    error,
+    () => {
+      const parsed = expenseTypeInputSchema.safeParse({
+        name: name.input.value,
+        accountCode: account.input.value,
+        defaultDescription: description.input.value || null,
+      });
+      if (!parsed.success) {
+        const at = parsed.error.issues[0]?.path[0];
+        showError(
+          error,
+          at === 'name' ? c.nameRequired : at === 'accountCode' ? c.accountHelp : es.errors.invalid,
+        );
+        return;
+      }
+      api.post('/expense-types', expenseTypeSchema, parsed.data).then(
         () => {
           report(es.admin.saved);
           reload();
         },
-        (failure: unknown) => report(null, failure),
+        (failure: unknown) => showError(error, actionErrorText(failure)),
       );
-  });
-  return [
-    table,
-    el('div', { class: 'flex flex-wrap items-center gap-2' }, [name, account, description, add]),
-  ];
+    },
+  );
+  return [table, el('p', { class: 'text-xs text-muted', text: c.expenseHelp }), form];
 }
