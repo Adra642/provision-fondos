@@ -101,6 +101,6 @@ El proyecto se ha desarrollado con asistentes de IA (Claude Code), con las regla
 - [`docs/dominio.md`](docs/dominio.md): fuente de verdad del negocio; las dudas se resuelven preguntando y se registran en [`docs/decisiones/`](docs/decisiones).
 - Skills en [`.claude/skills/`](.claude/skills): `api-module`, `spa-view`, `workflow-transition`, `testing`, `verify` y `prompt-log`.
 - Hook [`.claude/hooks/log-prompt.ts`](.claude/hooks/log-prompt.ts): guarda cada prompt en el registro.
-- [`docs/prompts/registro.md`](docs/prompts/registro.md): qué se pidió, qué se generó y qué hubo que corregir en cada fase; [`fases.md`](docs/prompts/fases.md) y [`planificacion.md`](docs/prompts/planificacion.md) recogen los prompts de partida.
+- [`docs/prompts/registro.md`](docs/prompts/registro.md): los prompts usados en el proyecto; [`fases.md`](docs/prompts/fases.md) y [`planificacion.md`](docs/prompts/planificacion.md) recogen los prompts de partida.
 
 Forma de trabajo: plan antes de cambios grandes, una fase por rama y pull request, pruebas junto al código y commits pequeños. Guion de la demo y notas técnicas en [`docs/demo.md`](docs/demo.md).
