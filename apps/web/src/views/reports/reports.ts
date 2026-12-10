@@ -1,6 +1,4 @@
 import {
-  type Dashboard,
-  dashboardSchema,
   type RequestsReport,
   requestsReportSchema,
   type SettlementsReport,
@@ -17,48 +15,6 @@ import type { View } from '../../router/router';
 import { errorBox } from '../auth-form';
 
 const r = es.reports;
-
-function card(title: string, main: string, details: string[]): HTMLElement {
-  return el('div', { class: 'rounded bg-surface p-4 shadow' }, [
-    el('p', { class: 'text-sm text-muted', text: title }),
-    el('p', { class: 'text-2xl font-semibold', text: main }),
-    ...details.map((text) => el('p', { class: 'text-sm text-muted', text })),
-  ]);
-}
-
-/** Cards of the dashboard (decision 0016). */
-export function dashboardCards(data: Dashboard): HTMLElement {
-  const pair = (requests: number, settlements: number) => [
-    `${requests} ${r.requestsLabel}`,
-    `${settlements} ${r.settlementsLabel}`,
-  ];
-  return el('div', { class: 'grid grid-cols-2 gap-3 md:grid-cols-4' }, [
-    card(r.executed, String(data.executed.settlements), [
-      `${r.settlementsLabel}: ${formatMoney(data.executed.amount)}`,
-    ]),
-    card(r.inProgress, String(data.inProgress.requests + data.inProgress.settlements), [
-      ...pair(data.inProgress.requests, data.inProgress.settlements),
-      formatMoney(data.inProgress.amount),
-    ]),
-    card(
-      r.observed,
-      String(data.observed.requests + data.observed.settlements),
-      pair(data.observed.requests, data.observed.settlements),
-    ),
-    card(r.cancelled, String(data.cancelled.requests), [
-      `${data.cancelled.requests} ${r.requestsLabel}`,
-    ]),
-    card(
-      r.rejected,
-      String(data.rejected.requests + data.rejected.settlements),
-      pair(data.rejected.requests, data.rejected.settlements),
-    ),
-    card(r.reimbursements, String(data.reimbursements.count), [
-      formatMoney(data.reimbursements.amount),
-    ]),
-    card(r.deductions, String(data.deductions.count), [formatMoney(data.deductions.amount)]),
-  ]);
-}
 
 interface Counted {
   count: number;
@@ -107,7 +63,7 @@ function tables(
 }
 
 /**
- * Queries: dashboard cards plus the request and settlement totals, with an optional date
+ * Queries: request and settlement totals, with an optional date
  * range. The API limits every figure to what the person may read.
  */
 export function reportsView(api: ApiClient): View {
@@ -160,17 +116,14 @@ export function reportsView(api: ApiClient): View {
       stop = loadInto(
         body,
         async () => {
-          const [dashboard, requests, settlements] = await Promise.all([
-            api.get(`/reports/dashboard${suffix}`, dashboardSchema),
+          const [requests, settlements] = await Promise.all([
             api.get(`/reports/requests${suffix}`, requestsReportSchema),
             api.get(`/reports/settlements${suffix}`, settlementsReportSchema),
           ]);
-          return { dashboard, requests, settlements };
+          return { requests, settlements };
         },
         (target, data) => {
           target.append(
-            el('h2', { class: 'text-xl font-medium', text: r.dashboardTitle }),
-            dashboardCards(data.dashboard),
             tables(r.requestsTitle, data.requests, requestStatusLabel),
             tables(r.settlementsTitle, data.settlements, settlementStatusLabel),
             el('p', { class: 'text-xs text-muted', text: r.settlementAmountHelp }),

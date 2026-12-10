@@ -15,6 +15,7 @@ import { adminDepartmentsView } from './views/admin/departments';
 import { adminIndexView } from './views/admin/index';
 import { adminParametersView } from './views/admin/parameters';
 import { adminUsersView } from './views/admin/users';
+import { homeView } from './views/home/home';
 import { loginView } from './views/login';
 import { registerView } from './views/register';
 import { reportsView } from './views/reports/reports';
@@ -26,7 +27,6 @@ import { inboxView } from './views/settlements/inbox';
 import { settlementListView } from './views/settlements/list';
 import {
   forbiddenView,
-  homeView,
   inactiveView,
   notFoundView,
   pendingView,
@@ -55,8 +55,8 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
   const guards = createGuards(() => session.store.get());
 
   const header = el('header', { class: 'border-b bg-surface' });
-  const main = el('div', { attrs: { id: 'view' } });
-  container.replaceChildren(header, main);
+  const main = el('div', { class: 'min-w-0 flex-1', attrs: { id: 'view' } });
+  container.replaceChildren(el('div', { class: 'min-h-screen md:flex' }, [header, main]));
 
   const getMe = () => {
     const state = session.store.get();
@@ -138,17 +138,23 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
     },
     {
       path: '/',
-      view: homeView(getMe),
+      view: homeView(api, getMe),
       guards: [
         guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Treasury, Role.Admin),
       ],
     },
   ];
-  const router = createRouter({ routes, container: main, notFound: notFoundView });
+  const router = createRouter({
+    routes,
+    container: main,
+    notFound: notFoundView,
+    onRender: () => paint(),
+  });
 
   const paint = (): void =>
     renderHeader(header, session.store.get(), {
       routeExists: (path) => router.has(path),
+      currentPath: window.location.pathname,
       onSignOut: () => void session.signOut(),
     });
 

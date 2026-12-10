@@ -1,4 +1,3 @@
-import type { MeResponse } from '@provision/shared';
 import { button, linkClass, screenClass } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
@@ -48,32 +47,6 @@ export function sessionErrorView(getState: () => SessionState, retry: () => void
     const control = button(es.common.retry, { icon: 'retry', block: true });
     control.addEventListener('click', retry);
     container.append(messageCard(es.sessionError.title, es.sessionError[code], [control]));
-    return undefined;
-  };
-}
-
-/** Landing page: who the person is and which roles they hold. */
-export function homeView(getMe: () => MeResponse | null): View {
-  return (container) => {
-    const me = getMe();
-    if (!me) return undefined;
-    const roles = el(
-      'ul',
-      { class: 'list-disc pl-6' },
-      me.roles.map((role) => el('li', { text: es.roles[role] })),
-    );
-    container.append(
-      el('main', { class: 'mx-auto max-w-3xl space-y-4 p-6' }, [
-        el('h1', {
-          class: 'text-2xl font-semibold',
-          text: `${es.home.welcome}, ${me.fullName ?? me.email}`,
-        }),
-        el('p', { text: `${es.home.department}: ${me.department?.name ?? '—'}` }),
-        el('h2', { class: 'font-medium', text: es.home.yourRoles }),
-        roles,
-        el('p', { class: 'text-muted', text: es.home.soon }),
-      ]),
-    );
     return undefined;
   };
 }

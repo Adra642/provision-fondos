@@ -48,6 +48,7 @@ export const es = {
     inbox: 'Bandeja',
     reports: 'Consultas',
     admin: 'Administración',
+    menu: 'Menú',
   },
   roles: {
     GENERAL: 'Usuario General',
@@ -406,7 +407,15 @@ export const es = {
     welcome: 'Bienvenido',
     department: 'Departamento',
     yourRoles: 'Tus roles',
-    soon: 'Consulta tus solicitudes y liquidaciones desde el menú.',
+    pendingTitle: 'Pendiente de ti',
+    nothingPending: 'No tienes nada pendiente.',
+    charts: {
+      title: 'Gráficos',
+      requestsByStatus: 'Solicitudes por estado',
+      settlementsByStatus: 'Liquidaciones por estado',
+      amountByLine: 'Importe solicitado por partida',
+      amountByDepartment: 'Importe solicitado por departamento',
+    },
   },
   forbidden: {
     title: 'Sin acceso',
