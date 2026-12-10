@@ -10,9 +10,10 @@ import {
   settlementsReportSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { adminLinks } from '../../components/admin-links';
 import { loadInto } from '../../components/async';
 import { dashboardCards } from '../../components/dashboard-cards';
-import { type IconName, icon } from '../../components/icons';
+import { icon } from '../../components/icons';
 import { preloadMotion } from '../../components/motion';
 import { renderTable } from '../../components/table';
 import { buttonClass, cardClass } from '../../components/ui';
@@ -28,14 +29,6 @@ const h = es.home;
 /** Roles with a queue of other people's items to decide on. */
 const APPROVERS: Role[] = [Role.AreaManager, Role.Control, Role.Treasury];
 const SUPERVISORS: Role[] = [...APPROVERS, Role.Admin];
-
-const SHORTCUTS: { path: string; label: string; symbol: IconName }[] = [
-  { path: '/admin/usuarios', label: es.admin.users, symbol: 'users' },
-  { path: '/admin/departamentos', label: es.admin.departments, symbol: 'department' },
-  { path: '/admin/presupuestos', label: es.admin.budgets, symbol: 'wallet' },
-  { path: '/admin/catalogos', label: es.catalogs.title, symbol: 'tags' },
-  { path: '/admin/parametros', label: es.parameters.title, symbol: 'settings' },
-];
 
 interface Pending {
   requests: RequestSummary[];
@@ -127,25 +120,6 @@ function quickActions(me: MeResponse): HTMLElement[] {
   ];
 }
 
-function shortcuts(): HTMLElement {
-  return section(es.nav.admin, [
-    el(
-      'div',
-      { class: 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5' },
-      SHORTCUTS.map(({ path, label, symbol }) =>
-        el(
-          'a',
-          {
-            class: `${cardClass} flex flex-col items-center gap-2 text-center text-sm font-medium transition hover:-translate-y-0.5 hover:border-accent`,
-            attrs: { href: path },
-          },
-          [icon(symbol, 'size-6 text-accent'), label],
-        ),
-      ),
-    ),
-  ]);
-}
-
 /**
  * Landing page: who the person is, what waits for them, the dashboard of decision 0016 and,
  * for those who supervise others, charts. The API limits every figure to their scope.
@@ -166,7 +140,7 @@ export function homeView(api: ApiClient, getMe: () => MeResponse | null): View {
         section(h.pendingTitle, [pending]),
         section(es.reports.dashboardTitle, [summary]),
         ...(supervisor ? [section(h.charts.title, [charts])] : []),
-        ...(me.roles.includes(Role.Admin) ? [shortcuts()] : []),
+        ...(me.roles.includes(Role.Admin) ? [section(es.nav.admin, [adminLinks()])] : []),
       ]),
     );
 

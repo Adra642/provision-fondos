@@ -2,9 +2,10 @@ import { type ParameterView, parameterListSchema, parameterSchema } from '@provi
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
+import { pageTitle } from '../../components/page';
 import { renderTable } from '../../components/table';
 import { showToast } from '../../components/toast';
-import { buttonClass } from '../../components/ui';
+import { button } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -19,7 +20,7 @@ export function adminParametersView(api: ApiClient): View {
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-3xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.parameters.title }),
+        pageTitle(es.parameters.title, 'settings'),
         el('p', { class: 'text-sm text-muted', text: es.parameters.help }),
         error,
         body,
@@ -47,13 +48,9 @@ export function adminParametersView(api: ApiClient): View {
               {
                 header: es.common.actions,
                 cell: (r) => {
-                  const button = el('button', {
-                    class: buttonClass({ size: 'sm' }),
-                    text: es.common.save,
-                    attrs: { type: 'button' },
-                  });
-                  button.addEventListener('click', () => {
-                    const value = button.closest('tr')?.querySelector('input')?.value ?? r.value;
+                  const control = button(es.common.save, { size: 'sm', icon: 'save' });
+                  control.addEventListener('click', () => {
+                    const value = control.closest('tr')?.querySelector('input')?.value ?? r.value;
                     error.textContent = '';
                     api.put(`/parameters/${r.key}`, parameterSchema, { value }).then(
                       () => {
@@ -65,7 +62,7 @@ export function adminParametersView(api: ApiClient): View {
                       },
                     );
                   });
-                  return button;
+                  return control;
                 },
               },
             ],

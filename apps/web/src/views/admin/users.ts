@@ -8,9 +8,10 @@ import {
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
+import { pageTitle } from '../../components/page';
 import { type Column, renderTable } from '../../components/table';
 import { showToast } from '../../components/toast';
-import { setBusy } from '../../components/ui';
+import { button, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -23,7 +24,7 @@ export function adminUsersView(api: ApiClient): View {
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-6xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.admin.users }),
+        pageTitle(es.admin.users, 'users'),
         error,
         body,
       ]),
@@ -113,17 +114,9 @@ function actionsCell(
   report: (ok: string | null, failure?: unknown) => void,
   reload: () => void,
 ): HTMLElement {
-  const save = el('button', {
-    class: 'rounded bg-accent px-2 py-1 text-on-accent',
-    text: es.common.save,
-    attrs: { type: 'button' },
-  });
-  const rehire = el('button', {
-    class: 'ml-2 rounded border px-2 py-1',
-    text: es.admin.rehire,
-    attrs: { type: 'button' },
-  });
-  const cell = el('div', {}, [save, rehire]);
+  const save = button(es.common.save, { size: 'sm', icon: 'save' });
+  const rehire = button(es.admin.rehire, { variant: 'secondary', size: 'sm', icon: 'userCheck' });
+  const cell = el('div', { class: 'flex gap-2' }, [save, rehire]);
 
   save.addEventListener('click', () => {
     const rowEl = save.closest('tr');

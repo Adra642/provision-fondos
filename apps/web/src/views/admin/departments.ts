@@ -7,9 +7,10 @@ import {
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
+import { pageTitle } from '../../components/page';
 import { renderTable } from '../../components/table';
 import { showToast } from '../../components/toast';
-import { buttonClass } from '../../components/ui';
+import { button } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -22,7 +23,7 @@ export function adminDepartmentsView(api: ApiClient): View {
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-4xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.admin.departments }),
+        pageTitle(es.admin.departments, 'department'),
         error,
         body,
       ]),
@@ -83,11 +84,7 @@ export function adminDepartmentsView(api: ApiClient): View {
         class: 'rounded border px-3 py-2',
         attrs: { id: 'newDepartment', type: 'text', maxlength: '100' },
       });
-      const create = el('button', {
-        class: buttonClass(),
-        text: es.common.create,
-        attrs: { type: 'submit' },
-      });
+      const create = button(es.common.create, { type: 'submit', icon: 'add' });
       const form = el('form', { class: 'flex items-end gap-2', attrs: { novalidate: '' } }, [
         el('div', {}, [
           el('label', {

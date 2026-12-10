@@ -2,6 +2,7 @@ import { type SettlementSummary, settlementListSchema } from '@provision/shared'
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatDate, formatMoney } from '../../components/format';
+import { pageTitle } from '../../components/page';
 import { settlementStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
 import { linkClass } from '../../components/ui';
@@ -46,7 +47,7 @@ export function settlementListView(api: ApiClient): View {
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.settlements.title }),
+        pageTitle(es.settlements.title, 'settlement'),
         body,
       ]),
     );

@@ -6,6 +6,7 @@ import {
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { formatMoney } from '../../components/format';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
 import { showToast } from '../../components/toast';
@@ -74,6 +75,7 @@ export function buildAuthorizePanel(
     text: t.authorize,
     attrs: { type: 'button' },
   });
+  button.prepend(icon('shield'));
   button.disabled = outOfLimit;
   button.addEventListener('click', () => {
     message.textContent = '';
@@ -122,7 +124,7 @@ export function buildAuthorizePanel(
     );
   }
   children.push(button);
-  return el('section', { class: 'space-y-3 rounded bg-surface p-4 shadow' }, children);
+  return el('section', { class: 'space-y-3 rounded-xl border bg-surface p-4 shadow-sm' }, children);
 }
 
 /** Accounting entries generated when the settlement was authorized. */
