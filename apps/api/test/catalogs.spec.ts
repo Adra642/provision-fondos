@@ -3,9 +3,11 @@ import { createTestApp, People, type TestApp } from './test-app';
 
 describe('catalogs and parameters (API)', () => {
   let t: TestApp;
+  let budgetBefore: Awaited<ReturnType<TestApp['prisma']['departmentBudgetLine']['findMany']>>;
 
   beforeAll(async () => {
     t = await createTestApp();
+    budgetBefore = await t.prisma.departmentBudgetLine.findMany();
   });
 
   afterAll(async () => {
@@ -13,6 +15,15 @@ describe('catalogs and parameters (API)', () => {
     await t.prisma.settlementLine.deleteMany({ where: { documentTypeId: { gt: 3 } } });
     await t.prisma.documentType.deleteMany({ where: { id: { gt: 3 } } });
     await t.prisma.expenseType.deleteMany({ where: { name: { in: ['Parking', 'Temporal'] } } });
+    // Authorizing a settlement spends budget: give it back.
+    for (const { period, departmentId, breakdownId, lineId, used } of budgetBefore) {
+      await t.prisma.departmentBudgetLine.update({
+        where: {
+          period_departmentId_breakdownId_lineId: { period, departmentId, breakdownId, lineId },
+        },
+        data: { used },
+      });
+    }
     await t.close();
   });
 
