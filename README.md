@@ -72,7 +72,7 @@ bun run build
 bun run docs           # referencia del código (JSDoc) en docs/api/
 ```
 
-Usa `bun run test`, no `bun test`. Las E2E arrancan su propia API, web, base de datos y un sustituto local de Supabase ([decisión 0018](docs/decisiones/0018-e2e-con-sustituto-local-de-supabase.md)): no usan `.env` ni tocan producción. CI (GitHub Actions) ejecuta todo en cada pull request. Lefthook ejecuta `check` y `typecheck` antes de cada commit.
+Usa `bun run test`, no `bun test`. Las E2E arrancan su propia API, web, base de datos y un sustituto local de Supabase ([decisión 0018](docs/decisiones/0018-e2e-con-sustituto-local-de-supabase.md)): no usan `.env` ni tocan producción. CI (GitHub Actions) ejecuta `check`, `typecheck`, `test` y `build` en cada pull request; las E2E solo en los pull requests hacia `main` y al subir cambios a `main`. Lefthook ejecuta `check` y `typecheck` antes de cada commit.
 
 ## Reiniciar los datos
 
