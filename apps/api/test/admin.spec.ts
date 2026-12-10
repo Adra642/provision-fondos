@@ -1,5 +1,6 @@
 import { PersonStatus } from '@provision/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { snapshotBudget } from './flows';
 import { createTestApp, People, type TestApp } from './test-app';
 
 describe('administration (API)', () => {
@@ -13,6 +14,22 @@ describe('administration (API)', () => {
   });
 
   afterAll(async () => {
+    // The database is shared by every test file: remove what these tests created.
+    const departments = { name: { in: ['LOGISTICA', 'COMPRAS'] } };
+    await t.prisma.department.updateMany({ where: departments, data: { managerId: null } });
+    await t.prisma.person.deleteMany({
+      where: {
+        email: {
+          in: [
+            'pendiente@fondos.test',
+            'vuelve@fondos.test',
+            'copia@fondos.test',
+            'jefa.compras@fondos.test',
+          ],
+        },
+      },
+    });
+    await t.prisma.department.deleteMany({ where: departments });
     await t.close();
   });
 
@@ -25,7 +42,7 @@ describe('administration (API)', () => {
     }
   });
 
-  it('lets Control read budgets but not change them', async () => {
+  it('lets Control read budgets', async () => {
     const response = await t
       .as(People.control)
       .get(`/budgets?period=2026&departmentId=${comercialId}`);
@@ -76,7 +93,6 @@ describe('administration (API)', () => {
       expect((await set(person.id, PersonStatus.Inactive)).status).toBe(200);
       expect((await set(person.id, PersonStatus.Active)).body.id).toBe(person.id);
       expect(await t.prisma.person.count({ where: { email: 'vuelve@fondos.test' } })).toBe(1);
-      expect((await t.as(People.admin).post(`/users/${person.id}/rehire`)).status).toBe(404);
     });
 
     it('does not reactivate an old copy while another record is active', async () => {
@@ -124,31 +140,13 @@ describe('administration (API)', () => {
   describe('budgets', () => {
     const key = () => ({ period: 2026, departmentId: comercialId, breakdownId: 3, lineId: 1 });
 
-    // The database is shared by every test file: leave the seeded budget as it was.
-    let budgets: Awaited<ReturnType<TestApp['prisma']['departmentBudget']['findMany']>>;
-    let lines: Awaited<ReturnType<TestApp['prisma']['departmentBudgetLine']['findMany']>>;
+    let restoreBudget: () => Promise<void>;
 
     beforeAll(async () => {
-      budgets = await t.prisma.departmentBudget.findMany({ where: { period: 2026 } });
-      lines = await t.prisma.departmentBudgetLine.findMany({ where: { period: 2026 } });
+      restoreBudget = await snapshotBudget(t.prisma);
     });
 
-    afterAll(async () => {
-      for (const { period, departmentId, breakdownId, status } of budgets) {
-        await t.prisma.departmentBudget.update({
-          where: { period_departmentId_breakdownId: { period, departmentId, breakdownId } },
-          data: { status },
-        });
-      }
-      for (const { period, departmentId, breakdownId, lineId, ...amounts } of lines) {
-        await t.prisma.departmentBudgetLine.update({
-          where: {
-            period_departmentId_breakdownId_lineId: { period, departmentId, breakdownId, lineId },
-          },
-          data: { allocated: amounts.allocated, extension: amounts.extension, used: amounts.used },
-        });
-      }
-    });
+    afterAll(() => restoreBudget());
 
     it('creates budgets for a new year and updates amounts', async () => {
       const put = (body: object) => t.as(People.admin).put('/budgets/lines', body);

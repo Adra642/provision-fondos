@@ -1,19 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Controller, Get, type INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { PersonStatus, Role } from '@provision/shared';
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { generateKeyPair, SignJWT } from 'jose';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { seedDatabase } from '../prisma/seed-core';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/app.setup';
-import { TokenVerifier } from '../src/auth/auth.types';
 import { Roles } from '../src/auth/decorators';
-import { SupabaseTokenVerifier } from '../src/auth/supabase-token.verifier';
 import type { PrismaClient } from '../src/generated/client';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { createTestPrisma } from './test-db';
+import { createTestApp, type TestApp } from './test-app';
 
 const SUPABASE_URL = 'https://test-project.supabase.co';
 const ISSUER = `${SUPABASE_URL}/auth/v1`;
@@ -39,50 +32,18 @@ class ProbeController {
 }
 
 describe('authentication and roles (API)', () => {
+  let t: TestApp;
   let app: INestApplication;
   let prisma: PrismaClient;
-  let sign: (claims: {
-    sub: string;
-    email?: string;
-    issuer?: string;
-    expiresIn?: string;
-    extra?: object;
-  }) => Promise<string>;
+  let sign: TestApp['sign'];
 
   beforeAll(async () => {
-    prisma = createTestPrisma();
-    await seedDatabase(prisma, { period: 2026 });
-    await prisma.person.updateMany({ data: { authUserId: null } });
-    const { publicKey, privateKey } = await generateKeyPair('ES256');
-    const jwk = { ...(await exportJWK(publicKey)), alg: 'ES256', kid: 'test-key' };
-    const verifier = new SupabaseTokenVerifier(SUPABASE_URL, createLocalJWKSet({ keys: [jwk] }));
-    sign = async ({ sub, email, issuer = ISSUER, expiresIn = '5m', extra = {} }) =>
-      new SignJWT({ ...(email ? { email } : {}), ...extra })
-        .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
-        .setSubject(sub)
-        .setIssuer(issuer)
-        .setAudience('authenticated')
-        .setIssuedAt()
-        .setExpirationTime(expiresIn)
-        .sign(privateKey);
-
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-      controllers: [ProbeController],
-    })
-      .overrideProvider(PrismaService)
-      .useValue(prisma)
-      .overrideProvider(TokenVerifier)
-      .useValue(verifier)
-      .compile();
-    app = moduleRef.createNestApplication();
-    configureApp(app);
-    await app.init();
+    t = await createTestApp([ProbeController]);
+    ({ app, prisma, sign } = t);
   });
 
   afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
+    await t.close();
   });
 
   const get = (path: string, token?: string) => {
@@ -121,8 +82,11 @@ describe('authentication and roles (API)', () => {
     const member = await prisma.person.create({
       data: { email: 'cajero@fondos.test', departmentId: treasury.id },
     });
-    expect((await meFor('tesoreria@fondos.test')).hasSettlements).toBe(true);
-    await prisma.person.delete({ where: { id: member.id } });
+    try {
+      expect((await meFor('tesoreria@fondos.test')).hasSettlements).toBe(true);
+    } finally {
+      await prisma.person.delete({ where: { id: member.id } });
+    }
   });
 
   it('rejects a missing token with 401 and the uniform error body', async () => {

@@ -1,31 +1,24 @@
 import { RequestStatus } from '@provision/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requestInput, snapshotBudget } from './flows';
 import { createTestApp, People, type TestApp } from './test-app';
-
-const input = (overrides: Record<string, unknown> = {}) => ({
-  title: 'Viaje a cliente',
-  description: 'Visita comercial',
-  amount: '300',
-  breakdownId: 1,
-  lineId: 1,
-  neededDate: '2026-12-20',
-  spendDays: 5,
-  ...overrides,
-});
 
 describe('funds requests (API)', () => {
   let t: TestApp;
+  let restoreBudget: () => Promise<void>;
 
   beforeAll(async () => {
     t = await createTestApp();
+    restoreBudget = await snapshotBudget(t.prisma);
   });
 
   afterAll(async () => {
+    await restoreBudget();
     await t.close();
   });
 
   const create = async (overrides: Record<string, unknown> = {}): Promise<number> => {
-    const response = await t.as(People.user).post('/requests', input(overrides));
+    const response = await t.as(People.user).post('/requests', requestInput(overrides));
     expect(response.status).toBe(201);
     return response.body.id as number;
   };
@@ -36,7 +29,7 @@ describe('funds requests (API)', () => {
 
   describe('creation', () => {
     it('creates a request in Editing with history and the requester actions', async () => {
-      const response = await t.as(People.user).post('/requests', input());
+      const response = await t.as(People.user).post('/requests', requestInput());
       expect(response.status).toBe(201);
       expect(response.body).toMatchObject({
         status: RequestStatus.Editing,
@@ -49,24 +42,24 @@ describe('funds requests (API)', () => {
 
     it('does not let a manager, Control or Treasury create requests', async () => {
       for (const who of [People.manager, People.control, People.treasury]) {
-        expect((await t.as(who).post('/requests', input())).status).toBe(403);
+        expect((await t.as(who).post('/requests', requestInput())).status).toBe(403);
       }
     });
 
     it('rejects invalid bodies with 400 and broken rules with 422', async () => {
       const post = (body: object) => t.as(People.user).post('/requests', body);
-      expect((await post(input({ amount: '10.5' }))).status).toBe(400);
-      expect((await post(input({ amount: '0' }))).status).toBe(400);
-      expect((await post(input({ title: '' }))).status).toBe(400);
-      expect((await post(input({ spendDays: 31 }))).status).toBe(422);
-      expect((await post(input({ breakdownId: 9, lineId: 9 }))).status).toBe(422);
+      expect((await post(requestInput({ amount: '10.5' }))).status).toBe(400);
+      expect((await post(requestInput({ amount: '0' }))).status).toBe(400);
+      expect((await post(requestInput({ title: '' }))).status).toBe(400);
+      expect((await post(requestInput({ spendDays: 31 }))).status).toBe(422);
+      expect((await post(requestInput({ breakdownId: 9, lineId: 9 }))).status).toBe(422);
     });
 
     it('blocks creation with 422 while the department has no manager', async () => {
       const dept = await t.prisma.department.findUniqueOrThrow({ where: { name: 'COMERCIAL' } });
       await t.prisma.department.update({ where: { id: dept.id }, data: { managerId: null } });
       try {
-        expect((await t.as(People.user).post('/requests', input())).status).toBe(422);
+        expect((await t.as(People.user).post('/requests', requestInput())).status).toBe(422);
       } finally {
         const manager = await t.prisma.person.findFirstOrThrow({
           where: { email: People.manager },
@@ -124,7 +117,10 @@ describe('funds requests (API)', () => {
       expect(observed.body.allowedActions).toEqual(['approve', 'observe', 'reject']);
       const edited = await t
         .as(People.user)
-        .put(`/requests/${id}`, input({ title: 'Viaje corregido', reply: 'Añadido el detalle' }));
+        .put(
+          `/requests/${id}`,
+          requestInput({ title: 'Viaje corregido', reply: 'Añadido el detalle' }),
+        );
       expect(edited.status).toBe(200);
       expect(edited.body).toMatchObject({
         status: RequestStatus.Editing,
@@ -153,7 +149,7 @@ describe('funds requests (API)', () => {
       );
       for (const id of [cancelled, rejected]) {
         expect((await act(People.manager, id, 'approve')).status).toBe(409);
-        expect((await t.as(People.user).put(`/requests/${id}`, input())).status).toBe(409);
+        expect((await t.as(People.user).put(`/requests/${id}`, requestInput())).status).toBe(409);
       }
     });
   });
@@ -167,6 +163,7 @@ describe('funds requests (API)', () => {
       expect((await act(People.control, visibleToControl, 'approve')).status).toBe(403);
       expect((await act(People.control, id, 'approve')).status).toBe(404);
       expect((await act(People.manager, id, 'authorize')).status).toBe(403);
+      expect((await act(People.treasury, visibleToControl, 'authorize')).status).toBe(403);
       expect((await act(People.manager, id, 'cancel')).status).toBe(403);
       expect(await status(id)).toBe(RequestStatus.Editing);
     });
@@ -177,7 +174,7 @@ describe('funds requests (API)', () => {
       await act(People.manager, id, 'approve');
       expect((await act(People.manager, id, 'approve')).status).toBe(409);
       expect((await act(People.user, id, 'cancel')).status).toBe(409);
-      expect((await t.as(People.user).put(`/requests/${id}`, input())).status).toBe(409);
+      expect((await t.as(People.user).put(`/requests/${id}`, requestInput())).status).toBe(409);
       expect((await act(People.treasury, id, 'deliver')).status).toBe(404);
       await act(People.control, id, 'authorize');
       expect((await act(People.control, id, 'authorize')).status).toBe(409);
@@ -199,7 +196,7 @@ describe('funds requests (API)', () => {
       const id = await create();
       const other = t.as(People.otherUser);
       expect((await other.get(`/requests/${id}`)).status).toBe(404);
-      expect((await other.put(`/requests/${id}`, input())).status).toBe(404);
+      expect((await other.put(`/requests/${id}`, requestInput())).status).toBe(404);
       expect((await other.post(`/requests/${id}/cancel`)).status).toBe(404);
       expect((await other.post(`/requests/${id}/approve`)).status).toBe(403);
       const list = await other.get('/requests');
@@ -209,9 +206,11 @@ describe('funds requests (API)', () => {
 
     it('lets the requester edit while Editing and nobody else', async () => {
       const id = await create();
-      const edited = await t.as(People.user).put(`/requests/${id}`, input({ amount: '450' }));
+      const edited = await t
+        .as(People.user)
+        .put(`/requests/${id}`, requestInput({ amount: '450' }));
       expect(edited.body).toMatchObject({ status: RequestStatus.Editing, amount: '450.00' });
-      expect((await t.as(People.manager).put(`/requests/${id}`, input())).status).toBe(403);
+      expect((await t.as(People.manager).put(`/requests/${id}`, requestInput())).status).toBe(403);
     });
   });
 

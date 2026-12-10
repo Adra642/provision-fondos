@@ -1,88 +1,51 @@
 import { RequestStatus, SettlementStatus } from '@provision/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requestInput, sentToControl, setParameter, snapshotBudget } from './flows';
 import { createTestApp, People, type TestApp } from './test-app';
 
 describe('reports (API)', () => {
   let t: TestApp;
-  let budgetBefore: Awaited<ReturnType<TestApp['prisma']['departmentBudgetLine']['findMany']>>;
+  let restoreBudget: () => Promise<void>;
+  let restoreLimit: () => Promise<unknown>;
 
   beforeAll(async () => {
     t = await createTestApp();
     // Reimbursements and deductions only exist when the limit allows a difference.
-    await t.prisma.parameter.update({
-      where: { key: 'limite_diferencia' },
-      data: { value: '100' },
-    });
-    budgetBefore = await t.prisma.departmentBudgetLine.findMany();
+    restoreLimit = await setParameter(t.prisma, 'limite_diferencia', '100');
+    restoreBudget = await snapshotBudget(t.prisma);
   });
 
   afterAll(async () => {
-    for (const line of budgetBefore) {
-      await t.prisma.departmentBudgetLine.update({
-        where: {
-          period_departmentId_breakdownId_lineId: {
-            period: line.period,
-            departmentId: line.departmentId,
-            breakdownId: line.breakdownId,
-            lineId: line.lineId,
-          },
-        },
-        data: { allocated: line.allocated, extension: line.extension, used: line.used },
-      });
-    }
-    await t.prisma.parameter.update({
-      where: { key: 'limite_diferencia' },
-      data: { value: '0' },
-    });
+    await restoreBudget();
+    await restoreLimit();
     await t.close();
   });
 
   const get = (who: string, path: string) => t.as(who).get(path);
   const money = (value: string) => Math.round(Number(value) * 100);
 
-  /** A delivered request with one expense document, sent to Control (not yet authorized). */
-  const sentToControl = async (total: string, amount = '300'): Promise<number> => {
-    const created = await t.as(People.user).post('/requests', {
-      title: 'Viaje',
-      description: 'Visita',
-      amount,
-      breakdownId: 2,
-      lineId: 1,
-      neededDate: '2026-12-20',
-      spendDays: 5,
-    });
-    const requestId = created.body.id as number;
-    await t.as(People.manager).post(`/requests/${requestId}/approve`);
-    await t.as(People.control).post(`/requests/${requestId}/authorize`);
-    const delivered = await t.as(People.treasury).post(`/requests/${requestId}/deliver`);
-    const id = delivered.body.settlementId as number;
-    await t.as(People.user).post(`/settlements/${id}/lines`, {
-      documentTypeId: 1,
-      documentNumber: 'F-001',
-      documentDate: '2026-12-08',
-      totalAmount: total,
-      vatAmount: '0',
-      expenseTypeId: 4,
-    });
-    await t.as(People.user).post(`/settlements/${id}/submit`);
-    await t.as(People.manager).post(`/settlements/${id}/approve`);
-    await t.as(People.manager).post(`/settlements/${id}/send`);
-    return id;
+  /** A request of the representation line. */
+  const representation = (amount = '100') => ({ amount, breakdownId: 2, lineId: 1 });
+  const createRequest = async (): Promise<number> => {
+    const created = await t.as(People.user).post('/requests', requestInput(representation()));
+    expect(created.status).toBe(201);
+    return created.body.id as number;
   };
+  /** A delivered request with one expense document, sent to Control (not yet authorized). */
+  const sent = (total: string): Promise<number> =>
+    sentToControl(t, [{ totalAmount: total, expenseTypeId: 4 }], representation('300'));
 
   describe('scope', () => {
+    /** Managers of Control and Treasury also read their own department. */
+    const ownDepartment = async (email: string) => {
+      const person = await t.prisma.person.findFirstOrThrow({ where: { email } });
+      return { requester: { departmentId: person.departmentId } };
+    };
+
     it('counts requests only inside the read scope of each role', async () => {
-      await sentToControl('300');
+      await sent('300');
       // One request still in Editing: Control and Treasury must not count it.
-      await t.as(People.user).post('/requests', {
-        title: 'En edición',
-        description: 'x',
-        amount: '100',
-        breakdownId: 2,
-        lineId: 1,
-        neededDate: '2026-12-20',
-        spendDays: 5,
-      });
+      await createRequest();
       const user = await t.prisma.person.findFirstOrThrow({ where: { email: People.user } });
       const manager = await t.prisma.person.findFirstOrThrow({ where: { email: People.manager } });
       const expected = {
@@ -91,9 +54,11 @@ describe('reports (API)', () => {
           where: { requester: { departmentId: manager.departmentId } },
         }),
         [People.control]: await t.prisma.fundsRequest.count({
-          where: { status: { in: [1, 5, 2] } },
+          where: { OR: [{ status: { in: [1, 5, 2] } }, await ownDepartment(People.control)] },
         }),
-        [People.treasury]: await t.prisma.fundsRequest.count({ where: { status: { in: [5, 2] } } }),
+        [People.treasury]: await t.prisma.fundsRequest.count({
+          where: { OR: [{ status: { in: [5, 2] } }, await ownDepartment(People.treasury)] },
+        }),
         [People.admin]: await t.prisma.fundsRequest.count(),
       };
       for (const [who, count] of Object.entries(expected)) {
@@ -127,6 +92,10 @@ describe('reports (API)', () => {
             OR: [
               { status: { in: [1, 6, 2] } },
               { status: { in: [3, 4] }, observationOrigin: 'CONTROL' },
+              {
+                request: await ownDepartment(People.control),
+                status: { not: SettlementStatus.Editing },
+              },
             ],
           },
         }),
@@ -140,11 +109,10 @@ describe('reports (API)', () => {
       }
     });
 
-    it('lets every business role read the three reports', async () => {
+    it('lets every business role read the dashboard', async () => {
       for (const who of Object.values(People)) {
-        for (const path of ['requests', 'settlements', 'dashboard']) {
-          expect((await get(who, `/reports/${path}`)).status, `${who} ${path}`).toBe(200);
-        }
+        // The other two reports are read by every role in the tests above.
+        expect((await get(who, '/reports/dashboard')).status, who).toBe(200);
       }
     });
   });
@@ -158,13 +126,15 @@ describe('reports (API)', () => {
     });
 
     it('limits requests and settlements to the date range', async () => {
-      await sentToControl('300');
+      await sent('300');
       const none = await get(People.admin, '/reports/requests?from=2030-01-01&to=2030-12-31');
       expect(none.body.total).toEqual({ count: 0, amount: '0.00' });
       const noSettlements = await get(People.admin, '/reports/settlements?from=2030-01-01');
       expect(noSettlements.body.total.count).toBe(0);
       const today = await get(People.admin, '/reports/requests?from=2026-12-07&to=2026-12-07');
-      expect(today.body.total.count).toBeGreaterThan(0);
+      const everything = await get(People.admin, '/reports/requests');
+      // Every request of the tests is dated on the fixed test day.
+      expect(today.body.total).toEqual(everything.body.total);
       // A settlement dated by the database clock, which the test clock does not control.
       const day = 86_400_000;
       const iso = (offset: number) =>
@@ -180,12 +150,18 @@ describe('reports (API)', () => {
   describe('figures', () => {
     it('groups requests by status, department and chosen line with exact amounts', async () => {
       const before = (await get(People.admin, '/reports/requests')).body;
-      await sentToControl('300', '300');
+      await sent('300');
       const after = (await get(People.admin, '/reports/requests')).body;
       expect(after.total.count - before.total.count).toBe(1);
       expect(money(after.total.amount) - money(before.total.amount)).toBe(30000);
-      const comercial = after.byDepartment.find((d: { name: string }) => d.name === 'COMERCIAL');
-      expect(comercial.departmentId).toBeTypeOf('number');
+      const comercial = (report: typeof after) =>
+        report.byDepartment.find((d: { name: string }) => d.name === 'COMERCIAL');
+      expect(comercial(after).departmentId).toBeTypeOf('number');
+      expect(comercial(after).count - (comercial(before)?.count ?? 0)).toBe(1);
+      const delivered = (report: typeof after) =>
+        report.byStatus.find((s: { status: number }) => s.status === RequestStatus.Delivered)
+          ?.count ?? 0;
+      expect(delivered(after) - delivered(before)).toBe(1);
       const line = after.byLine.find(
         (l: { breakdownId: number; lineId: number }) => l.breakdownId === 2 && l.lineId === 1,
       );
@@ -194,7 +170,7 @@ describe('reports (API)', () => {
 
     it('moves a settlement from in progress to executed and adds the reimbursement', async () => {
       const before = (await get(People.admin, '/reports/dashboard')).body;
-      const id = await sentToControl('350');
+      const id = await sent('350');
       const mid = (await get(People.admin, '/reports/dashboard')).body;
       expect(mid.inProgress.settlements - before.inProgress.settlements).toBe(1);
       expect(mid.inProgress.requests - before.inProgress.requests).toBe(1);
@@ -213,7 +189,7 @@ describe('reports (API)', () => {
 
     it('adds the deduction and groups authorized spending by assigned line', async () => {
       const before = (await get(People.admin, '/reports/settlements')).body;
-      const id = await sentToControl('250');
+      const id = await sent('250');
       await t.as(People.control).post(`/settlements/${id}/authorize`, {});
       const after = (await get(People.admin, '/reports/settlements')).body;
       expect(after.deductions.count - before.deductions.count).toBe(1);
@@ -223,44 +199,24 @@ describe('reports (API)', () => {
           (l: { breakdownId: number; lineId: number }) => l.breakdownId === 2 && l.lineId === 1,
         );
       expect(money(find(after).amount) - money(find(before)?.amount ?? '0')).toBe(25000);
-      const authorized = after.byStatus.find((s: { status: number }) => s.status === 2);
-      expect(authorized.count).toBeGreaterThan(0);
+      const authorized = (report: typeof after) =>
+        report.byStatus.find((s: { status: number }) => s.status === SettlementStatus.Authorized)
+          ?.count ?? 0;
+      expect(authorized(after) - authorized(before)).toBe(1);
     });
 
     it('counts observed, rejected and cancelled by entity', async () => {
       const before = (await get(People.admin, '/reports/dashboard')).body;
-      const create = async () =>
-        (
-          await t.as(People.user).post('/requests', {
-            title: 'x',
-            description: 'x',
-            amount: '100',
-            breakdownId: 2,
-            lineId: 1,
-            neededDate: '2026-12-20',
-            spendDays: 5,
-          })
-        ).body.id as number;
-      const cancelled = await create();
+      const cancelled = await createRequest();
       await t.as(People.user).post(`/requests/${cancelled}/cancel`);
-      const rejected = await create();
+      const rejected = await createRequest();
       await t.as(People.manager).post(`/requests/${rejected}/reject`);
-      const observed = await create();
+      const observed = await createRequest();
       await t.as(People.manager).post(`/requests/${observed}/observe`, { text: 'Revisar' });
       const after = (await get(People.admin, '/reports/dashboard')).body;
       expect(after.cancelled.requests - before.cancelled.requests).toBe(1);
       expect(after.rejected.requests - before.rejected.requests).toBe(1);
       expect(after.observed.requests - before.observed.requests).toBe(1);
-      const requestStatuses = (await get(People.admin, '/reports/requests')).body.byStatus.map(
-        (s: { status: number }) => s.status,
-      );
-      expect(requestStatuses).toEqual(
-        expect.arrayContaining([
-          RequestStatus.Cancelled,
-          RequestStatus.Rejected,
-          RequestStatus.Observed,
-        ]),
-      );
     });
 
     it('leaves rejected requests and settlements out of the department and line summaries', async () => {
@@ -273,19 +229,10 @@ describe('reports (API)', () => {
       const line = (report: Report) =>
         report.byLine.find((l) => l.breakdownId === 2 && l.lineId === 1)?.count ?? 0;
 
-      const id = await sentToControl('300');
+      const id = await sent('300');
       const requestsBefore = (await get(People.admin, '/reports/requests')).body;
       const settlementsBefore = (await get(People.admin, '/reports/settlements')).body;
-      const created = await t.as(People.user).post('/requests', {
-        title: 'x',
-        description: 'x',
-        amount: '100',
-        breakdownId: 2,
-        lineId: 1,
-        neededDate: '2026-12-20',
-        spendDays: 5,
-      });
-      await t.as(People.manager).post(`/requests/${created.body.id}/reject`);
+      await t.as(People.manager).post(`/requests/${await createRequest()}/reject`);
       expect((await t.as(People.control).post(`/settlements/${id}/reject`)).status).toBe(200);
 
       const requests = (await get(People.admin, '/reports/requests')).body;
@@ -300,6 +247,10 @@ describe('reports (API)', () => {
     });
 
     it('shows a role only its own dashboard figures', async () => {
+      const id = await sent('300');
+      expect((await t.as(People.control).post(`/settlements/${id}/authorize`, {})).status).toBe(
+        200,
+      );
       const admin = (await get(People.admin, '/reports/dashboard')).body;
       const treasury = (await get(People.treasury, '/reports/dashboard')).body;
       expect(treasury.executed.settlements).toBe(0);

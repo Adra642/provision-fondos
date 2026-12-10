@@ -15,6 +15,10 @@ describe('database schema and seed', () => {
   });
 
   afterAll(async () => {
+    // The database is shared by every test file: remove what these tests created.
+    await prisma.settlement.deleteMany({ where: { request: { title: 'Restricciones' } } });
+    await prisma.fundsRequest.deleteMany({ where: { title: 'Restricciones' } });
+    await prisma.person.deleteMany({ where: { email: 'duplicado@fondos.test' } });
     await prisma.$disconnect();
   });
 
@@ -57,7 +61,9 @@ describe('database schema and seed', () => {
     const dept = await prisma.department.findFirstOrThrow();
     const email = 'duplicado@fondos.test';
     const first = await prisma.person.create({ data: { email, departmentId: dept.id } });
-    await expect(prisma.person.create({ data: { email: email.toUpperCase() } })).rejects.toThrow();
+    await expect(
+      prisma.person.create({ data: { email: email.toUpperCase() } }),
+    ).rejects.toMatchObject({ code: 'P2002' });
     await prisma.person.update({
       where: { id: first.id },
       data: { status: PersonStatus.Inactive },
@@ -71,7 +77,7 @@ describe('database schema and seed', () => {
     });
     const request = await prisma.fundsRequest.create({
       data: {
-        title: 'Viaje',
+        title: 'Restricciones',
         description: 'Viaje a cliente',
         amount: '300',
         requesterId: requester.id,
@@ -87,7 +93,7 @@ describe('database schema and seed', () => {
     });
     await expect(
       prisma.settlement.create({ data: { requestId: request.id, creatorId: requester.id } }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: 'P2002' });
     await prisma.settlement.update({ where: { id: first.id }, data: { status: 4 } });
     await expect(
       prisma.settlement.create({ data: { requestId: request.id, creatorId: requester.id } }),
@@ -101,23 +107,41 @@ describe('database schema and seed', () => {
     expect(rows).toEqual([]);
   });
 
-  it('rejects non-integer request amounts and VAT above the total', async () => {
-    const requester = await prisma.person.findFirstOrThrow({
-      where: { email: 'usuario@fondos.test' },
+  const requestData = async (amount: string) => ({
+    title: 'Restricciones',
+    description: 'x',
+    amount,
+    requesterId: (await prisma.person.findFirstOrThrow({ where: { email: 'usuario@fondos.test' } }))
+      .id,
+    breakdownId: 1,
+    lineId: 1,
+    neededDate: new Date('2026-12-20'),
+    spendDays: 1,
+  });
+
+  it('rejects a non-integer request amount', async () => {
+    await expect(prisma.fundsRequest.create({ data: await requestData('10.50') })).rejects.toThrow(
+      /solicitud_importe_positivo/,
+    );
+  });
+
+  it('rejects a document whose VAT exceeds its total', async () => {
+    const request = await prisma.fundsRequest.create({ data: await requestData('10') });
+    const settlement = await prisma.settlement.create({
+      data: { requestId: request.id, creatorId: request.requesterId },
     });
     await expect(
-      prisma.fundsRequest.create({
+      prisma.settlementLine.create({
         data: {
-          title: 'x',
-          description: 'x',
-          amount: '10.50',
-          requesterId: requester.id,
-          breakdownId: 1,
-          lineId: 1,
-          neededDate: new Date('2026-12-20'),
-          spendDays: 1,
+          settlementId: settlement.id,
+          lineNumber: 1,
+          documentTypeId: 1,
+          documentNumber: 'F-001',
+          documentDate: new Date('2026-12-08'),
+          totalAmount: '10',
+          vatAmount: '11',
         },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/detalle_iva_valido/);
   });
 });

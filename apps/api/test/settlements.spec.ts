@@ -1,5 +1,6 @@
 import { RECEIPT_MAX_BYTES, SettlementStatus } from '@provision/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { deliver, sentToControl, setParameter } from './flows';
 import { createTestApp, People, type TestApp } from './test-app';
 
 const INVOICE = 1;
@@ -21,38 +22,22 @@ const line = (overrides: Record<string, unknown> = {}) => ({
 
 describe('settlements (API)', () => {
   let t: TestApp;
-
-  const setLimit = (value: string) =>
-    t.prisma.parameter.update({ where: { key: 'limite_diferencia' }, data: { value } });
+  let restoreLimit: () => Promise<unknown>;
 
   beforeAll(async () => {
     t = await createTestApp();
     // These tests are about states and permissions: a wide limit lets any amount be sent.
-    await setLimit('100000');
+    restoreLimit = await setParameter(t.prisma, 'limite_diferencia', '100000');
   });
 
   afterAll(async () => {
-    await setLimit('0');
+    await restoreLimit();
     await t.close();
   });
 
   /** Runs a request through delivery and returns its open settlement. */
-  const openSettlement = async (amount = '300'): Promise<number> => {
-    const created = await t.as(People.user).post('/requests', {
-      title: 'Viaje a cliente',
-      description: 'Visita comercial',
-      amount,
-      breakdownId: 1,
-      lineId: 1,
-      neededDate: '2026-12-20',
-      spendDays: 5,
-    });
-    const id = created.body.id as number;
-    await t.as(People.manager).post(`/requests/${id}/approve`);
-    await t.as(People.control).post(`/requests/${id}/authorize`);
-    const delivered = await t.as(People.treasury).post(`/requests/${id}/deliver`);
-    return delivered.body.settlementId as number;
-  };
+  const openSettlement = async (amount = '300'): Promise<number> =>
+    (await deliver(t, { amount })).settlementId;
   const act = (who: string, id: number, action: string, body?: object) =>
     t.as(who).post(`/settlements/${id}/${action}`, body);
   const addLine = (
@@ -62,18 +47,14 @@ describe('settlements (API)', () => {
   ) => t.as(who).post(`/settlements/${id}/lines`, line(overrides));
   const detail = async (id: number) => (await t.as(People.admin).get(`/settlements/${id}`)).body;
   /** Settlement with one document, submitted, approved and sent to Control. */
-  const sentToControl = async (): Promise<number> => {
-    const id = await openSettlement();
-    await addLine(id);
-    await act(People.user, id, 'submit');
-    await act(People.manager, id, 'approve');
-    await act(People.manager, id, 'send');
-    return id;
-  };
+  const sent = (): Promise<number> => sentToControl(t, [line()]);
 
   describe('exact amount', () => {
-    beforeAll(() => setLimit('0'));
-    afterAll(() => setLimit('100000'));
+    let restore: () => Promise<unknown>;
+    beforeAll(async () => {
+      restore = await setParameter(t.prisma, 'limite_diferencia', '0');
+    });
+    afterAll(() => restore());
 
     it.each([
       ['one cent short', '299.99', '-0.01'],
@@ -300,7 +281,7 @@ describe('settlements (API)', () => {
     });
 
     it('lets Control observe, and the manager return it or send it again', async () => {
-      const returned = await sentToControl();
+      const returned = await sent();
       expect((await act(People.control, returned, 'observe', {})).status).toBe(400);
       const observed = await act(People.control, returned, 'observe', { text: 'Soporte ilegible' });
       expect(observed.body).toMatchObject({
@@ -316,7 +297,7 @@ describe('settlements (API)', () => {
         observationOrigin: null,
       });
 
-      const resent = await sentToControl();
+      const resent = await sent();
       await act(People.control, resent, 'observe', { text: 'Aclarar el importe' });
       const sentAgain = await act(People.manager, resent, 'send');
       expect(sentAgain.body.status).toBe(SettlementStatus.SentToControl);
@@ -343,7 +324,7 @@ describe('settlements (API)', () => {
     });
 
     it('opens a new settlement when Control rejects and keeps the rejected one readable', async () => {
-      const id = await sentToControl();
+      const id = await sent();
       const rejected = await act(People.control, id, 'reject');
       expect(rejected.body).toMatchObject({
         status: SettlementStatus.Rejected,
@@ -354,16 +335,6 @@ describe('settlements (API)', () => {
       });
       expect(open).toBe(1);
       expect((await t.as(People.control).get(`/settlements/${id}`)).status).toBe(200);
-    });
-
-    it('does not allow a second settlement that is not rejected for the same request', async () => {
-      const id = await openSettlement();
-      const row = await t.prisma.settlement.findUniqueOrThrow({ where: { id } });
-      await expect(
-        t.prisma.settlement.create({
-          data: { requestId: row.requestId, creatorId: row.creatorId },
-        }),
-      ).rejects.toThrow();
     });
 
     it('treats Rejected as final', async () => {
@@ -383,7 +354,7 @@ describe('settlements (API)', () => {
     });
 
     it('lets Control reject a document only while sent, never twice, never removable', async () => {
-      const id = await sentToControl();
+      const id = await sent();
       const rejected = await t.as(People.control).post(`/settlements/${id}/lines/1/reject`);
       expect(rejected.status).toBe(200);
       expect(rejected.body.lines[0].status).toBe(1);
@@ -397,7 +368,7 @@ describe('settlements (API)', () => {
     });
 
     it('does not let the area manager or the requester reject a document', async () => {
-      const id = await sentToControl();
+      const id = await sent();
       expect((await t.as(People.manager).post(`/settlements/${id}/lines/1/reject`)).status).toBe(
         403,
       );
@@ -514,8 +485,16 @@ describe('settlements (API)', () => {
       expect(row.receiptPath).toMatch(new RegExp(`^liquidaciones/${id}/1-[0-9a-f-]{36}\\.png$`));
       expect(t.storage.files.has(row.receiptPath ?? '')).toBe(true);
       const pdf = Buffer.from('%PDF-1.7 content');
-      await t.as(People.user).upload(`/settlements/${id}/lines/1/receipt`, pdf, 'factura.pdf');
+      const second = await t
+        .as(People.user)
+        .upload(`/settlements/${id}/lines/1/receipt`, pdf, 'factura.pdf');
+      expect(second.status).toBe(201);
       expect(t.storage.files.has(row.receiptPath ?? '')).toBe(false);
+      const replaced = await t.prisma.settlementLine.findUniqueOrThrow({
+        where: { settlementId_lineNumber: { settlementId: id, lineNumber: 1 } },
+      });
+      expect(replaced.receiptPath).toMatch(/\.pdf$/);
+      expect(t.storage.files.has(replaced.receiptPath ?? '')).toBe(true);
     });
 
     it('rejects a file that is too big or not a PDF, JPG or PNG', async () => {
@@ -543,7 +522,6 @@ describe('settlements (API)', () => {
       const id = await openSettlement();
       await addLine(id);
       await t.as(People.user).upload(`/settlements/${id}/lines/1/receipt`, PNG, 'a.png');
-      expect(t.storage.files.size).toBeGreaterThan(0);
       const before = t.storage.files.size;
       await t.as(People.user).delete(`/settlements/${id}/lines/1`);
       expect(t.storage.files.size).toBe(before - 1);

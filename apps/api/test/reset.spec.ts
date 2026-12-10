@@ -2,13 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { assertResetAllowed, resetDatabase } from '../prisma/reset-core';
 import { SEED_PEOPLE, seedDatabase } from '../prisma/seed-core';
 import type { PrismaClient } from '../src/generated/client';
+import { RESET_DB_NAME } from './db-urls';
 import { createTestPrisma } from './test-db';
 
 describe('manual database reset', () => {
   let prisma: PrismaClient;
 
   beforeAll(async () => {
-    prisma = createTestPrisma();
+    prisma = createTestPrisma(RESET_DB_NAME);
     await seedDatabase(prisma, { period: 2026 });
   });
 

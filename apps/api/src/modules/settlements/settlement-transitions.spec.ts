@@ -28,7 +28,7 @@ const facts = (status: number, origin: ObservationOrigin | null = null): Settlem
 });
 
 /** Statuses (with origin) from which the action is valid, as written in dominio.md section 3. */
-const valid: [string, string, [number, ObservationOrigin | null][]][] = [
+const valid: [SettlementAction, string, [number, ObservationOrigin | null][]][] = [
   [
     SettlementAction.Submit,
     'REQUESTER',
@@ -49,11 +49,11 @@ const valid: [string, string, [number, ObservationOrigin | null][]][] = [
     ],
   ],
   [SettlementAction.Return, 'AREA_MANAGER', [[S.Observed, 'CONTROL']]],
-] as never;
+];
 
 describe('settlement transition table', () => {
   it.each(valid)('%s is valid only from its documented sources', (action, _actor, sources) => {
-    const [transition] = transitionsFor(action as SettlementAction);
+    const [transition] = transitionsFor(action);
     if (!transition) throw new Error(`missing ${action}`);
     for (const status of ALL_STATUSES) {
       for (const origin of ORIGINS) {

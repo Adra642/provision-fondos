@@ -4,6 +4,9 @@ const LOCAL_ADMIN_URL = 'postgresql://postgres:postgres@localhost:54329/postgres
 /** Name of the throwaway database used by integration tests. */
 export const TEST_DB_NAME = 'provision_fondos_test';
 
+/** Separate database for the spec that wipes every table. */
+export const RESET_DB_NAME = 'provision_fondos_reset_test';
+
 /** Replaces the database name in a PostgreSQL connection string. */
 export function withDatabase(connectionString: string, name: string): string {
   const url = new URL(connectionString);
@@ -28,6 +31,6 @@ export function assertLocalDatabase(connectionString: string): void {
 }
 
 /** Connection string of the integration test database. */
-export function testDatabaseUrl(): string {
-  return withDatabase(adminUrl(), TEST_DB_NAME);
+export function testDatabaseUrl(name = TEST_DB_NAME): string {
+  return withDatabase(adminUrl(), name);
 }
