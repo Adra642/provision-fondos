@@ -46,7 +46,7 @@ run('bun fake-supabase.ts', '.');
 await waitFor(`${FAKE_SUPABASE_URL}/auth/v1/.well-known/jwks.json`);
 run('bun test/e2e-db.ts && bun run build && bun dist/main.js', '../apps/api', apiEnv);
 await waitFor(`${API_URL}/health`);
-run(`bunx vite --port ${WEB_PORT} --strictPort`, '../apps/web', webEnv);
+run(`bunx vite --port ${WEB_PORT} --strictPort --bypass-lock`, '../apps/web', webEnv);
 await waitFor(WEB_URL);
 console.log(`\nDemo ready: ${WEB_URL}`);
 console.log('Users: usuario@, usuario2@, comercial@, control@, tesoreria@, admin@ (fondos.test)');

@@ -1,6 +1,6 @@
 import { type CredentialsProblem, credentialsSchema } from '@provision/shared';
 import type { AuthService } from '../auth/auth';
-import { button, linkClass, screenClass } from '../components/ui';
+import { button, linkClass, screenClass, setBusy } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
@@ -61,7 +61,7 @@ export function registerView(auth: AuthService): View {
         error.textContent = problem;
         return;
       }
-      submit.disabled = true;
+      setBusy(submit, true);
       void auth
         .signUp(email.input.value, password.input.value)
         .then((result) => {
@@ -69,7 +69,7 @@ export function registerView(auth: AuthService): View {
           else if (result.needsConfirmation) info.textContent = es.register.checkEmail;
         })
         .finally(() => {
-          submit.disabled = false;
+          setBusy(submit, false);
         });
     });
 

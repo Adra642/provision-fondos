@@ -2,6 +2,8 @@ import { Role } from '@provision/shared';
 import { createApiClient } from './api/client';
 import type { AuthService } from './auth/auth';
 import { renderHeader } from './components/header';
+import { skeleton } from './components/skeleton';
+import { watchServerWakeUp } from './components/wake';
 import { el } from './dom';
 import { es } from './i18n/es';
 import { createGuards } from './router/guards';
@@ -159,10 +161,14 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
   });
 
   document.title = es.app.title;
+  const doFetch = deps.fetchImpl ?? fetch;
+  const stopWakeUp = watchServerWakeUp(container, () => doFetch(`${deps.apiBaseUrl}/health`));
+  main.append(skeleton());
   await session.init();
   paint();
   router.start();
   return () => {
+    stopWakeUp();
     unsubscribe();
     session.dispose();
     router.stop();

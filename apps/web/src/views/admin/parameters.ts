@@ -3,6 +3,7 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
 import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
@@ -14,14 +15,12 @@ const labels: Record<string, string> = es.parameters.labels;
 /** System parameters: limits, deadlines and accounting accounts. */
 export function adminParametersView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-3xl space-y-4 p-6' }, [
         el('h1', { class: 'text-2xl font-semibold', text: es.parameters.title }),
         el('p', { class: 'text-sm text-muted', text: es.parameters.help }),
-        message,
         error,
         body,
       ]),
@@ -55,11 +54,10 @@ export function adminParametersView(api: ApiClient): View {
                   });
                   button.addEventListener('click', () => {
                     const value = button.closest('tr')?.querySelector('input')?.value ?? r.value;
-                    message.textContent = '';
                     error.textContent = '';
                     api.put(`/parameters/${r.key}`, parameterSchema, { value }).then(
                       () => {
-                        message.textContent = es.admin.saved;
+                        showToast(es.admin.saved);
                         reload();
                       },
                       (failure: unknown) => {

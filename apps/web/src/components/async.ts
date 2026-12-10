@@ -2,6 +2,7 @@ import { ApiRequestError } from '../api/client';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { ViewCleanup } from '../router/router';
+import { skeleton } from './skeleton';
 import { button } from './ui';
 
 /** True when the record does not exist or is outside the person's scope: retrying is useless. */
@@ -20,9 +21,7 @@ export function loadInto<T>(
 ): ViewCleanup {
   let disposed = false;
   const reload = (): void => {
-    container.replaceChildren(
-      el('p', { class: 'p-6 text-muted', text: es.common.loading, attrs: { role: 'status' } }),
-    );
+    container.replaceChildren(skeleton());
     load().then(
       (data) => {
         if (disposed) return;

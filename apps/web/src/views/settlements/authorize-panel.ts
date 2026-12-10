@@ -8,7 +8,8 @@ import type { ApiClient } from '../../api/client';
 import { formatMoney } from '../../components/format';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
-import { buttonClass } from '../../components/ui';
+import { showToast } from '../../components/toast';
+import { buttonClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 
@@ -81,13 +82,19 @@ export function buildAuthorizePanel(
       const [breakdownId, lineId] = select.value.split(':').map(Number);
       return [{ lineNumber, breakdownId, lineId }];
     });
-    button.disabled = true;
+    setBusy(button, true);
     api
       .post(`/settlements/${detail.id}/authorize`, settlementDetailSchema, { assignments: chosen })
-      .then(reload, (failure: unknown) => {
-        message.textContent = actionErrorText(failure);
-        button.disabled = false;
-      });
+      .then(
+        () => {
+          showToast(es.toast.authorize);
+          reload();
+        },
+        (failure: unknown) => {
+          message.textContent = actionErrorText(failure);
+          setBusy(button, false);
+        },
+      );
   });
 
   const children: Node[] = [

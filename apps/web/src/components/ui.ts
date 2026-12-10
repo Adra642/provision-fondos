@@ -42,6 +42,18 @@ export function button(text: string, options: ButtonOptions = {}): HTMLButtonEle
   );
 }
 
+/** Locks a button while its action runs and shows a spinner in place of its icon. */
+export function setBusy(target: HTMLButtonElement, busy: boolean): void {
+  target.disabled = busy;
+  target.querySelector(':scope > .spinner')?.remove();
+  if (busy) {
+    target.setAttribute('aria-busy', 'true');
+    target.prepend(icon('loading', 'spinner size-4 shrink-0 animate-spin'));
+  } else {
+    target.removeAttribute('aria-busy');
+  }
+}
+
 export const cardClass = 'rounded-xl border bg-surface p-4 shadow-sm';
 /** A narrow centered panel for one-form screens. */
 export const screenClass =

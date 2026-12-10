@@ -10,6 +10,7 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
 import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
@@ -43,14 +44,12 @@ function saveButton(text: string = es.common.save): HTMLButtonElement {
 /** Administration of document types and expense types. Nothing is deleted. */
 export function adminCatalogsView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const documents = el('div');
     const expenses = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-5xl space-y-6 p-6' }, [
         el('h1', { class: 'text-2xl font-semibold', text: c.title }),
-        message,
         error,
         el('h2', { class: 'text-xl font-medium', text: c.documentTypes }),
         documents,
@@ -59,7 +58,7 @@ export function adminCatalogsView(api: ApiClient): View {
       ]),
     );
     const report = (ok: string | null, failure?: unknown): void => {
-      message.textContent = ok ?? '';
+      if (ok) showToast(ok);
       error.textContent = failure ? actionErrorText(failure) : '';
     };
     const stops = [

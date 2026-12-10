@@ -8,7 +8,8 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { observationCard } from '../../components/observations';
-import { buttonClass, inputClass, screenClass } from '../../components/ui';
+import { showToast } from '../../components/toast';
+import { buttonClass, inputClass, screenClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -137,15 +138,18 @@ function buildForm(
       return;
     }
     error.textContent = '';
-    submit.disabled = true;
+    setBusy(submit, true);
     const send = current
       ? api.put(`/requests/${current.id}`, requestDetailSchema, parsed.data)
       : api.post('/requests', requestDetailSchema, parsed.data);
     send.then(
-      (saved) => navigate(`/solicitudes/${saved.id}`),
+      (saved) => {
+        showToast(es.toast.saved);
+        navigate(`/solicitudes/${saved.id}`);
+      },
       (failure: unknown) => {
         error.textContent = actionErrorText(failure);
-        submit.disabled = false;
+        setBusy(submit, false);
       },
     );
   });

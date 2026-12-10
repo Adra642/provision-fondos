@@ -9,6 +9,8 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { type Column, renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
+import { setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -17,13 +19,11 @@ import { errorBox } from '../auth-form';
 /** Administration of people: department, administrator flag, active flag and re-hire. */
 export function adminUsersView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-6xl space-y-4 p-6' }, [
         el('h1', { class: 'text-2xl font-semibold', text: es.admin.users }),
-        message,
         error,
         body,
       ]),
@@ -34,7 +34,7 @@ export function adminUsersView(api: ApiClient): View {
     });
     return loadInto(body, load, (target, data, reload) => {
       const report = (ok: string | null, failure?: unknown) => {
-        message.textContent = ok ?? '';
+        if (ok) showToast(ok);
         error.textContent = failure ? actionErrorText(failure) : '';
       };
       target.append(
@@ -130,7 +130,7 @@ function actionsCell(
     const select = rowEl?.querySelector('select');
     const boxes = rowEl?.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
     if (!select || !boxes || boxes.length < 2) return;
-    save.disabled = true;
+    setBusy(save, true);
     const departmentId = select.value === '' ? null : Number(select.value);
     api
       .patch(`/users/${user.id}`, userSchema, {
@@ -145,13 +145,13 @@ function actionsCell(
         },
         (failure: unknown) => {
           report(null, failure);
-          save.disabled = false;
+          setBusy(save, false);
         },
       );
   });
 
   rehire.addEventListener('click', () => {
-    rehire.disabled = true;
+    setBusy(rehire, true);
     api.post(`/users/${user.id}/rehire`, userSchema).then(
       () => {
         report(es.admin.rehireDone);
@@ -159,7 +159,7 @@ function actionsCell(
       },
       (failure: unknown) => {
         report(null, failure);
-        rehire.disabled = false;
+        setBusy(rehire, false);
       },
     );
   });
