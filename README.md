@@ -9,6 +9,7 @@ Aplicación web para pedir anticipos de gastos y liquidarlos: el empleado solici
 - Ciclo de solicitud y de liquidación como tablas de transiciones, con observaciones, historial y rechazo.
 - Documentos con justificante (PDF, JPG o PNG, 5 MB) en almacenamiento privado y enlaces de 60 segundos.
 - Cierre con control de presupuesto, descuento por nómina o reembolso y asientos cuadrados.
+- Interfaz con barra lateral, tema claro y oscuro, e Inicio con lo pendiente, cuadro de mando y gráficos según el rol.
 - Bandeja, consultas, cuadro de mando y administración de usuarios, departamentos, presupuestos, catálogos y parámetros.
 
 ## En producción

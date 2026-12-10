@@ -5,6 +5,7 @@ import {
   settlementDetailSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { confirmAction } from '../../components/confirm';
 import { formatMoney } from '../../components/format';
 import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
@@ -77,7 +78,8 @@ export function buildAuthorizePanel(
   });
   button.prepend(icon('shield'));
   button.disabled = outOfLimit;
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
+    if (!(await confirmAction(es.confirm.settlement.authorize))) return;
     message.textContent = '';
     const chosen = [...selects].flatMap(([lineNumber, select]) => {
       if (!select.value) return [];

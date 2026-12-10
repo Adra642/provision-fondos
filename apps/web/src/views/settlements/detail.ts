@@ -12,6 +12,7 @@ import {
 import type { ApiClient } from '../../api/client';
 import { ACTION_ICONS } from '../../components/action-icons';
 import { loadInto } from '../../components/async';
+import { confirmAction } from '../../components/confirm';
 import {
   formatDate,
   formatDateTime,
@@ -75,10 +76,11 @@ function renderDetail(
     ? buildObserveForm(api, detail.id, message, reload)
     : null;
   const buttons: HTMLButtonElement[] = [];
-  const run = (
+  const run = async (
     action: Exclude<SettlementAction, 'authorize' | 'observe'>,
     pressed: HTMLButtonElement,
-  ): void => {
+  ): Promise<void> => {
+    if (action === 'reject' && !(await confirmAction(es.confirm.settlement.reject, true))) return;
     for (const button of buttons) button.disabled = true;
     setBusy(pressed, true);
     message.textContent = '';
@@ -116,7 +118,7 @@ function renderDetail(
       attrs: { type: 'button' },
     });
     button.prepend(icon(ACTION_ICONS[action]));
-    button.addEventListener('click', () => run(action, button));
+    button.addEventListener('click', () => void run(action, button));
     // The API refuses it too; a blocked button is left out of `buttons` so it stays disabled.
     if (action === 'submit' && detail.closing.result === 'OUT_OF_LIMIT') button.disabled = true;
     else buttons.push(button);
@@ -340,7 +342,8 @@ function lineActions(
   if (line.status !== 0) return cell;
   if (editable) {
     cell.append(
-      smallButton(es.settlements.line.remove, 'trash', () => {
+      smallButton(es.settlements.line.remove, 'trash', async () => {
+        if (!(await confirmAction(es.confirm.settlement.removeLine, true))) return;
         context.message.textContent = '';
         api.delete(`${base}/${line.lineNumber}`, settlementDetailSchema).then(() => {
           showToast(es.toast.lineRemoved);
@@ -351,7 +354,8 @@ function lineActions(
   }
   if (canReject) {
     cell.append(
-      smallButton(es.settlements.line.reject, 'close', () => {
+      smallButton(es.settlements.line.reject, 'close', async () => {
+        if (!(await confirmAction(es.confirm.settlement.rejectLine, true))) return;
         context.message.textContent = '';
         api.post(`${base}/${line.lineNumber}/reject`, settlementDetailSchema).then(() => {
           showToast(es.toast.lineRejected);

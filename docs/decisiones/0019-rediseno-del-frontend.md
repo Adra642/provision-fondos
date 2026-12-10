@@ -12,6 +12,8 @@ Con la funcionalidad terminada, la interfaz resultaba demasiado simple y las esp
 - El cuadro de mando de la decisión 0016 pasa de Consultas a Inicio, junto con lo pendiente de cada persona. Consultas conserva las tablas y el filtro de fechas.
 - Gráficos solo para quien supervisa a otros (Responsable, Control de Gestión, Pagaduría y Administrador), cada uno con su tabla equivalente para lectores de pantalla.
 - Los iconos son decorativos: todo control conserva su texto.
+- Autorizar, entregar, rechazar, anular y eliminar o rechazar documentos piden confirmación (`<dialog>` nativo).
+- Tema oscuro conmutable; por defecto sigue al sistema.
 
 ## Consecuencias
 

@@ -1,8 +1,10 @@
 import { startApp } from './app';
 import { createSupabaseAuthFromEnv } from './auth/auth';
+import { initTheme } from './state/theme';
 import './styles.css';
 
 const container = document.getElementById('app');
+initTheme();
 if (container) {
   void startApp(container, {
     auth: createSupabaseAuthFromEnv(),

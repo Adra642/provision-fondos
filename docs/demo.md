@@ -12,6 +12,8 @@
 
 ## 1. Demo (cinco perfiles)
 
+Autorizar, entregar, rechazar, anular y eliminar documentos piden **Confirmar** en un diálogo. Cada persona ve en **Inicio** lo que tiene pendiente.
+
 | Paso | Quién | Qué | Qué señalar |
 | --- | --- | --- | --- |
 | 1 | `usuario@` | Nueva solicitud de 300 € | Validación compartida; días máximos |
@@ -23,7 +25,7 @@
 | 7 | `usuario@` | Factura de 300 € con justificante; enviar | Con límite 0 los documentos deben cuadrar |
 | 8 | `comercial@` | Aprobar y enviar a Control | |
 | 9 | `control@` | Autorizar liquidación | Imputación por documento y asientos |
-| 10 | `control@` | Consultas | Cada rol ve solo su ámbito |
+| 10 | `control@` | Inicio (cuadro de mando y gráficos) y Consultas | Cada rol ve solo su ámbito |
 | 11 | `usuario2@` | Pegar la URL de la solicitud | "No encontrado o no tienes acceso" |
 | 12 | `usuario2@` | Ir a `/admin/usuarios` | "Sin acceso"; la API además responde 403 |
 | 13 | `admin@` | Usuarios, presupuestos, parámetros | El administrador no crea solicitudes |

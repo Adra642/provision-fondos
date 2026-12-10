@@ -1,4 +1,14 @@
-import { button, expect, fact, tableRow, test, today, USERS, uniqueTitle } from './support';
+import {
+  button,
+  confirmed,
+  expect,
+  fact,
+  tableRow,
+  test,
+  today,
+  USERS,
+  uniqueTitle,
+} from './support';
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
 
@@ -28,12 +38,12 @@ test('a funds request goes from creation to an authorized settlement with its en
 
   const control = await as(USERS.control);
   await control.goto(requestPath);
-  await button(control, 'Autorizar').click();
+  await confirmed(control, 'Autorizar');
   await expect(fact(control, 'Estado')).toHaveText('Autorizada');
 
   const treasury = await as(USERS.treasury);
   await treasury.goto(requestPath);
-  await button(treasury, 'Entregar fondos').click();
+  await confirmed(treasury, 'Entregar fondos');
   await expect(fact(treasury, 'Estado')).toHaveText('Entregada');
 
   await requester.goto('/liquidaciones');
@@ -70,7 +80,7 @@ test('a funds request goes from creation to an authorized settlement with its en
   await expect(fact(manager, 'Estado')).toHaveText('Enviada a Control de Gestión');
 
   await control.goto(settlementPath);
-  await button(control, 'Autorizar liquidación').click();
+  await confirmed(control, 'Autorizar liquidación');
   await expect(fact(control, 'Estado')).toHaveText('Autorizada');
   await expect(control.getByRole('heading', { name: 'Asientos contables' })).toBeVisible();
   await expect(tableRow(control, '6240')).toContainText('300');

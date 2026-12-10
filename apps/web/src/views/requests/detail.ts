@@ -2,6 +2,7 @@ import { type RequestAction, type RequestDetail, requestDetailSchema } from '@pr
 import type { ApiClient } from '../../api/client';
 import { ACTION_ICONS } from '../../components/action-icons';
 import { loadInto } from '../../components/async';
+import { confirmAction } from '../../components/confirm';
 import {
   formatDate,
   formatDateTime,
@@ -48,7 +49,14 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
     ? buildObserveForm(api, detail.id, message, reload)
     : null;
 
-  const run = (action: Exclude<RequestAction, 'edit'>, pressed: HTMLButtonElement): void => {
+  const run = async (
+    action: Exclude<RequestAction, 'edit'>,
+    pressed: HTMLButtonElement,
+  ): Promise<void> => {
+    const question = (es.confirm.request as Partial<Record<RequestAction, string>>)[action];
+    if (question && !(await confirmAction(question, action === 'reject' || action === 'cancel'))) {
+      return;
+    }
     for (const button of buttons) button.disabled = true;
     setBusy(pressed, true);
     message.textContent = '';
@@ -94,7 +102,7 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
         attrs: { type: 'button' },
       });
       button.prepend(icon(ACTION_ICONS[action]));
-      button.addEventListener('click', () => run(action, button));
+      button.addEventListener('click', () => void run(action, button));
       buttons.push(button);
       actionBar.append(button);
     }
