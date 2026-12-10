@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { PersonStatus } from './enums';
+import { BudgetStatus, IdentityDocumentType, PersonStatus } from './enums';
+import { decimalAmount } from './primitives';
 
 export const userSchema = z.object({
   id: z.number().int(),
@@ -29,7 +30,13 @@ export const userUpdateSchema = z.object({
   firstName: optionalText.optional(),
   lastName1: optionalText.optional(),
   lastName2: optionalText.optional(),
-  documentType: z.number().int().min(1).max(3).nullable().optional(),
+  documentType: z
+    .number()
+    .int()
+    .min(IdentityDocumentType.Dni)
+    .max(IdentityDocumentType.Passport)
+    .nullable()
+    .optional(),
   documentNumber: optionalText.optional(),
 });
 export type UserUpdate = z.infer<typeof userUpdateSchema>;
@@ -50,8 +57,6 @@ export const departmentUpdateSchema = z.object({
   managerId: z.number().int().positive().nullable().optional(),
 });
 export type DepartmentUpdate = z.infer<typeof departmentUpdateSchema>;
-
-const moneyAmount = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Importe con hasta 2 decimales');
 
 export const budgetLineSchema = z.object({
   period: z.number().int(),
@@ -82,8 +87,8 @@ export const budgetLineUpsertSchema = z.object({
   departmentId: z.number().int().positive(),
   breakdownId: z.number().int().positive(),
   lineId: z.number().int().positive(),
-  allocated: moneyAmount,
-  extension: moneyAmount.default('0'),
+  allocated: decimalAmount,
+  extension: decimalAmount.default('0'),
 });
 export type BudgetLineUpsert = z.infer<typeof budgetLineUpsertSchema>;
 
@@ -91,5 +96,5 @@ export const budgetStatusSchema = z.object({
   period: z.number().int(),
   departmentId: z.number().int().positive(),
   breakdownId: z.number().int().positive(),
-  status: z.number().int().min(0).max(1),
+  status: z.number().int().min(BudgetStatus.Active).max(BudgetStatus.Closed),
 });

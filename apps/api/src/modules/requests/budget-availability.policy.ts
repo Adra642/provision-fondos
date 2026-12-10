@@ -7,9 +7,14 @@ export interface BudgetLineAmounts {
   used: Prisma.Decimal;
 }
 
-export interface BudgetAvailability {
+interface BudgetAvailability {
   sufficient: boolean;
   available: Prisma.Decimal;
+}
+
+/** Free balance of a line: allocated + extension - used. */
+export function availableOf(line: BudgetLineAmounts): Prisma.Decimal {
+  return line.allocated.plus(line.extension).minus(line.used);
 }
 
 /**
@@ -20,7 +25,7 @@ export interface BudgetAvailability {
 export class BudgetAvailabilityPolicy {
   check(amount: Prisma.Decimal, lines: readonly BudgetLineAmounts[]): BudgetAvailability {
     const available = lines.reduce(
-      (total, line) => total.add(line.allocated).add(line.extension).sub(line.used),
+      (total, line) => total.add(availableOf(line)),
       new Prisma.Decimal(0),
     );
     return { sufficient: available.greaterThanOrEqualTo(amount), available };

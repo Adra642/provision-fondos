@@ -2,13 +2,7 @@
 
 ## Planificación (4 y 5 de diciembre, asistente Claude)
 
-- Definición de requisitos mediante preguntas y respuestas.
-- Decisiones: Bun, Vite, Zod, Biome, Prisma, Playwright, Vercel/Render/Supabase.
-- Negocio: sin reserva de presupuesto; solo el responsable de área rechaza solicitudes; los responsables no crean solicitudes; Supabase Auth guarda las contraseñas.
-
 ### Prompts de la conversación
-
-Copiados sin cambios de la [conversación compartida](https://claude.ai/share/0a91de30-c1da-47b3-94ee-709be388b966).
 
 #### 1. Pedir un plan y preguntas antes
 
@@ -90,8 +84,6 @@ Copiados sin cambios de la [conversación compartida](https://claude.ai/share/0a
 
 ## Desarrollo
 
-El hook de `.claude/hooks/log-prompt.ts` añade aquí cada prompt. Revisa que no contengan secretos antes de cada commit.
-
 ### 2026-12-05T17:03:50.659Z
 
 > <pasted_content id="74a8">
@@ -116,8 +108,6 @@ El hook de `.claude/hooks/log-prompt.ts` añade aquí cada prompt. Revisa que no
 > typescript version is fine, about the docs make the necessary changes according the questions, the skills files are fine add them to the repo, ask me more questions if needed, if not make commits and open a pr and merge it to main in this gh repo git@github.com:Adra642/provision-fondos.git, there is a commit in main but that are not important, override if needed
 
 ## Prompts recuperados (sesión del 5 y 6 de diciembre)
-
-El hook no registró estos prompts. Se recuperaron de la transcripción de la sesión de Claude Code y se muestran sin cambios, en orden cronológico, tras el tercer prompt registrado.
 
 ### 2026-12-05T18:18:12.055Z
 
@@ -287,13 +277,6 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 
 ## Correcciones de QA (8 de diciembre)
 
-- **Objetivo:** corregir los 14 puntos de la revisión de QA (permisos, acceso, solicitudes, liquidaciones, presupuestos, consultas y entorno).
-- **Prompt clave:** el texto de requerimientos de QA de arriba, con la petición de hacer primero un plan.
-- **Generado:** rama `fix/qa-feedback` con el rol del administrador, validación de credenciales y botón de mostrar contraseña, observación visible al editar, número de documento, importe exacto al enviar, importe en el listado, filtro de presupuestos, consultas sin rechazados, semilla actualizada y `db:reset-data`. Decisión 0017.
-- **Sobre el acceso por ID:** la API ya filtraba por ámbito. Se añadieron pruebas con un segundo Usuario General y una pantalla clara de "sin acceso".
-- **Corregido durante la revisión:** el plan dejaba el número de documento opcional; se pidió obligatorio y rellenar las filas de prueba.
-- **Incidente:** `bun run db:migrate` se ejecutó contra la base de datos remota de Supabase del `.env`, creyendo que era la local, y aplicó la migración `document_number`. No se borraron datos. Antes de usar estos scripts hay que comprobar `DATABASE_URL`.
-
 ### 2026-12-09T00:03:48.908Z
 
 > push it, open the PR and merge
@@ -307,12 +290,6 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 > Continue with the 6th phase
 
 ## Fase 6: E2E, documentación y ensayo (10 de diciembre)
-
-- **Objetivo:** cubrir los flujos clave con pruebas E2E, documentar y preparar la exposición, sin funciones nuevas.
-- **Prompt clave:** "Start the 6th phase, ask me if you need something or a previous config". El asistente preguntó cómo ejecutar las E2E con `.env.test` vacío; se eligió un sustituto local de Supabase (decisión 0018).
-- **Generado:** 19 pruebas Playwright (registro, ciclo completo, observaciones, rechazos, anulación, descuento y reembolso, acceso denegado, administración), job de CI con PostgreSQL, README, `docs/permisos.md`, `docs/demo.md` y TypeDoc (`bun run docs`).
-- **Corregido durante la fase:** las E2E encontraron que tras "Devolver al solicitante" o "Revertir a edición" la pantalla mostraba "sin acceso" aunque la acción había funcionado; ahora vuelve al listado. Algunas pruebas tenían localizadores o expectativas erróneas (dos elementos `status`; 404 y no 409 para lo que está fuera de ámbito).
-- **Revisión de seguridad:** secretos, `innerHTML`, RLS, CORS y acceso sin token; resultado en `docs/permisos.md`.
 
 ### 2026-12-10T11:14:16.986Z
 
@@ -377,3 +354,15 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-10T20:43:28.738Z
 
 > Fix the mostrar button because it changes the width when its pressed and alter the contraseña wide in login then make the necessary commits and merge
+
+### 2026-12-10T20:54:19.502Z
+
+> delete all the merged branch except the refactor general
+
+### 2026-12-10T21:02:11.142Z
+
+> Now finaly inside the refactor branch i want a complete refactor of the project, look for legacy or dead code, try to reuse components where possible and follow good programming practices, clean code and design patterns when needed, try to reduce code wherever is possible without altering the current functionality, after check the project keeps the same functions review the tests delete the ones that are duplicates or that are not verifying things or works incorrectly. Then look for the deployment files and look if its possible to optimize something of this. To make any important decission ask the necessary questions for aproval
+
+### 2026-12-10T22:00:09.404Z
+
+> Now summarize the registro.md to only keep the prompts and not everything else then merge to main

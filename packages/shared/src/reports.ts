@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha con formato AAAA-MM-DD');
+import { dateString } from './primitives';
 
 /** Optional date range of the reports. Requests use their date; settlements their opening date. */
 export const reportFilterSchema = z
@@ -13,14 +12,14 @@ export type ReportFilter = z.infer<typeof reportFilterSchema>;
 const count = z.number().int();
 const amount = z.string();
 
-export const statusTotalSchema = z.object({ status: z.number().int(), count, amount });
-export const departmentTotalSchema = z.object({
+const statusTotalSchema = z.object({ status: z.number().int(), count, amount });
+const departmentTotalSchema = z.object({
   departmentId: z.number().int().nullable(),
   name: z.string(),
   count,
   amount,
 });
-export const lineTotalSchema = z.object({
+const lineTotalSchema = z.object({
   breakdownId: z.number().int(),
   lineId: z.number().int(),
   label: z.string(),

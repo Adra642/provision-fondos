@@ -55,11 +55,21 @@ export interface Caller {
   upload(path: string, content: Buffer, filename: string): request.Test;
 }
 
+export interface Claims {
+  sub: string;
+  email?: string;
+  issuer?: string;
+  expiresIn?: string;
+  extra?: object;
+}
+
 export interface TestApp {
   app: INestApplication;
   prisma: PrismaClient;
   /** Receipts stored during the test run. */
   storage: FakeReceiptStorage;
+  /** A token signed with the test key, with the claims the case needs. */
+  sign(claims: Claims): Promise<string>;
   /** Authenticated caller for a seeded person. */
   as(email: string): Caller;
   close(): Promise<void>;
@@ -94,18 +104,25 @@ export async function createTestApp(controllers: unknown[] = []): Promise<TestAp
   configureApp(app);
   await app.init();
 
+  const sign = ({
+    sub,
+    email,
+    issuer = `${SUPABASE_URL}/auth/v1`,
+    expiresIn = '1h',
+    extra = {},
+  }: Claims) =>
+    new SignJWT({ ...(email ? { email } : {}), ...extra })
+      .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
+      .setSubject(sub)
+      .setIssuer(issuer)
+      .setAudience('authenticated')
+      .setIssuedAt()
+      .setExpirationTime(expiresIn)
+      .sign(privateKey);
+
   const tokens = new Map<string, string>();
   for (const email of Object.values(People)) {
-    tokens.set(
-      email,
-      await new SignJWT({ email })
-        .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
-        .setSubject(randomUUID())
-        .setIssuer(`${SUPABASE_URL}/auth/v1`)
-        .setAudience('authenticated')
-        .setExpirationTime('1h')
-        .sign(privateKey),
-    );
+    tokens.set(email, await sign({ sub: randomUUID(), email }));
   }
 
   const as = (email: string): Caller => {
@@ -136,6 +153,7 @@ export async function createTestApp(controllers: unknown[] = []): Promise<TestAp
     app,
     prisma,
     storage,
+    sign,
     as,
     async close() {
       await app.close();

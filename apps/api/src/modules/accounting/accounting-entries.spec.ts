@@ -55,12 +55,23 @@ describe('buildClosingEntries', () => {
   });
 
   it('debits personnel for a payroll deduction', () => {
-    expect(build('-40.5', PayrollDeductionStrategy, [['6240', '209.5']], [['50']].flat())).toEqual([
+    expect(build('-40.5', PayrollDeductionStrategy, [['6240', '209.5']], ['50'])).toEqual([
       ['4070', '0.00', '300.00'],
       ['6240', '209.50', '0.00'],
       ['5700', '50.00', '0.00'],
       ['4650', '40.50', '0.00'],
     ]);
+  });
+
+  it.each([
+    ['299.99', '-0.01', PayrollDeductionStrategy],
+    ['300.01', '0.01', ReimbursementStrategy],
+  ])('balances a one cent difference: %s', (total, difference, strategy) => {
+    const rows = build(difference, strategy, [['6240', total]], []);
+    const cents = (column: 1 | 2) =>
+      rows.reduce((sum, row) => sum + Math.round(Number(row[column]) * 100), 0);
+    expect(cents(1)).toBe(cents(2));
+    expect(rows).toHaveLength(3);
   });
 
   it('keeps one entry per expense and per refund', () => {

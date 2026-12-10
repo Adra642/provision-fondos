@@ -1,9 +1,19 @@
-import { fireEvent, getByLabelText, getByRole, getByText, queryByText } from '@testing-library/dom';
+import {
+  fireEvent,
+  getAllByText,
+  getByLabelText,
+  getByRole,
+  getByText,
+  queryByText,
+} from '@testing-library/dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
 import { accept } from '../../test/dialog';
 import {
   createRecordingApi,
+  mountContainer,
+  openView,
+  type RecordedCall,
   requestDetailFixture,
   requestSummaryFixture,
   settle,
@@ -23,15 +33,14 @@ const context = (params: Record<string, string> = {}) => ({
 });
 
 beforeEach(() => {
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
   navigated.length = 0;
 });
 
 describe('request list', () => {
   it('shows the rows with links to the detail and the create button for General users', async () => {
     const { api } = createRecordingApi(() => ({ status: 200, body: [requestSummaryFixture()] }));
-    requestListView(api, { inbox: false, canCreate: () => true })(container, context());
+    requestListView(api, () => true)(container, context());
     await settle();
     expect(getByRole(container, 'link', { name: '#7' }).getAttribute('href')).toBe(
       '/solicitudes/7',
@@ -40,13 +49,13 @@ describe('request list', () => {
     expect(getByRole(container, 'link', { name: es.requests.newButton })).toBeTruthy();
   });
 
-  it('hides the create button from people who cannot create and uses the inbox endpoint', async () => {
+  it('hides the create button from people who cannot create', async () => {
     const { api, calls } = createRecordingApi(() => ({ status: 200, body: [] }));
-    requestListView(api, { inbox: true, canCreate: () => false })(container, context());
+    requestListView(api, () => false)(container, context());
     await settle();
-    expect(calls[0]?.path).toBe('/requests?inbox=true');
+    expect(calls[0]?.path).toBe('/requests');
     expect(queryByText(container, es.requests.newButton)).toBeNull();
-    expect(getByText(container, es.requests.inboxEmpty)).toBeTruthy();
+    expect(getByText(container, es.requests.empty)).toBeTruthy();
   });
 
   it('shows an error with a retry when loading fails', async () => {
@@ -54,7 +63,7 @@ describe('request list', () => {
     const { api } = createRecordingApi(() =>
       fail ? { status: 500, body: null } : { status: 200, body: [] },
     );
-    requestListView(api, { inbox: false, canCreate: () => false })(container, context());
+    requestListView(api, () => false)(container, context());
     await settle();
     expect(getByRole(container, 'alert').textContent).toBe(es.common.loadError);
     fail = false;
@@ -76,7 +85,7 @@ describe('request list', () => {
       status: 200,
       body: [requestSummaryFixture({ title: '<img src=x onerror=alert(1)>' })],
     }));
-    requestListView(api, { inbox: false, canCreate: () => false })(container, context());
+    requestListView(api, () => false)(container, context());
     await settle();
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).toContain('<img src=x onerror=alert(1)>');
@@ -84,18 +93,16 @@ describe('request list', () => {
 });
 
 describe('request detail', () => {
-  const open = async (
+  const open = (
     detail: object,
-    extra?: (call: {
-      method: string;
-      path: string;
-    }) => { status: number; body?: unknown } | undefined,
-  ) => {
-    const recorder = createRecordingApi((call) => extra?.(call) ?? { status: 200, body: detail });
-    requestDetailView(recorder.api)(container, context({ id: '7' }));
-    await settle();
-    return recorder;
-  };
+    extra?: (call: RecordedCall) => { status: number; body?: unknown } | undefined,
+  ) =>
+    openView(
+      container,
+      requestDetailView,
+      (call) => extra?.(call) ?? { status: 200, body: detail },
+      { id: '7' },
+    );
 
   it('offers only the actions the API allows', async () => {
     await open(requestDetailFixture({ allowedActions: ['approve', 'observe', 'reject'] }));
@@ -107,7 +114,8 @@ describe('request detail', () => {
   });
 
   it('shows no actions on a final request', async () => {
-    await open(requestDetailFixture({ status: 2 }));
+    await open(requestDetailFixture({ status: 4, allowedActions: [] }));
+    expect(getAllByText(container, es.requestStatus[4])).not.toHaveLength(0);
     expect(container.querySelectorAll('button')).toHaveLength(0);
   });
 
@@ -192,16 +200,18 @@ describe('request form', () => {
     lines: [{ breakdownId: 1, lineId: 1, label: 'Gastos de viaje · Transporte' }],
   };
 
-  const open = async (mode: 'new' | 'edit', saved?: object) => {
-    const recorder = createRecordingApi((call) => {
-      if (call.path === '/requests/options') return { status: 200, body: options };
-      if (call.method === 'GET') return { status: 200, body: requestDetailFixture() };
-      return { status: 200, body: saved ?? requestDetailFixture({ id: 9 }) };
-    });
-    requestFormView(recorder.api, mode)(container, context({ id: '7' }));
-    await settle();
-    return recorder;
-  };
+  const open = (mode: 'new' | 'edit', saved?: object) =>
+    openView(
+      container,
+      (api) => requestFormView(api, mode),
+      (call) => {
+        if (call.path === '/requests/options') return { status: 200, body: options };
+        if (call.method === 'GET') return { status: 200, body: requestDetailFixture() };
+        return { status: 200, body: saved ?? requestDetailFixture({ id: 9 }) };
+      },
+      { id: '7' },
+      context().navigate,
+    );
 
   const fill = (values: Record<string, string>) => {
     for (const [label, value] of Object.entries(values)) {

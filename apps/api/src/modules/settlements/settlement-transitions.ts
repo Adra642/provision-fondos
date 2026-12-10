@@ -1,16 +1,16 @@
-import { ObservationOrigin, Role, SettlementAction, SettlementStatus } from '@provision/shared';
-import type { CurrentUser } from '../../auth/auth.types';
+import { ObservationOrigin, SettlementAction, SettlementStatus } from '@provision/shared';
+import { type Actor, isActor, type Ownership, type Person } from '../../common/workflow/actors';
 
 /** Who may perform a transition. */
-export type SettlementActor = 'REQUESTER' | 'AREA_MANAGER' | 'CONTROL';
+type SettlementActor = Exclude<Actor, 'TREASURY'>;
 
 /** A status, optionally narrowed by who made the last observation. */
-export interface SettlementSource {
+interface SettlementSource {
   status: SettlementStatus;
   origin?: ObservationOrigin;
 }
 
-export interface SettlementTransition {
+interface SettlementTransition {
   action: SettlementAction;
   from: readonly SettlementSource[];
   to: SettlementStatus;
@@ -104,14 +104,10 @@ export const SETTLEMENT_TRANSITIONS: readonly SettlementTransition[] = [
 ];
 
 /** Facts about a settlement needed to decide state and actor. */
-export interface SettlementFacts {
+export interface SettlementFacts extends Ownership {
   status: number;
   origin: ObservationOrigin | null;
-  requesterId: number;
-  requesterDepartmentId: number | null;
 }
-
-type Person = Pick<CurrentUser, 'personId' | 'roles' | 'managedDepartmentId'>;
 
 /** Every transition registered for the action (one or two, see the table). */
 export function transitionsFor(action: SettlementAction): SettlementTransition[] {
@@ -131,33 +127,8 @@ export function canMoveFrom(
   );
 }
 
-/**
- * Whether the person is the actor the transition requires.
- * Business rule: only the requester submits or edits; only the manager of the requester's
- * department approves, observes or rejects at area level and handles Control's
- * observations; only Control observes or rejects what was sent to it.
- */
-export function isActor(
-  actor: SettlementActor,
-  user: Person,
-  settlement: SettlementFacts,
-): boolean {
-  switch (actor) {
-    case 'REQUESTER':
-      return user.personId === settlement.requesterId && user.roles.includes(Role.General);
-    case 'AREA_MANAGER':
-      return (
-        user.roles.includes(Role.AreaManager) &&
-        user.managedDepartmentId !== null &&
-        user.managedDepartmentId === settlement.requesterDepartmentId
-      );
-    case 'CONTROL':
-      return user.roles.includes(Role.Control);
-  }
-}
-
 /** Result of looking for the transition a person asks for. */
-export type Resolution =
+type Resolution =
   | { kind: 'found'; transition: SettlementTransition }
   | { kind: 'forbidden' }
   | { kind: 'wrong-state' };

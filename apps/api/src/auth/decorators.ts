@@ -1,5 +1,5 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { Role } from '@provision/shared';
+import { Role } from '@provision/shared';
 import type { CurrentUser as CurrentUserType } from './auth.types';
 
 export const IS_PUBLIC_KEY = 'isPublic';
@@ -16,6 +16,18 @@ export const AnyAuthenticated = (): MethodDecorator & ClassDecorator =>
 /** Route is allowed only to people holding at least one of the roles. */
 export const Roles = (...roles: Role[]): MethodDecorator & ClassDecorator =>
   SetMetadata(ROLES_KEY, roles);
+
+/** Every role that takes part in funds requests. */
+export const BUSINESS_ROLES = [
+  Role.General,
+  Role.AreaManager,
+  Role.Control,
+  Role.Treasury,
+  Role.Admin,
+] as const;
+
+/** Treasury takes no part in settlements (decision 0020). */
+export const SETTLEMENT_ROLES = [Role.General, Role.AreaManager, Role.Control, Role.Admin] as const;
 
 /** Injects the authenticated person resolved by the JWT guard. */
 export const CurrentUser = createParamDecorator(

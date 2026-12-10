@@ -1,29 +1,33 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  deliver,
+  lineInput,
+  requestInput,
+  sentToControl,
+  setParameter,
+  snapshotBudget,
+} from './flows';
 import { createTestApp, People, type TestApp } from './test-app';
 
 describe('catalogs and parameters (API)', () => {
   let t: TestApp;
-  let budgetBefore: Awaited<ReturnType<TestApp['prisma']['departmentBudgetLine']['findMany']>>;
+  let restoreBudget: () => Promise<void>;
+  const temporary = { name: { in: ['Parking', 'Temporal'] } };
 
   beforeAll(async () => {
     t = await createTestApp();
-    budgetBefore = await t.prisma.departmentBudgetLine.findMany();
+    restoreBudget = await snapshotBudget(t.prisma);
   });
 
   afterAll(async () => {
     // The database is shared by every spec file: remove what these tests created.
-    await t.prisma.settlementLine.deleteMany({ where: { documentTypeId: { gt: 3 } } });
+    await t.prisma.settlementLine.deleteMany({
+      where: { OR: [{ documentTypeId: { gt: 3 } }, { expenseType: temporary }] },
+    });
     await t.prisma.documentType.deleteMany({ where: { id: { gt: 3 } } });
-    await t.prisma.expenseType.deleteMany({ where: { name: { in: ['Parking', 'Temporal'] } } });
+    await t.prisma.expenseType.deleteMany({ where: temporary });
     // Authorizing a settlement spends budget: give it back.
-    for (const { period, departmentId, breakdownId, lineId, used } of budgetBefore) {
-      await t.prisma.departmentBudgetLine.update({
-        where: {
-          period_departmentId_breakdownId_lineId: { period, departmentId, breakdownId, lineId },
-        },
-        data: { used },
-      });
-    }
+    await restoreBudget();
     await t.close();
   });
 
@@ -79,24 +83,10 @@ describe('catalogs and parameters (API)', () => {
         .patch(`/document-types/${id}`, { hasVat: true, isRefund: true });
       expect(free.body).toMatchObject({ hasVat: true, isRefund: true });
 
-      const request = await t.as(People.user).post('/requests', {
-        title: 'x',
-        description: 'x',
-        amount: '100',
-        breakdownId: 1,
-        lineId: 1,
-        neededDate: '2026-12-20',
-        spendDays: 5,
-      });
-      await t.as(People.manager).post(`/requests/${request.body.id}/approve`);
-      await t.as(People.control).post(`/requests/${request.body.id}/authorize`);
-      const delivered = await t.as(People.treasury).post(`/requests/${request.body.id}/deliver`);
-      const open = await t.prisma.settlement.findUniqueOrThrow({
-        where: { id: delivered.body.settlementId },
-      });
+      const { settlementId } = await deliver(t, { amount: '100' });
       await t.prisma.settlementLine.create({
         data: {
-          settlementId: open.id,
+          settlementId,
           lineNumber: 99,
           documentTypeId: id,
           documentNumber: 'F-099',
@@ -158,9 +148,17 @@ describe('catalogs and parameters (API)', () => {
         .as(People.admin)
         .post('/expense-types', { name: 'Temporal', accountCode: '6250' });
       const id = created.body.id as number;
+      const { settlementId } = await deliver(t);
+      const lines = `/settlements/${settlementId}/lines`;
+      const added = await t.as(People.user).post(lines, lineInput({ expenseTypeId: id }));
+      expect(added.status).toBe(201);
       await t.as(People.admin).patch(`/expense-types/${id}`, { active: false });
       const options = await t.as(People.user).get('/settlements/options');
       expect(options.body.expenseTypes.map((e: { id: number }) => e.id)).not.toContain(id);
+      const old = await t.as(People.user).get(`/settlements/${settlementId}`);
+      expect(old.body.lines).toMatchObject([{ expenseTypeId: id, expenseTypeName: 'Temporal' }]);
+      const another = await t.as(People.user).post(lines, lineInput({ expenseTypeId: id }));
+      expect(another.status).toBe(422);
     });
   });
 
@@ -199,58 +197,26 @@ describe('catalogs and parameters (API)', () => {
     });
 
     it('applies a changed spend limit to new requests', async () => {
-      await t.as(People.admin).put('/parameters/max_dias_gasto', { value: '10' });
+      const restore = await setParameter(t.prisma, 'max_dias_gasto', '10');
       try {
         const post = (spendDays: number) =>
-          t.as(People.user).post('/requests', {
-            title: 'x',
-            description: 'x',
-            amount: '100',
-            breakdownId: 1,
-            lineId: 1,
-            neededDate: '2026-12-20',
-            spendDays,
-          });
+          t.as(People.user).post('/requests', requestInput({ spendDays }));
         expect((await post(11)).status).toBe(422);
         expect((await post(10)).status).toBe(201);
       } finally {
-        await t.as(People.admin).put('/parameters/max_dias_gasto', { value: '30' });
+        await restore();
       }
     });
 
     it('uses the accounts of the parameters when closing', async () => {
-      await t.as(People.admin).put('/parameters/cuenta_anticipo', { value: '4071' });
+      const restore = await setParameter(t.prisma, 'cuenta_anticipo', '4071');
       try {
-        const request = await t.as(People.user).post('/requests', {
-          title: 'x',
-          description: 'x',
-          amount: '300',
-          breakdownId: 1,
-          lineId: 1,
-          neededDate: '2026-12-20',
-          spendDays: 5,
-        });
-        const rid = request.body.id as number;
-        await t.as(People.manager).post(`/requests/${rid}/approve`);
-        await t.as(People.control).post(`/requests/${rid}/authorize`);
-        const delivered = await t.as(People.treasury).post(`/requests/${rid}/deliver`);
-        const sid = delivered.body.settlementId as number;
-        await t.as(People.user).post(`/settlements/${sid}/lines`, {
-          documentTypeId: 1,
-          documentNumber: 'F-001',
-          documentDate: '2026-12-08',
-          totalAmount: '300',
-          vatAmount: '0',
-          expenseTypeId: 1,
-        });
-        await t.as(People.user).post(`/settlements/${sid}/submit`);
-        await t.as(People.manager).post(`/settlements/${sid}/approve`);
-        await t.as(People.manager).post(`/settlements/${sid}/send`);
+        const sid = await sentToControl(t, [{ totalAmount: '300' }]);
         const done = await t.as(People.control).post(`/settlements/${sid}/authorize`, {});
         expect(done.status).toBe(200);
         expect(done.body.entries[0]).toMatchObject({ account: '4071', credit: '300.00' });
       } finally {
-        await t.as(People.admin).put('/parameters/cuenta_anticipo', { value: '4070' });
+        await restore();
       }
     });
   });

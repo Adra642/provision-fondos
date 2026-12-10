@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PersonStatus, SettlementStatus } from '@provision/shared';
+import type { Prisma } from '../generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** A person with the department facts the API needs. */
@@ -78,18 +79,7 @@ export class PeopleRepository {
     });
   }
 
-  private toRecord(row: {
-    id: number;
-    email: string;
-    firstName: string | null;
-    lastName1: string | null;
-    lastName2: string | null;
-    status: number;
-    isAdmin: boolean;
-    departmentId: number | null;
-    department: { name: string } | null;
-    managedDepartment: { id: number; name: string } | null;
-  }): PersonRecord {
+  private toRecord(row: Prisma.PersonGetPayload<{ include: typeof include }>): PersonRecord {
     return {
       id: row.id,
       email: row.email,

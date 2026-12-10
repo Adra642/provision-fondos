@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idName } from './primitives';
 
 /** Domain roles (docs/dominio.md section 1). A person can hold several. */
 export const Role = {
@@ -15,14 +16,7 @@ export type Role = (typeof Role)[keyof typeof Role];
 export const ControlDepartmentName = 'CONTROL DE GESTION';
 export const TreasuryDepartmentName = 'TESORERIA';
 
-export const roleSchema = z.enum([
-  Role.General,
-  Role.AreaManager,
-  Role.Control,
-  Role.Treasury,
-  Role.Admin,
-  Role.Pending,
-]);
+export const roleSchema = z.enum(Role);
 
 /** Response of GET /me. */
 export const meResponseSchema = z.object({
@@ -30,10 +24,10 @@ export const meResponseSchema = z.object({
   email: z.string(),
   fullName: z.string().nullable(),
   active: z.boolean(),
-  department: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+  department: idName.nullable(),
   roles: z.array(roleSchema),
-  /** False when settlements can never concern the person. Defaults to true for older APIs. */
-  hasSettlements: z.boolean().default(true),
+  /** False when settlements can never concern the person. */
+  hasSettlements: z.boolean(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

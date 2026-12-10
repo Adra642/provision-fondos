@@ -59,5 +59,7 @@ export const cardClass = 'rounded-xl border bg-surface p-4 shadow-sm';
 export const screenClass =
   'mx-auto mt-12 w-full max-w-md space-y-4 rounded-xl border bg-surface p-6 shadow-sm';
 export const inputClass = 'mt-1 w-full rounded-lg border px-3 py-2';
+/** The compact control used inside tables and toolbars. */
+export const cellClass = 'rounded-lg border px-3 py-1.5';
 export const linkClass =
   'font-medium text-accent underline-offset-2 hover:underline dark:text-accent-strong';

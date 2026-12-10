@@ -16,18 +16,7 @@ export class MeController {
   @Get()
   @AnyAuthenticated()
   @ApiOperation({ summary: 'Profile and roles of the current person' })
-  async me(@CurrentUser() user: CurrentUserType): Promise<MeResponse> {
-    return {
-      id: user.personId,
-      email: user.email,
-      fullName: user.fullName,
-      active: user.active,
-      department:
-        user.departmentId !== null && user.departmentName !== null
-          ? { id: user.departmentId, name: user.departmentName }
-          : null,
-      roles: [...user.roles],
-      hasSettlements: await this.auth.hasSettlements(user),
-    };
+  me(@CurrentUser() user: CurrentUserType): Promise<MeResponse> {
+    return this.auth.profile(user);
   }
 }

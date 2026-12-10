@@ -17,6 +17,7 @@ import {
 } from '@provision/shared';
 import type { CurrentUser } from '../../auth/auth.types';
 import { readScopeFor } from '../../auth/read-scope.policy';
+import { budgetLineLabel } from '../../common/budget/budget-lines';
 import { fullName } from '../../common/people/full-name';
 import {
   addDays,
@@ -78,7 +79,7 @@ export class RequestsService {
       lines: lines.map((line) => ({
         breakdownId: line.breakdownId,
         lineId: line.lineId,
-        label: `${line.line.breakdown.name} · ${line.line.name}`,
+        label: budgetLineLabel(line),
       })),
     };
   }
@@ -96,19 +97,18 @@ export class RequestsService {
     }
     await this.assertRules(user.departmentId, input);
     const today = todayInMadrid(this.clock.now());
-    const row = await this.repository.create({
-      title: input.title,
-      description: input.description,
-      amount: input.amount,
-      requesterId: user.personId,
-      breakdownId: input.breakdownId,
-      lineId: input.lineId,
-      neededDate: new Date(input.neededDate),
-      spendDays: input.spendDays,
-      requestDate: today,
-    });
-    await this.repository.runInTransaction((tx) =>
-      tx.addHistory(row.id, null, RequestStatus.Editing, user.personId),
+    const row = await this.repository.runInTransaction((tx) =>
+      tx.create({
+        title: input.title,
+        description: input.description,
+        amount: input.amount,
+        requesterId: user.personId,
+        breakdownId: input.breakdownId,
+        lineId: input.lineId,
+        neededDate: new Date(input.neededDate),
+        spendDays: input.spendDays,
+        requestDate: today,
+      }),
     );
     return this.toDetail(row, user);
   }
@@ -221,8 +221,8 @@ export class RequestsService {
     action: RequestAction,
     apply: (tx: RequestsTx, row: RequestRow, now: Date) => Promise<RequestStatus | null>,
   ): Promise<void> {
-    const transition = transitionFor(action);
-    if (!transition) throw new UnprocessableEntityException('Unknown action');
+    // The table has one entry per action.
+    const transition = transitionFor(action) as NonNullable<ReturnType<typeof transitionFor>>;
     const now = this.clock.now();
     await this.repository.runInTransaction(async (tx) => {
       const locked = await tx.lock(id, readScopeFor(user));
@@ -288,7 +288,6 @@ export class RequestsService {
 
   private async toDetail(row: RequestRow, user: CurrentUser): Promise<RequestDetail> {
     const extras = await this.repository.detailExtras(row.id);
-    const names = new Map(extras.people.map((person) => [person.id, fullName(person)]));
     const date = (value: Date | null) => (value ? toDateString(value) : null);
     return {
       ...this.toSummary(row, user),
@@ -302,20 +301,8 @@ export class RequestsService {
       maxSpendDate: date(row.maxSpendDate),
       maxSettlementDate: date(row.maxSettlementDate),
       settlementId: extras.settlementId,
-      history: extras.history.map((entry) => ({
-        id: entry.id,
-        fromStatus: entry.fromStatus,
-        toStatus: entry.toStatus,
-        actor: names.get(entry.actorId) ?? '',
-        at: entry.createdAt.toISOString(),
-      })),
-      observations: extras.observations.map((entry) => ({
-        id: entry.id,
-        author: names.get(entry.authorId) ?? '',
-        text: entry.text,
-        reply: entry.reply,
-        at: entry.createdAt.toISOString(),
-      })),
+      history: extras.history,
+      observations: extras.observations,
     };
   }
 }

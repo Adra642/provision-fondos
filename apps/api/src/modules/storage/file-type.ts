@@ -1,6 +1,6 @@
 import { RECEIPT_MIME_TYPES } from '@provision/shared';
 
-export type ReceiptMime = (typeof RECEIPT_MIME_TYPES)[number];
+type ReceiptMime = (typeof RECEIPT_MIME_TYPES)[number];
 
 const EXTENSIONS: Record<ReceiptMime, string> = {
   'application/pdf': 'pdf',

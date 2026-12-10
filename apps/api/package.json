@@ -24,6 +24,7 @@
     "dotenv": "^18.0.10",
     "jose": "^6.3.0",
     "pg": "^8.23.1",
+    "prisma": "7",
     "reflect-metadata": "latest",
     "rxjs": "latest",
     "zod": "^4.6.7"
@@ -37,7 +38,6 @@
     "@types/node": "latest",
     "@types/pg": "^8.23.1",
     "@types/supertest": "latest",
-    "prisma": "7",
     "supertest": "latest",
     "unplugin-swc": "latest",
     "vitest": "latest"

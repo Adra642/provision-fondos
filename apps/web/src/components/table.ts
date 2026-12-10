@@ -34,3 +34,19 @@ export function renderTable<T>(columns: Column<T>[], rows: T[], empty: string): 
     ]),
   ]);
 }
+
+/**
+ * Builds the controls of a row once, so its cells and its save button share the same
+ * elements instead of looking each other up in the DOM.
+ */
+export function perRow<T extends object, C>(make: (row: T) => C): (row: T) => C {
+  const built = new WeakMap<T, C>();
+  return (row) => {
+    let controls = built.get(row);
+    if (controls === undefined) {
+      controls = make(row);
+      built.set(row, controls);
+    }
+    return controls;
+  };
+}

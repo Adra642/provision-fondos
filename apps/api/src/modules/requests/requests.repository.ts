@@ -1,7 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import { EntityType } from '@provision/shared';
+import {
+  BudgetStatus,
+  EntityType,
+  type ParameterKey,
+  RequestStatus,
+  SettlementStatus,
+} from '@provision/shared';
 import type { ReadScope, ScopeClause } from '../../auth/read-scope.policy';
-import { Prisma, type PrismaClient } from '../../generated/client';
+import { activeBudgetLines } from '../../common/budget/budget-lines';
+import { readParameter } from '../../common/parameters/read-parameter';
+import {
+  addHistory,
+  addObservation,
+  openSettlement,
+  runReadCommitted,
+  type TxClient,
+  timeline,
+} from '../../common/workflow/workflow-log';
+import type { Prisma } from '../../generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { BudgetLineAmounts } from './budget-availability.policy';
 
@@ -11,11 +27,6 @@ const requestInclude = {
 } satisfies Prisma.FundsRequestInclude;
 
 export type RequestRow = Prisma.FundsRequestGetPayload<{ include: typeof requestInclude }>;
-type TxClient = Omit<
-  PrismaClient,
-  '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends'
->;
-
 /** Converts the read scope of a person into a Prisma filter for requests. */
 export function requestScopeWhere(clauses: ScopeClause[]): Prisma.FundsRequestWhereInput {
   if (clauses.some((clause) => clause.kind === 'all')) return {};
@@ -51,16 +62,19 @@ export class RequestsTx {
     return this.db.fundsRequest.update({ where: { id }, data });
   }
 
+  /** Inserts a request in Editing and logs its first status. */
+  async create(data: Prisma.FundsRequestUncheckedCreateInput): Promise<RequestRow> {
+    const row = await this.db.fundsRequest.create({ data, include: requestInclude });
+    await this.addHistory(row.id, null, RequestStatus.Editing, data.requesterId);
+    return row;
+  }
+
   addHistory(entityId: number, from: number | null, to: number, actorId: number): Promise<unknown> {
-    return this.db.statusHistory.create({
-      data: { entity: EntityType.Request, entityId, fromStatus: from, toStatus: to, actorId },
-    });
+    return addHistory(this.db, EntityType.Request, entityId, from, to, actorId);
   }
 
   addObservation(entityId: number, authorId: number, text: string): Promise<unknown> {
-    return this.db.observation.create({
-      data: { entity: EntityType.Request, entityId, authorId, text },
-    });
+    return addObservation(this.db, EntityType.Request, entityId, authorId, text);
   }
 
   /** Stores the requester's answer on the latest observation that has none. */
@@ -74,29 +88,18 @@ export class RequestsTx {
 
   async budgetLines(period: number, departmentId: number): Promise<BudgetLineAmounts[]> {
     return this.db.departmentBudgetLine.findMany({
-      where: { period, departmentId, budget: { status: 0 } },
+      where: { period, departmentId, budget: { status: BudgetStatus.Active } },
       select: { allocated: true, extension: true, used: true },
     });
   }
 
-  async intParameter(key: string): Promise<number> {
-    const parameter = await this.db.parameter.findUniqueOrThrow({ where: { key } });
-    return Number(parameter.value);
+  async intParameter(key: ParameterKey): Promise<number> {
+    return Number(await readParameter(this.db, key));
   }
 
-  /** Creates the settlement in Editing for a delivered request and logs its first status. */
-  async createSettlement(requestId: number, creatorId: number): Promise<number> {
-    const settlement = await this.db.settlement.create({ data: { requestId, creatorId } });
-    await this.db.statusHistory.create({
-      data: {
-        entity: EntityType.Settlement,
-        entityId: settlement.id,
-        fromStatus: null,
-        toStatus: 0,
-        actorId: creatorId,
-      },
-    });
-    return settlement.id;
+  /** Creates the settlement of a delivered request. */
+  createSettlement(requestId: number, creatorId: number): Promise<number> {
+    return openSettlement(this.db, requestId, creatorId);
   }
 }
 
@@ -106,9 +109,7 @@ export class RequestsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   runInTransaction<T>(work: (tx: RequestsTx) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction((client) => work(new RequestsTx(client)), {
-      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-    });
+    return runReadCommitted(this.prisma, (client) => work(new RequestsTx(client)));
   }
 
   list(scope: ReadScope): Promise<RequestRow[]> {
@@ -126,35 +127,16 @@ export class RequestsRepository {
     });
   }
 
-  findById(id: number): Promise<RequestRow | null> {
-    return this.prisma.fundsRequest.findUnique({ where: { id }, include: requestInclude });
-  }
-
-  create(data: Prisma.FundsRequestUncheckedCreateInput): Promise<RequestRow> {
-    return this.prisma.fundsRequest.create({ data, include: requestInclude });
-  }
-
+  /** Timeline of the request and the settlement it has open, if any. */
   async detailExtras(id: number) {
-    const [history, observations, settlement] = await Promise.all([
-      this.prisma.statusHistory.findMany({
-        where: { entity: EntityType.Request, entityId: id },
-        orderBy: { id: 'asc' },
-      }),
-      this.prisma.observation.findMany({
-        where: { entity: EntityType.Request, entityId: id },
-        orderBy: { id: 'asc' },
-      }),
+    const [log, settlement] = await Promise.all([
+      timeline(this.prisma, EntityType.Request, id),
       this.prisma.settlement.findFirst({
-        where: { requestId: id, status: { not: 4 } },
+        where: { requestId: id, status: { not: SettlementStatus.Rejected } },
         select: { id: true },
       }),
     ]);
-    const people = await this.prisma.person.findMany({
-      where: {
-        id: { in: [...history.map((h) => h.actorId), ...observations.map((o) => o.authorId)] },
-      },
-    });
-    return { history, observations, settlementId: settlement?.id ?? null, people };
+    return { ...log, settlementId: settlement?.id ?? null };
   }
 
   /** Department that owns the requester, with its manager, to validate a new request. */
@@ -168,15 +150,11 @@ export class RequestsRepository {
     });
   }
 
-  intParameter(key: string): Promise<number> {
-    return this.prisma.parameter.findUniqueOrThrow({ where: { key } }).then((p) => Number(p.value));
+  async intParameter(key: ParameterKey): Promise<number> {
+    return Number(await readParameter(this.prisma, key));
   }
 
   lineOptions(period: number, departmentId: number) {
-    return this.prisma.departmentBudgetLine.findMany({
-      where: { period, departmentId, budget: { status: 0 } },
-      include: { line: { include: { breakdown: true } } },
-      orderBy: [{ breakdownId: 'asc' }, { lineId: 'asc' }],
-    });
+    return activeBudgetLines(this.prisma, period, departmentId);
   }
 }

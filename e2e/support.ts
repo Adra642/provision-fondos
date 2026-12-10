@@ -73,13 +73,34 @@ export async function confirmed(page: Page, name: string): Promise<void> {
 export const tableRow = (page: Page, text: string): Locator =>
   page.getByRole('row').filter({ hasText: text });
 
+const tokens = new Map<string, string>();
+
 export async function accessToken(email: string): Promise<string> {
+  const known = tokens.get(email);
+  if (known) return known;
   const response = await fetch(`${FAKE_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: PASSWORD }),
   });
-  return ((await response.json()) as { access_token: string }).access_token;
+  const { access_token } = (await response.json()) as { access_token: string };
+  tokens.set(email, access_token);
+  return access_token;
+}
+
+/** Puts an account's password back, through the provider's admin API. */
+export async function setPassword(email: string, password: string): Promise<void> {
+  const admin = `${FAKE_SUPABASE_URL}/auth/v1/admin/users`;
+  const { users } = (await (await fetch(admin)).json()) as {
+    users: { id: string; email: string }[];
+  };
+  const user = users.find((candidate) => candidate.email === email);
+  const response = await fetch(`${admin}/${user?.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+  expect(response.status, `reset the password of ${email}`).toBe(200);
 }
 
 /** Calls the API as a person; returns the status and the parsed body. */

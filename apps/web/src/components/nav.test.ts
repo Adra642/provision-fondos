@@ -15,6 +15,7 @@ describe('navItemsFor', () => {
   it('shows the inbox to managers, Control and Treasury but not to General users', () => {
     expect(labels(['GENERAL'])).not.toContain('/bandeja');
     expect(labels(['AREA_MANAGER'])).toContain('/bandeja');
+    expect(labels(['CONTROL'])).toContain('/bandeja');
     expect(labels(['TREASURY'])).toContain('/bandeja');
   });
 

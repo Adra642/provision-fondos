@@ -1,10 +1,12 @@
-import { type CredentialsProblem, credentialsSchema } from '@provision/shared';
+import { credentialsSchema } from '@provision/shared';
 import type { AuthService } from '../auth/auth';
-import { button, linkClass, screenClass, setBusy } from '../components/ui';
-import { el } from '../dom';
+import { errorBox, showError } from '../components/feedback';
+import { form } from '../components/form';
+import { linkLine, screen, statusLine } from '../components/screen';
+import { button } from '../components/ui';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
-import { errorBox, fieldRow, showError } from './auth-form';
+import { attempt, fieldRow, validationText } from './auth-form';
 
 /** Registration screen. Email confirmation stays on, so a new account first asks to confirm. */
 export function registerView(auth: AuthService): View {
@@ -28,32 +30,21 @@ export function registerView(auth: AuthService): View {
       autocomplete: 'new-password',
     });
     const error = errorBox();
-    const info = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
+    const info = statusLine();
     const submit = button(es.register.submit, { type: 'submit', icon: 'userPlus', block: true });
-    const form = el('form', { class: 'space-y-4', attrs: { novalidate: '' } }, [
-      email.row,
-      password.row,
-      confirm.row,
-      error,
-      info,
-      submit,
-    ]);
 
     const validate = (): string | null => {
       const parsed = credentialsSchema.safeParse({
         email: email.input.value,
         password: password.input.value,
       });
-      if (!parsed.success) {
-        return es.validation[parsed.error.issues[0]?.message as CredentialsProblem];
-      }
+      if (!parsed.success) return validationText(parsed.error);
       if (password.input.value.length < 8) return es.validation.passwordShort;
       if (password.input.value !== confirm.input.value) return es.validation.passwordMismatch;
       return null;
     };
 
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
+    const register = (): void => {
       showError(error, '');
       info.textContent = '';
       const problem = validate();
@@ -61,26 +52,20 @@ export function registerView(auth: AuthService): View {
         showError(error, problem);
         return;
       }
-      setBusy(submit, true);
-      void auth
-        .signUp(email.input.value, password.input.value)
-        .then((result) => {
+      void attempt(
+        submit,
+        () => auth.signUp(email.input.value, password.input.value),
+        (result) => {
           if (!result.ok) showError(error, es.authErrors[result.error]);
           else if (result.needsConfirmation) info.textContent = es.register.checkEmail;
-        })
-        .finally(() => {
-          setBusy(submit, false);
-        });
-    });
+        },
+      );
+    };
 
     container.append(
-      el('main', { class: screenClass }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.register.title }),
-        form,
-        el('p', { class: 'text-sm' }, [
-          `${es.register.haveAccount} `,
-          el('a', { class: linkClass, text: es.register.loginLink, attrs: { href: '/login' } }),
-        ]),
+      screen(es.register.title, [
+        form('space-y-4', [email.row, password.row, confirm.row, error, info, submit], register),
+        linkLine(es.register.loginLink, '/login', es.register.haveAccount),
       ]),
     );
     return undefined;

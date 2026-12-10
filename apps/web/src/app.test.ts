@@ -2,15 +2,14 @@ import { getByRole, getByText, queryByRole } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startApp } from './app';
 import { es } from './i18n/es';
-import { FakeAuth, fetchReturning, meFixture, settle } from './test/fakes';
+import { FakeAuth, fetchReturning, meFixture, mountContainer, settle } from './test/fakes';
 
 let container: HTMLElement;
 let stop: (() => void) | undefined;
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
 });
 
 afterEach(() => stop?.());

@@ -1,13 +1,13 @@
 import { LineStatus } from '@provision/shared';
 import { Prisma } from '../../generated/client';
 
-export interface TotalsLine {
+interface TotalsLine {
   status: number;
   totalAmount: Prisma.Decimal;
   isRefund: boolean;
 }
 
-export interface SettlementFigures {
+interface SettlementFigures {
   expenses: Prisma.Decimal;
   refunds: Prisma.Decimal;
   difference: Prisma.Decimal;
@@ -29,4 +29,23 @@ export function computeFigures(
     else expenses = expenses.plus(line.totalAmount);
   }
   return { expenses, refunds, difference: expenses.plus(refunds).minus(requestAmount) };
+}
+
+/** `computeFigures` over documents as they are read from the database. */
+export function figuresOfLines(
+  lines: readonly {
+    status: number;
+    totalAmount: Prisma.Decimal;
+    documentType: { isRefund: boolean };
+  }[],
+  requestAmount: Prisma.Decimal,
+): SettlementFigures {
+  return computeFigures(
+    lines.map((line) => ({
+      status: line.status,
+      totalAmount: line.totalAmount,
+      isRefund: line.documentType.isRefund,
+    })),
+    requestAmount,
+  );
 }

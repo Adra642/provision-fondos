@@ -16,6 +16,17 @@ import { CatalogsRepository } from './catalogs.repository';
 const isParameterKey = (key: string): key is ParameterKey =>
   (Object.values(ParameterKey) as string[]).includes(key);
 
+const toDocumentView = (
+  row: Omit<DocumentTypeView, 'inUse'>,
+  inUse: boolean,
+): DocumentTypeView => ({
+  id: row.id,
+  name: row.name,
+  hasVat: row.hasVat,
+  isRefund: row.isRefund,
+  inUse,
+});
+
 /**
  * Administration of the catalogs and parameters (decision 0016). Nothing is deleted:
  * expense types are deactivated, and a document type that is in use keeps its VAT and
@@ -27,18 +38,12 @@ export class CatalogsService {
 
   async documentTypes(): Promise<DocumentTypeView[]> {
     const rows = await this.repository.documentTypes();
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      hasVat: row.hasVat,
-      isRefund: row.isRefund,
-      inUse: row._count.settlementLines > 0,
-    }));
+    return rows.map((row) => toDocumentView(row, row._count.settlementLines > 0));
   }
 
   async createDocumentType(input: DocumentTypeInput): Promise<DocumentTypeView> {
     const row = await this.repository.createDocumentType(input);
-    return { id: row.id, name: row.name, hasVat: row.hasVat, isRefund: row.isRefund, inUse: false };
+    return toDocumentView(row, false);
   }
 
   /**
@@ -58,7 +63,7 @@ export class CatalogsService {
       );
     }
     const row = await this.repository.updateDocumentType(id, input);
-    return { id: row.id, name: row.name, hasVat: row.hasVat, isRefund: row.isRefund, inUse };
+    return toDocumentView(row, inUse);
   }
 
   async expenseTypes(): Promise<ExpenseTypeView[]> {

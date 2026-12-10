@@ -6,7 +6,7 @@ import {
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { type IconName, icon } from '../../components/icons';
-import { pageTitle } from '../../components/page';
+import { page, pageTitle } from '../../components/page';
 import { cardClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
@@ -136,7 +136,7 @@ export function adminIndexView(api: ApiClient): View {
       );
     });
     container.append(
-      el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
+      page('max-w-5xl', [
         pageTitle(es.admin.title, 'settings'),
         el('div', { class: 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' }, cards),
       ]),

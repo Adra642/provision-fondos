@@ -59,8 +59,7 @@
     outline-offset: 2px;
   }
   button:not(:disabled),
-  select,
-  summary {
+  select {
     cursor: pointer;
   }
 }

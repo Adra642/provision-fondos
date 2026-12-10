@@ -1,12 +1,17 @@
 import { z } from 'zod';
+import { documentTypeSchema, expenseTypeSchema } from './catalogs';
+import { ObservationOrigin } from './enums';
 import { moneyStringSchema } from './money';
-
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha con formato AAAA-MM-DD');
+import {
+  DECIMAL_PATTERN,
+  dateString,
+  historyEntrySchema,
+  idName,
+  observationEntrySchema,
+} from './primitives';
 
 /** VAT amount: zero or positive with at most two decimals (the total must be positive). */
-export const vatStringSchema = z
-  .string()
-  .regex(/^\d{1,10}(\.\d{1,2})?$/, 'IVA con hasta 2 decimales');
+export const vatStringSchema = z.string().regex(DECIMAL_PATTERN, 'IVA con hasta 2 decimales');
 
 /**
  * Body to add a document to a settlement. Rules that need the catalogs (VAT allowed,
@@ -38,17 +43,7 @@ export const SettlementAction = {
   Authorize: 'authorize',
 } as const;
 export type SettlementAction = (typeof SettlementAction)[keyof typeof SettlementAction];
-export const settlementActionSchema = z.enum([
-  SettlementAction.Edit,
-  SettlementAction.Submit,
-  SettlementAction.Approve,
-  SettlementAction.Observe,
-  SettlementAction.Reject,
-  SettlementAction.Revert,
-  SettlementAction.Send,
-  SettlementAction.Return,
-  SettlementAction.Authorize,
-]);
+const settlementActionSchema = z.enum(SettlementAction);
 
 export const settlementSummarySchema = z.object({
   id: z.number().int(),
@@ -57,9 +52,9 @@ export const settlementSummarySchema = z.object({
   /** Amount of the funds request being settled. */
   requestAmount: z.string(),
   status: z.number().int(),
-  observationOrigin: z.enum(['AREA', 'CONTROL']).nullable(),
-  requester: z.object({ id: z.number().int(), name: z.string() }),
-  department: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+  observationOrigin: z.enum(ObservationOrigin).nullable(),
+  requester: idName,
+  department: idName.nullable(),
   date: z.string(),
   /** Past the settlement deadline while still with the requester. Informational only. */
   overdue: z.boolean(),
@@ -69,7 +64,7 @@ export type SettlementSummary = z.infer<typeof settlementSummarySchema>;
 
 export const settlementListSchema = z.array(settlementSummarySchema);
 
-export const settlementLineSchema = z.object({
+const settlementLineSchema = z.object({
   lineNumber: z.number().int(),
   documentTypeId: z.number().int(),
   documentTypeName: z.string(),
@@ -94,13 +89,12 @@ export const settlementLineSchema = z.object({
 export type SettlementLineView = z.infer<typeof settlementLineSchema>;
 
 /** Provisional figures over the active documents (docs/dominio.md section 4). */
-export const settlementTotalsSchema = z.object({
+const settlementTotalsSchema = z.object({
   expenses: z.string(),
   refunds: z.string(),
   requestAmount: z.string(),
   difference: z.string(),
 });
-export type SettlementTotals = z.infer<typeof settlementTotalsSchema>;
 
 /** How the settlement would close, or did close, with the figures shown to Control. */
 export const ClosingResult = {
@@ -111,15 +105,14 @@ export const ClosingResult = {
 } as const;
 export type ClosingResult = (typeof ClosingResult)[keyof typeof ClosingResult];
 
-export const settlementClosingSchema = z.object({
-  result: z.enum(['BALANCED', 'DEDUCTION', 'REIMBURSEMENT', 'OUT_OF_LIMIT']),
+const settlementClosingSchema = z.object({
+  result: z.enum(ClosingResult),
   /** Absolute value of the reimbursement or deduction; zero when balanced. */
   amount: z.string(),
   limit: z.string(),
 });
-export type SettlementClosing = z.infer<typeof settlementClosingSchema>;
 
-export const accountingEntrySchema = z.object({
+const accountingEntrySchema = z.object({
   account: z.string(),
   debit: z.string(),
   credit: z.string(),
@@ -127,13 +120,12 @@ export const accountingEntrySchema = z.object({
 export type AccountingEntryView = z.infer<typeof accountingEntrySchema>;
 
 /** Budget line Control can choose for an expense document, with its free balance. */
-export const assignmentLineSchema = z.object({
+const assignmentLineSchema = z.object({
   breakdownId: z.number().int(),
   lineId: z.number().int(),
   label: z.string(),
   available: z.string(),
 });
-export type AssignmentLine = z.infer<typeof assignmentLineSchema>;
 
 /**
  * Body of the authorize action. Documents not listed use the line chosen in the request
@@ -164,38 +156,15 @@ export const settlementDetailSchema = settlementSummarySchema.extend({
   entries: z.array(accountingEntrySchema),
   /** Lines Control can assign; filled only for the person who may authorize. */
   assignmentLines: z.array(assignmentLineSchema),
-  history: z.array(
-    z.object({
-      id: z.number().int(),
-      fromStatus: z.number().int().nullable(),
-      toStatus: z.number().int(),
-      actor: z.string(),
-      at: z.string(),
-    }),
-  ),
-  observations: z.array(
-    z.object({ id: z.number().int(), author: z.string(), text: z.string(), at: z.string() }),
-  ),
+  history: z.array(historyEntrySchema),
+  observations: z.array(observationEntrySchema),
 });
 export type SettlementDetail = z.infer<typeof settlementDetailSchema>;
 
 /** Catalogs needed by the document form. */
 export const settlementOptionsSchema = z.object({
-  documentTypes: z.array(
-    z.object({
-      id: z.number().int(),
-      name: z.string(),
-      hasVat: z.boolean(),
-      isRefund: z.boolean(),
-    }),
-  ),
-  expenseTypes: z.array(
-    z.object({
-      id: z.number().int(),
-      name: z.string(),
-      defaultDescription: z.string().nullable(),
-    }),
-  ),
+  documentTypes: z.array(documentTypeSchema.omit({ inUse: true })),
+  expenseTypes: z.array(expenseTypeSchema.pick({ id: true, name: true, defaultDescription: true })),
 });
 export type SettlementOptions = z.infer<typeof settlementOptionsSchema>;
 

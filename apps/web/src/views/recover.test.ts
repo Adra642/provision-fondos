@@ -1,7 +1,7 @@
 import { fireEvent, getByLabelText, getByRole, queryByLabelText } from '@testing-library/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../i18n/es';
-import { FakeAuth, settle } from '../test/fakes';
+import { FakeAuth, mountContainer, settle } from '../test/fakes';
 import { newPasswordView } from './new-password';
 import { recoverView } from './recover';
 
@@ -13,8 +13,7 @@ const context = { path: '/', params: {}, navigate };
 beforeEach(() => {
   auth = new FakeAuth();
   navigate.mockClear();
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
 });
 
 const type = (label: string, value: string) =>
@@ -29,6 +28,16 @@ describe('forgot password', () => {
     await settle();
     expect(auth.calls).toEqual(['reset:a@b.co']);
     expect(getByRole(container, 'status').textContent).toBe(es.recover.sent);
+  });
+
+  it('says why when the link cannot be requested', async () => {
+    auth.nextResult = { ok: false, error: 'unknown' };
+    recoverView(auth)(container, context);
+    type(es.login.email, 'a@b.co');
+    press(es.recover.submit);
+    await settle();
+    expect(getByRole(container, 'alert').textContent).toBe(es.authErrors.unknown);
+    expect(getByRole(container, 'status').textContent).toBe('');
   });
 
   it('does not send anything for an invalid email', () => {

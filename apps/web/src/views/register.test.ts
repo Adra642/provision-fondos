@@ -1,7 +1,7 @@
 import { fireEvent, getByLabelText, getByRole } from '@testing-library/dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { es } from '../i18n/es';
-import { FakeAuth, settle } from '../test/fakes';
+import { FakeAuth, mountContainer, settle } from '../test/fakes';
 import { registerView } from './register';
 
 let container: HTMLElement;
@@ -9,8 +9,7 @@ let auth: FakeAuth;
 
 beforeEach(() => {
   auth = new FakeAuth();
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
   registerView(auth)(container, { path: '/registro', params: {}, navigate: () => {} });
 });
 
@@ -27,6 +26,12 @@ describe('register view', () => {
     expect(getByRole(container, 'alert').textContent).toBe(es.validation.passwordShort);
     fill('a@b.co', 'suficiente1', 'distinta12');
     expect(getByRole(container, 'alert').textContent).toBe(es.validation.passwordMismatch);
+    expect(auth.calls).toEqual([]);
+  });
+
+  it('rejects an invalid email', () => {
+    fill('correo-invalido', 'suficiente1', 'suficiente1');
+    expect(getByRole(container, 'alert').textContent).toBe(es.validation.emailRequired);
     expect(auth.calls).toEqual([]);
   });
 

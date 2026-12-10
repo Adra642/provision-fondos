@@ -4,42 +4,33 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
-  ClosingResult,
   LineStatus,
-  ObservationOrigin,
   ParameterKey,
-  RECEIPT_MAX_BYTES,
   type ReceiptLink,
   type SettlementAction,
   type SettlementAuthorizeInput,
   type SettlementDetail,
   type SettlementLineInput,
-  type SettlementLineView,
   type SettlementOptions,
   SettlementStatus,
   type SettlementSummary,
 } from '@provision/shared';
 import type { CurrentUser } from '../../auth/auth.types';
 import { readScopeFor } from '../../auth/read-scope.policy';
-import { fullName } from '../../common/people/full-name';
+import { budgetLineLabel } from '../../common/budget/budget-lines';
 import { Clock, currentPeriod, toDateString, todayInMadrid } from '../../common/time/clock';
+import { isActor } from '../../common/workflow/actors';
 import { Prisma } from '../../generated/client';
+import { availableOf } from '../requests/budget-availability.policy';
 import { detectReceiptType, extensionFor } from '../storage/file-type';
 import { ReceiptStorage } from '../storage/receipt-storage';
-import { selectAdjustment } from './closing/adjustment';
 import { assertWithinLimit, closeSettlement } from './closing/authorize';
-import { computeFigures } from './settlement-totals';
-import {
-  allowedActions,
-  canEditLines,
-  isActor,
-  resolveTransition,
-  type SettlementFacts,
-} from './settlement-transitions';
+import { closingView, factsOf, toLineView, toSummary } from './settlement.mapper';
+import { figuresOfLines } from './settlement-totals';
+import { canEditLines, resolveTransition } from './settlement-transitions';
 import {
   type LineRow,
   type NewLine,
@@ -48,10 +39,9 @@ import {
   SettlementsRepository,
   type SettlementsTx,
 } from './settlements.repository';
-import { isOutsideSpendWindow } from './spend-window';
 
 /** A receipt as received from the upload. */
-export interface ReceiptUpload {
+interface ReceiptUpload {
   buffer: Uint8Array;
 }
 
@@ -71,7 +61,7 @@ export class SettlementsService {
   /** Lists what the person may read; `inbox` keeps only settlements waiting for their action. */
   async list(user: CurrentUser, inbox: boolean): Promise<SettlementSummary[]> {
     const rows = await this.repository.list(readScopeFor(user));
-    const summaries = rows.map((row) => this.toSummary(row, user));
+    const summaries = rows.map((row) => this.summaryOf(row, user));
     return inbox ? summaries.filter((summary) => summary.allowedActions.length > 0) : summaries;
   }
 
@@ -118,14 +108,8 @@ export class SettlementsService {
     if (action === 'authorize') throw new UnprocessableEntityException('Use the authorize route');
     const now = this.clock.now();
     await this.repository.runInTransaction(async (tx) => {
-      const row = await this.lockVisible(tx, user, id);
-      const resolution = resolveTransition(action, user, factsOf(row));
-      if (resolution.kind === 'forbidden') throw new ForbiddenException('Not allowed to do this');
-      if (resolution.kind === 'wrong-state') {
-        throw new ConflictException(`Cannot ${action} a settlement in status ${row.status}`);
-      }
-      const { transition } = resolution;
-      await this.applyRules(tx, row, action, observation);
+      const { row, transition } = await this.lockForTransition(tx, user, id, action);
+      if (action === 'submit') await this.assertSubmittable(tx, row);
       if (action === 'observe' && observation) {
         await tx.addObservation(id, user.personId, observation);
       }
@@ -158,21 +142,15 @@ export class SettlementsService {
   ): Promise<SettlementDetail> {
     const now = this.clock.now();
     await this.repository.runInTransaction(async (tx) => {
-      const row = await this.lockVisible(tx, user, id);
-      const resolution = resolveTransition('authorize', user, factsOf(row));
-      if (resolution.kind === 'forbidden') throw new ForbiddenException('Not allowed to do this');
-      if (resolution.kind === 'wrong-state') {
-        throw new ConflictException(`Cannot authorize a settlement in status ${row.status}`);
-      }
+      const { row, transition } = await this.lockForTransition(tx, user, id, 'authorize');
       await closeSettlement(tx, row, input, currentPeriod(now));
-      const to = resolution.transition.to;
       await tx.update(id, {
-        status: to,
+        status: transition.to,
         observationOrigin: null,
         authorizerId: user.personId,
         authorizedAt: now,
       });
-      await tx.addHistory(id, row.status, to, user.personId);
+      await tx.addHistory(id, row.status, transition.to, user.personId);
     });
     return this.afterAction(user, id);
   }
@@ -226,17 +204,15 @@ export class SettlementsService {
   /**
    * Stores the receipt of a document, replacing a previous one. The type is detected from
    * the file bytes, not from its name.
-   * Errors: 403, 404, 409, 413 over 5 MB, 422 when it is not a PDF, JPG or PNG.
+   * Errors: 403, 404, 409, 422 when no file is sent or it is not a PDF, JPG or PNG.
    */
   async uploadReceipt(
     user: CurrentUser,
     id: number,
     lineNumber: number,
-    file: ReceiptUpload,
+    file: ReceiptUpload | undefined,
   ): Promise<SettlementDetail> {
-    if (file.buffer.byteLength > RECEIPT_MAX_BYTES) {
-      throw new PayloadTooLargeException('The receipt exceeds 5 MB');
-    }
+    if (!file) throw new UnprocessableEntityException('Send the receipt in the "file" field');
     const mime = detectReceiptType(file.buffer);
     if (!mime) throw new UnprocessableEntityException('Only PDF, JPG or PNG files are accepted');
     const path = `liquidaciones/${id}/${lineNumber}-${randomUUID()}.${extensionFor(mime)}`;
@@ -305,6 +281,22 @@ export class SettlementsService {
     return locked.row;
   }
 
+  /** Locks the settlement and picks the transition: 404, then 403, then 409. */
+  private async lockForTransition(
+    tx: SettlementsTx,
+    user: CurrentUser,
+    id: number,
+    action: SettlementAction,
+  ) {
+    const row = await this.lockVisible(tx, user, id);
+    const resolution = resolveTransition(action, user, factsOf(row));
+    if (resolution.kind === 'forbidden') throw new ForbiddenException('Not allowed to do this');
+    if (resolution.kind === 'wrong-state') {
+      throw new ConflictException(`Cannot ${action} a settlement in status ${row.status}`);
+    }
+    return { row, transition: resolution.transition };
+  }
+
   /** Locks the settlement and checks that the person may edit its documents now. */
   private async lockEditable(
     tx: SettlementsTx,
@@ -319,23 +311,11 @@ export class SettlementsService {
     return row;
   }
 
-  private async applyRules(
-    tx: SettlementsTx,
-    row: SettlementRow,
-    action: SettlementAction,
-    observation: string | undefined,
-  ): Promise<void> {
-    if (action === 'submit') await this.assertSubmittable(tx, row);
-    if (action === 'observe' && !observation) {
-      throw new UnprocessableEntityException('Observation is required');
-    }
-  }
-
   private async assertSubmittable(tx: SettlementsTx, row: SettlementRow): Promise<void> {
     if ((await tx.countActiveLines(row.id)) === 0) {
       throw new UnprocessableEntityException('Add at least one document before submitting');
     }
-    await assertWithinLimit(tx, figuresOf(row).difference);
+    await assertWithinLimit(tx, figuresOfLines(row.lines, row.request.amount).difference);
   }
 
   private async buildLine(tx: SettlementsTx, input: SettlementLineInput): Promise<NewLine> {
@@ -377,29 +357,8 @@ export class SettlementsService {
     }
   }
 
-  private toSummary(row: SettlementRow, user: CurrentUser): SettlementSummary {
-    const department = row.request.requester.department;
-    const origin = originOf(row);
-    return {
-      id: row.id,
-      requestId: row.requestId,
-      requestTitle: row.request.title,
-      status: row.status,
-      requestAmount: row.request.amount.toFixed(2),
-      observationOrigin: origin,
-      requester: { id: row.request.requesterId, name: fullName(row.request.requester) },
-      department: department ? { id: department.id, name: department.name } : null,
-      date: toDateString(row.date),
-      overdue: this.isOverdue(row, origin),
-      allowedActions: allowedActions(user, factsOf(row)),
-    };
-  }
-
-  /** Past the deadline while the settlement is still with the requester (decision 0007). */
-  private isOverdue(row: SettlementRow, origin: ObservationOrigin | null): boolean {
-    if (!row.request.maxSettlementDate || !canEditLines(row.status, origin)) return false;
-    const today = toDateString(todayInMadrid(this.clock.now()));
-    return today > toDateString(row.request.maxSettlementDate);
+  private summaryOf(row: SettlementRow, user: CurrentUser): SettlementSummary {
+    return toSummary(row, user, todayInMadrid(this.clock.now()));
   }
 
   /** Budget lines Control may assign, only for the person who can authorize now. */
@@ -416,20 +375,17 @@ export class SettlementsService {
     return lines.map((line) => ({
       breakdownId: line.breakdownId,
       lineId: line.lineId,
-      label: `${line.line.breakdown.name} · ${line.line.name}`,
-      available: line.allocated.plus(line.extension).minus(line.used).toFixed(2),
+      label: budgetLineLabel(line),
+      available: availableOf(line).toFixed(2),
     }));
   }
 
   private async toDetail(row: SettlementRow, user: CurrentUser): Promise<SettlementDetail> {
-    const extras = await this.repository.detailExtras(row.id);
-    const names = new Map(extras.people.map((person) => [person.id, fullName(person)]));
+    const log = await this.repository.timeline(row.id);
     const date = (value: Date | null) => (value ? toDateString(value) : null);
-    const figures = figuresOf(row);
-    const summary = this.toSummary(row, user);
-    const limit = new Prisma.Decimal(
-      await this.repository.stringParameter(ParameterKey.DifferenceLimit),
-    );
+    const figures = figuresOfLines(row.lines, row.request.amount);
+    const summary = this.summaryOf(row, user);
+    const limit = new Prisma.Decimal(await this.repository.parameter(ParameterKey.DifferenceLimit));
     return {
       ...summary,
       maxSpendDate: date(row.request.maxSpendDate),
@@ -453,84 +409,15 @@ export class SettlementsService {
             }))
           : [],
       assignmentLines: await this.assignmentLines(row, summary.allowedActions),
-      history: extras.history.map((entry) => ({
-        id: entry.id,
-        fromStatus: entry.fromStatus,
-        toStatus: entry.toStatus,
-        actor: names.get(entry.actorId) ?? '',
-        at: entry.createdAt.toISOString(),
-      })),
-      observations: extras.observations.map((entry) => ({
-        id: entry.id,
-        author: names.get(entry.authorId) ?? '',
-        text: entry.text,
-        at: entry.createdAt.toISOString(),
-      })),
+      history: log.history,
+      // Settlement observations take no reply.
+      observations: log.observations.map(({ reply: _, ...entry }) => entry),
     };
   }
-}
-
-function figuresOf(row: SettlementRow) {
-  return computeFigures(
-    row.lines.map((line) => ({
-      status: line.status,
-      totalAmount: line.totalAmount,
-      isRefund: line.documentType.isRefund,
-    })),
-    row.request.amount,
-  );
-}
-
-function closingView(difference: Prisma.Decimal, limit: Prisma.Decimal) {
-  const strategy = selectAdjustment(difference, limit);
-  return {
-    result: strategy?.result ?? ClosingResult.OutOfLimit,
-    amount: (strategy ? strategy.amount(difference) : difference.abs()).toFixed(2),
-    limit: limit.toFixed(2),
-  };
-}
-
-function factsOf(row: SettlementRow): SettlementFacts {
-  return {
-    status: row.status,
-    origin: originOf(row),
-    requesterId: row.request.requesterId,
-    requesterDepartmentId: row.request.requester.departmentId,
-  };
 }
 
 function findLine(row: SettlementRow, lineNumber: number): LineRow {
   const line = row.lines.find((entry) => entry.lineNumber === lineNumber);
   if (!line) throw new NotFoundException('Document not found');
   return line;
-}
-
-function toLineView(line: LineRow, row: SettlementRow): SettlementLineView {
-  return {
-    lineNumber: line.lineNumber,
-    documentTypeId: line.documentTypeId,
-    documentTypeName: line.documentType.name,
-    isRefund: line.documentType.isRefund,
-    documentNumber: line.documentNumber,
-    documentDate: toDateString(line.documentDate),
-    outsideWindow: isOutsideSpendWindow(
-      line.documentDate,
-      row.request.deliveryDate,
-      row.request.maxSpendDate,
-    ),
-    totalAmount: line.totalAmount.toFixed(2),
-    vatAmount: line.vatAmount.toFixed(2),
-    status: line.status,
-    budget: line.budgetLine
-      ? {
-          breakdownId: line.budgetLine.breakdownId,
-          lineId: line.budgetLine.lineId,
-          label: `${line.budgetLine.line.breakdown.name} · ${line.budgetLine.line.name}`,
-        }
-      : null,
-    expenseTypeId: line.expenseTypeId,
-    expenseTypeName: line.expenseType?.name ?? null,
-    description: line.description,
-    hasReceipt: line.receiptPath !== null,
-  };
 }

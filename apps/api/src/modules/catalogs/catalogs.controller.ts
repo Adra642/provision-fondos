@@ -16,11 +16,9 @@ import {
   parameterUpdateSchema,
   Role,
 } from '@provision/shared';
-import { Roles } from '../../auth/decorators';
+import { BUSINESS_ROLES, Roles } from '../../auth/decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { CatalogsService } from './catalogs.service';
-
-const ANY_BUSINESS_ROLE = [Role.General, Role.AreaManager, Role.Control, Role.Treasury, Role.Admin];
 
 /** Catalogs and parameters: anyone reads the catalogs, only the Administrator changes them. */
 @ApiTags('catalogs')
@@ -30,7 +28,7 @@ export class CatalogsController {
   constructor(private readonly service: CatalogsService) {}
 
   @Get('document-types')
-  @Roles(...ANY_BUSINESS_ROLE)
+  @Roles(...BUSINESS_ROLES)
   documentTypes(): Promise<DocumentTypeView[]> {
     return this.service.documentTypes();
   }
@@ -53,7 +51,7 @@ export class CatalogsController {
   }
 
   @Get('expense-types')
-  @Roles(...ANY_BUSINESS_ROLE)
+  @Roles(...BUSINESS_ROLES)
   expenseTypes(): Promise<ExpenseTypeView[]> {
     return this.service.expenseTypes();
   }

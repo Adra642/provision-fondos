@@ -5,7 +5,18 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    autoDeployTrigger: commit
+    # Deploys wait for CI and skip commits that cannot change the API image.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - Dockerfile
+        - .dockerignore
+        - package.json
+        - bun.lock
+        - .bun-version
+        - tsconfig.base.json
     envVars:
       - key: DATABASE_URL
         sync: false

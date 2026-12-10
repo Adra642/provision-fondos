@@ -85,7 +85,7 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
     { path: '/sin-acceso', view: forbiddenView, guards: [guards.authenticated] },
     {
       path: '/solicitudes',
-      view: requestListView(api, { inbox: false, canCreate: () => hasRole(Role.General) }),
+      view: requestListView(api, () => hasRole(Role.General)),
       guards: [guards.hasRole(...BUSINESS_ROLES)],
     },
     {
