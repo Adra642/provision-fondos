@@ -17,7 +17,7 @@ import { errorBox } from '../auth-form';
 /** Budget lines by department and year: edit amounts and open or close each breakdown. */
 export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
+    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const year = el('input', {
       class: 'w-24 rounded border px-2 py-1',
@@ -29,7 +29,7 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
       attrs: { id: 'budgetDepartment' },
     });
     department.append(el('option', { text: es.admin.chooseDepartment, attrs: { value: '' } }));
-    const body = el('div', {}, [el('p', { class: 'text-slate-600', text: es.admin.budgetHint })]);
+    const body = el('div', {}, [el('p', { class: 'text-muted', text: es.admin.budgetHint })]);
     api.get('/departments', departmentListSchema).then(
       (list) =>
         department.append(
@@ -158,7 +158,7 @@ function actions(
   reload: () => void,
 ): HTMLElement {
   const save = el('button', {
-    class: 'rounded bg-slate-900 px-2 py-1 text-white',
+    class: 'rounded bg-accent px-2 py-1 text-on-accent',
     text: es.common.save,
     attrs: { type: 'button' },
   });

@@ -10,13 +10,14 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox, primaryButton } from '../auth-form';
+import { errorBox } from '../auth-form';
 
 const c = es.catalogs;
-const inputClass = 'rounded border border-slate-300 px-2 py-1';
+const inputClass = 'rounded border px-2 py-1';
 
 function textInput(label: string, value = ''): HTMLInputElement {
   const input = el('input', { class: inputClass, attrs: { type: 'text', 'aria-label': label } });
@@ -33,7 +34,7 @@ function checkbox(label: string, checked: boolean, disabled = false): HTMLInputE
 
 function saveButton(text: string = es.common.save): HTMLButtonElement {
   return el('button', {
-    class: primaryButton.replace('w-full', 'px-3 py-1'),
+    class: buttonClass({ size: 'sm' }),
     text,
     attrs: { type: 'button' },
   });
@@ -42,7 +43,7 @@ function saveButton(text: string = es.common.save): HTMLButtonElement {
 /** Administration of document types and expense types. Nothing is deleted. */
 export function adminCatalogsView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
+    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const documents = el('div');
     const expenses = el('div');
@@ -143,7 +144,7 @@ function documentSection(
   });
   return [
     table,
-    el('p', { class: 'text-xs text-slate-500', text: c.usedHelp }),
+    el('p', { class: 'text-xs text-muted', text: c.usedHelp }),
     el('div', { class: 'flex flex-wrap items-center gap-2' }, [
       name,
       el('label', { class: 'text-sm' }, [hasVat, ` ${c.hasVat}`]),

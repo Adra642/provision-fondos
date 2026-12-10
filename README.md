@@ -51,6 +51,7 @@ bun run db:generate    # cliente de Prisma (repetir tras cambiar el esquema)
 bun run db:migrate     # aplica las migraciones
 bun run db:seed        # datos semilla
 bun run dev            # web en http://localhost:5173, API en http://localhost:3000
+bun run dev:demo       # igual, pero con sustituto local de Supabase y datos de prueba (necesita el PostgreSQL local; no toca ningún servicio real)
 ```
 
 Para **iniciar sesión** en local hace falta un proyecto Supabase propio: claves de firma JWT asimétricas, un bucket privado `justificantes` y, en `.env`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `SEED_PASSWORD`. Con esas variables, `db:seed` crea las cuentas de los usuarios base. Las pruebas no necesitan Supabase.

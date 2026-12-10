@@ -7,7 +7,7 @@ export interface Column<T> {
 
 /** Accessible table built with textContent only. Shows `empty` when there are no rows. */
 export function renderTable<T>(columns: Column<T>[], rows: T[], empty: string): HTMLElement {
-  if (rows.length === 0) return el('p', { class: 'py-4 text-slate-600', text: empty });
+  if (rows.length === 0) return el('p', { class: 'py-4 text-muted', text: empty });
   const head = el(
     'tr',
     {},
@@ -26,9 +26,9 @@ export function renderTable<T>(columns: Column<T>[], rows: T[], empty: string): 
       columns.map((c) => el('td', { class: 'px-3 py-2 text-sm' }, [c.cell(row)])),
     ),
   );
-  return el('div', { class: 'overflow-x-auto rounded bg-white shadow' }, [
+  return el('div', { class: 'overflow-x-auto rounded bg-surface shadow' }, [
     el('table', { class: 'w-full' }, [
-      el('thead', { class: 'bg-slate-100' }, [head]),
+      el('thead', { class: 'bg-subtle' }, [head]),
       el('tbody', {}, body),
     ]),
   ]);

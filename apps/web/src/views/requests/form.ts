@@ -8,19 +8,18 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { observationCard } from '../../components/observations';
+import { buttonClass, inputClass, screenClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { cardClass, errorBox, primaryButton } from '../auth-form';
-
-const inputClass = 'mt-1 w-full rounded border border-slate-300 px-3 py-2';
+import { errorBox } from '../auth-form';
 
 function labelled(label: string, id: string, control: HTMLElement, hint?: string): HTMLElement {
   const children: (Node | string)[] = [
     el('label', { class: 'block text-sm font-medium', text: label, attrs: { for: id } }),
     control,
   ];
-  if (hint) children.push(el('p', { class: 'text-xs text-slate-500', text: hint }));
+  if (hint) children.push(el('p', { class: 'text-xs text-muted', text: hint }));
   return el('div', {}, children as Node[]);
 }
 
@@ -86,7 +85,7 @@ function buildForm(
 
   const error = errorBox();
   const submit = el('button', {
-    class: primaryButton,
+    class: buttonClass({ block: true }),
     text: es.requests.submit,
     attrs: { type: 'submit' },
   });
@@ -151,7 +150,7 @@ function buildForm(
     );
   });
 
-  return el('main', { class: cardClass }, [
+  return el('main', { class: screenClass }, [
     el('h1', {
       class: 'text-2xl font-semibold',
       text: mode === 'new' ? es.requests.newTitle : es.requests.editTitle,

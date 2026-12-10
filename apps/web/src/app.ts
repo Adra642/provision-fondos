@@ -52,7 +52,7 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
   const session = createSessionController(deps.auth, api);
   const guards = createGuards(() => session.store.get());
 
-  const header = el('header', { class: 'border-b bg-white' });
+  const header = el('header', { class: 'border-b bg-surface' });
   const main = el('div', { attrs: { id: 'view' } });
   container.replaceChildren(header, main);
 

@@ -20,10 +20,11 @@ import {
 import { actionErrorText } from '../../components/messages';
 import { settlementStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
+import { buttonClass, linkClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox, linkClass, primaryButton, secondaryButton } from '../auth-form';
+import { errorBox } from '../auth-form';
 import { buildAuthorizePanel, buildEntriesBlock } from './authorize-panel';
 import { buildLineForm } from './line-form';
 
@@ -84,7 +85,7 @@ function renderDetail(
     if (action === 'authorize') continue; // Handled by the closing panel below.
     if (action === 'observe') {
       const button = el('button', {
-        class: secondaryButton.replace('w-full', ''),
+        class: buttonClass({ variant: 'secondary' }),
         text: es.actions.observe,
         attrs: { type: 'button' },
       });
@@ -93,7 +94,7 @@ function renderDetail(
       continue;
     }
     const button = el('button', {
-      class: (action === 'reject' ? secondaryButton : primaryButton).replace('w-full', ''),
+      class: buttonClass({ variant: action === 'reject' ? 'danger' : 'primary' }),
       text: es.actions[action],
       attrs: { type: 'button' },
     });
@@ -104,7 +105,7 @@ function renderDetail(
     actionBar.append(button);
   }
 
-  const facts = el('dl', { class: 'rounded bg-white p-4 shadow' }, [
+  const facts = el('dl', { class: 'rounded bg-surface p-4 shadow' }, [
     row(es.settlements.status, settlementStatusBadge(detail.status)),
     ...(detail.observationOrigin && detail.status === 3
       ? [row(es.settlements.origin, es.settlements[`origin${detail.observationOrigin}`])]
@@ -127,7 +128,7 @@ function renderDetail(
   const overdue = detail.overdue
     ? [
         el('p', {
-          class: 'rounded bg-red-50 p-3 text-red-800',
+          class: 'rounded bg-red-500/10 p-3 text-danger',
           text: es.settlements.overdueNotice,
           attrs: { role: 'status' },
         }),
@@ -143,7 +144,7 @@ function renderDetail(
     ...(detail.allowedActions.includes('submit') && detail.closing.result === 'OUT_OF_LIMIT'
       ? [
           el('p', {
-            class: 'text-sm text-amber-800',
+            class: 'text-sm text-warning',
             text: `${es.settlements.submitBlocked} ±${formatMoney(detail.closing.limit)}.`,
           }),
         ]
@@ -232,7 +233,7 @@ function dateCell(line: SettlementLineView): Node {
   if (line.outsideWindow) {
     cell.append(
       el('span', {
-        class: 'rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800',
+        class: 'rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-warning',
         text: es.settlements.line.outsideWindow,
         attrs: { title: es.settlements.line.outsideWindowHelp },
       }),
@@ -265,7 +266,7 @@ function receiptCell(
       }),
     );
   } else {
-    cell.append(el('span', { class: 'text-slate-500', text: es.settlements.line.noReceipt }));
+    cell.append(el('span', { class: 'text-muted', text: es.settlements.line.noReceipt }));
   }
   if (editable && line.status === 0) {
     cell.append(fileInput(api, base, line, context));
@@ -341,26 +342,26 @@ function lineActions(
 }
 
 function totalsBlock(detail: SettlementDetail): HTMLElement {
-  return el('dl', { class: 'rounded bg-white p-4 shadow' }, [
+  return el('dl', { class: 'rounded bg-surface p-4 shadow' }, [
     el('h2', { class: 'pb-1 text-lg font-medium', text: es.settlements.totalsTitle }),
     row(es.settlements.expenses, formatMoney(detail.totals.expenses)),
     row(es.settlements.refunds, formatMoney(detail.totals.refunds)),
     row(es.settlements.requestAmount, formatMoney(detail.totals.requestAmount)),
     row(es.settlements.difference, formatMoney(detail.totals.difference)),
-    el('p', { class: 'pt-1 text-xs text-slate-500', text: es.settlements.differenceHelp }),
+    el('p', { class: 'pt-1 text-xs text-muted', text: es.settlements.differenceHelp }),
   ]);
 }
 
 function observationsBlock(detail: SettlementDetail): HTMLElement {
   if (detail.observations.length === 0) {
-    return el('p', { class: 'text-slate-600', text: es.settlements.noObservations });
+    return el('p', { class: 'text-muted', text: es.settlements.noObservations });
   }
   return el(
     'ul',
     { class: 'space-y-2' },
     detail.observations.map((o) =>
-      el('li', { class: 'rounded border bg-white p-3' }, [
-        el('p', { class: 'text-sm text-slate-500', text: `${o.author} · ${formatDateTime(o.at)}` }),
+      el('li', { class: 'rounded border bg-surface p-3' }, [
+        el('p', { class: 'text-sm text-muted', text: `${o.author} · ${formatDateTime(o.at)}` }),
         el('p', { text: o.text }),
       ]),
     ),
@@ -374,17 +375,17 @@ function buildObserveForm(
   reload: () => void,
 ): HTMLElement {
   const text = el('textarea', {
-    class: 'mt-1 w-full rounded border border-slate-300 px-3 py-2',
+    class: 'mt-1 w-full rounded border px-3 py-2',
     attrs: { id: 'observation', rows: '3' },
   });
   const send = el('button', {
-    class: primaryButton.replace('w-full', ''),
+    class: buttonClass(),
     text: es.settlements.sendObservation,
     attrs: { type: 'submit' },
   });
   const form = el(
     'form',
-    { class: 'hidden space-y-2 rounded bg-white p-4 shadow', attrs: { novalidate: '' } },
+    { class: 'hidden space-y-2 rounded bg-surface p-4 shadow', attrs: { novalidate: '' } },
     [
       el('label', {
         class: 'block text-sm font-medium',

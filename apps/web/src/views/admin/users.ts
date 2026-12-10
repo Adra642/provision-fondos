@@ -17,7 +17,7 @@ import { errorBox } from '../auth-form';
 /** Administration of people: department, administrator flag, active flag and re-hire. */
 export function adminUsersView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
+    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const body = el('div');
     container.append(
@@ -114,7 +114,7 @@ function actionsCell(
   reload: () => void,
 ): HTMLElement {
   const save = el('button', {
-    class: 'rounded bg-slate-900 px-2 py-1 text-white',
+    class: 'rounded bg-accent px-2 py-1 text-on-accent',
     text: es.common.save,
     attrs: { type: 'button' },
   });

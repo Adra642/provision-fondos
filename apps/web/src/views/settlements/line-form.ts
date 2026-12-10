@@ -6,18 +6,17 @@ import {
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { actionErrorText } from '../../components/messages';
+import { buttonClass, inputClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
-import { errorBox, primaryButton } from '../auth-form';
-
-const inputClass = 'mt-1 w-full rounded border border-slate-300 px-3 py-2';
+import { errorBox } from '../auth-form';
 
 function labelled(label: string, id: string, control: HTMLElement, hint?: string): HTMLElement {
   const children: Node[] = [
     el('label', { class: 'block text-sm font-medium', text: label, attrs: { for: id } }),
     control,
   ];
-  if (hint) children.push(el('p', { class: 'text-xs text-slate-500', text: hint }));
+  if (hint) children.push(el('p', { class: 'text-xs text-muted', text: hint }));
   return el('div', {}, children);
 }
 
@@ -64,14 +63,14 @@ export function buildLineForm(
     attrs: { id: 'description', maxlength: '500', type: 'text' },
   });
   const submit = el('button', {
-    class: primaryButton.replace('w-full', ''),
+    class: buttonClass(),
     text: es.settlements.line.add,
     attrs: { type: 'submit' },
   });
 
   const vatRow = labelled(es.settlements.line.vat, 'vatAmount', vat);
   const vatHelp = el('p', {
-    class: 'hidden text-xs text-slate-500',
+    class: 'hidden text-xs text-muted',
     text: es.settlements.line.vatHelp,
   });
   vatRow.append(vatHelp);
@@ -90,7 +89,7 @@ export function buildLineForm(
 
   const form = el(
     'form',
-    { class: 'space-y-3 rounded bg-white p-4 shadow', attrs: { novalidate: '' } },
+    { class: 'space-y-3 rounded bg-surface p-4 shadow', attrs: { novalidate: '' } },
     [
       el('h3', { class: 'text-lg font-medium', text: es.settlements.line.addTitle }),
       labelled(es.settlements.line.type, 'documentType', type),
