@@ -93,6 +93,20 @@ describe('admin catalogs', () => {
     });
   });
 
+  it('checks the account code before sending a new expense type', async () => {
+    const { calls } = await open();
+    fireEvent.input(getByLabelText(container, es.catalogs.newExpenseType), {
+      target: { value: 'Parking' },
+    });
+    fireEvent.input(getByLabelText(container, es.catalogs.accountCode), {
+      target: { value: '12' },
+    });
+    fireEvent.click(getAllByRole(container, 'button', { name: es.catalogs.add })[1] as HTMLElement);
+    await settle();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    expect(container.textContent).toContain(es.catalogs.accountHelp);
+  });
+
   it('shows the rule message when the API refuses a change', async () => {
     await open((call) =>
       call.method === 'PATCH'

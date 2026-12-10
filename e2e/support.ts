@@ -63,6 +63,12 @@ export const fact = (page: Page, label: string): Locator =>
 export const button = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true });
 
+/** Presses an irreversible action and accepts its confirmation. */
+export async function confirmed(page: Page, name: string): Promise<void> {
+  await button(page, name).click();
+  await button(page, 'Confirmar').click();
+}
+
 /** Row of a table that contains the text. */
 export const tableRow = (page: Page, text: string): Locator =>
   page.getByRole('row').filter({ hasText: text });

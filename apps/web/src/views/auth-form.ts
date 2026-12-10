@@ -1,3 +1,5 @@
+import { icon } from '../components/icons';
+import { buttonClass, inputClass } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 
@@ -15,8 +17,7 @@ export interface Field {
  */
 export function fieldRow(field: Field): { row: HTMLElement; input: HTMLInputElement } {
   const input = el('input', {
-    class:
-      'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:border-slate-600 focus:outline-none',
+    class: inputClass,
     attrs: {
       id: field.id,
       name: field.id,
@@ -41,12 +42,15 @@ export function fieldRow(field: Field): { row: HTMLElement; input: HTMLInputElem
 
 function visibilityToggle(input: HTMLInputElement): HTMLButtonElement {
   const button = el('button', {
-    class: 'rounded border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100',
+    class: `${buttonClass({ variant: 'secondary', size: 'sm' })} mt-1 w-32 self-stretch text-sm`,
     attrs: { type: 'button' },
   });
   const render = (visible: boolean): void => {
     input.type = visible ? 'text' : 'password';
-    button.textContent = visible ? es.password.hide : es.password.show;
+    button.replaceChildren(
+      icon(visible ? 'eyeOff' : 'eye'),
+      visible ? es.password.hide : es.password.show,
+    );
     button.setAttribute('aria-label', visible ? es.password.hideLabel : es.password.showLabel);
     button.setAttribute('aria-pressed', String(visible));
   };
@@ -55,14 +59,16 @@ function visibilityToggle(input: HTMLInputElement): HTMLButtonElement {
   return button;
 }
 
-/** Live region where form errors appear. */
+/** Live region where form errors appear; it takes no room while empty. */
 export function errorBox(): HTMLElement {
-  return el('p', { class: 'text-sm text-red-700', attrs: { role: 'alert' } });
+  return el('p', {
+    class:
+      'flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm font-medium text-danger empty:sr-only',
+    attrs: { role: 'alert' },
+  });
 }
 
-export const primaryButton =
-  'w-full rounded bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700 disabled:opacity-50';
-export const secondaryButton =
-  'w-full rounded border border-slate-300 bg-white px-4 py-2 font-medium hover:bg-slate-100 disabled:opacity-50';
-export const cardClass = 'mx-auto mt-12 w-full max-w-md space-y-4 rounded-lg bg-white p-6 shadow';
-export const linkClass = 'font-medium text-slate-900 underline';
+/** Writes an error with its icon into the box; an empty message hides the box. */
+export function showError(box: HTMLElement, message: string): void {
+  box.replaceChildren(...(message ? [icon('error', 'size-5 shrink-0'), message] : []));
+}

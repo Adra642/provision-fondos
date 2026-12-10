@@ -1,12 +1,11 @@
-import type { MeResponse } from '@provision/shared';
+import { button, linkClass, screenClass } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
 import type { SessionErrorCode, SessionState } from '../state/session';
-import { cardClass, linkClass, primaryButton } from './auth-form';
 
 function messageCard(title: string, body: string, extra: Node[] = []): HTMLElement {
-  return el('main', { class: cardClass }, [
+  return el('main', { class: screenClass }, [
     el('h1', { class: 'text-2xl font-semibold', text: title }),
     el('p', { text: body }),
     ...extra,
@@ -45,39 +44,9 @@ export function sessionErrorView(getState: () => SessionState, retry: () => void
   return (container) => {
     const state = getState();
     const code: SessionErrorCode = state.status === 'error' ? state.code : 'server';
-    const button = el('button', {
-      class: primaryButton,
-      text: es.common.retry,
-      attrs: { type: 'button' },
-    });
-    button.addEventListener('click', retry);
-    container.append(messageCard(es.sessionError.title, es.sessionError[code], [button]));
-    return undefined;
-  };
-}
-
-/** Landing page: who the person is and which roles they hold. */
-export function homeView(getMe: () => MeResponse | null): View {
-  return (container) => {
-    const me = getMe();
-    if (!me) return undefined;
-    const roles = el(
-      'ul',
-      { class: 'list-disc pl-6' },
-      me.roles.map((role) => el('li', { text: es.roles[role] })),
-    );
-    container.append(
-      el('main', { class: 'mx-auto max-w-3xl space-y-4 p-6' }, [
-        el('h1', {
-          class: 'text-2xl font-semibold',
-          text: `${es.home.welcome}, ${me.fullName ?? me.email}`,
-        }),
-        el('p', { text: `${es.home.department}: ${me.department?.name ?? '—'}` }),
-        el('h2', { class: 'font-medium', text: es.home.yourRoles }),
-        roles,
-        el('p', { class: 'text-slate-600', text: es.home.soon }),
-      ]),
-    );
+    const control = button(es.common.retry, { icon: 'retry', block: true });
+    control.addEventListener('click', retry);
+    container.append(messageCard(es.sessionError.title, es.sessionError[code], [control]));
     return undefined;
   };
 }

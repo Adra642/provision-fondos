@@ -5,12 +5,15 @@ import {
   settlementDetailSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { confirmAction } from '../../components/confirm';
 import { formatMoney } from '../../components/format';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
+import { buttonClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
-import { primaryButton } from '../auth-form';
 
 const t = es.settlements.closing;
 
@@ -43,7 +46,7 @@ export function buildAuthorizePanel(
   for (const line of expenseLines(detail)) {
     const id = `assign-${line.lineNumber}`;
     const select = el('select', {
-      class: 'rounded border border-slate-300 px-2 py-1',
+      class: 'rounded-lg border px-3 py-1.5',
       attrs: { id },
     });
     select.append(el('option', { text: t.defaultLine, attrs: { value: '' } }));
@@ -69,25 +72,33 @@ export function buildAuthorizePanel(
   }
 
   const button = el('button', {
-    class: primaryButton.replace('w-full', ''),
+    class: buttonClass(),
     text: t.authorize,
     attrs: { type: 'button' },
   });
+  button.prepend(icon('shield'));
   button.disabled = outOfLimit;
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
+    if (!(await confirmAction(es.confirm.settlement.authorize))) return;
     message.textContent = '';
     const chosen = [...selects].flatMap(([lineNumber, select]) => {
       if (!select.value) return [];
       const [breakdownId, lineId] = select.value.split(':').map(Number);
       return [{ lineNumber, breakdownId, lineId }];
     });
-    button.disabled = true;
+    setBusy(button, true);
     api
       .post(`/settlements/${detail.id}/authorize`, settlementDetailSchema, { assignments: chosen })
-      .then(reload, (failure: unknown) => {
-        message.textContent = actionErrorText(failure);
-        button.disabled = false;
-      });
+      .then(
+        () => {
+          showToast(es.toast.authorize);
+          reload();
+        },
+        (failure: unknown) => {
+          message.textContent = actionErrorText(failure);
+          setBusy(button, false);
+        },
+      );
   });
 
   const children: Node[] = [
@@ -105,17 +116,17 @@ export function buildAuthorizePanel(
     ]),
   ];
   if (outOfLimit) {
-    children.push(el('p', { class: 'text-red-700', text: t.outOfLimitHelp }));
+    children.push(el('p', { class: 'text-danger', text: t.outOfLimitHelp }));
   }
   if (selects.size > 0) {
     children.push(
       el('h3', { class: 'font-medium', text: t.assignTitle }),
-      el('p', { class: 'text-xs text-slate-500', text: t.assignHelp }),
+      el('p', { class: 'text-xs text-muted', text: t.assignHelp }),
       assignments,
     );
   }
   children.push(button);
-  return el('section', { class: 'space-y-3 rounded bg-white p-4 shadow' }, children);
+  return el('section', { class: 'space-y-3 rounded-xl border bg-surface p-4 shadow-sm' }, children);
 }
 
 /** Accounting entries generated when the settlement was authorized. */

@@ -37,6 +37,8 @@ jobs:
       - run: bun run build
 
   e2e:
+    # Slow suite: only for main, both the pull requests into it and the pushes to it.
+    if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     needs: verify
     services:

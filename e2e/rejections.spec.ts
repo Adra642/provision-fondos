@@ -1,5 +1,6 @@
 import {
   button,
+  confirmed,
   createRequest,
   createSettlement,
   expect,
@@ -14,7 +15,7 @@ test('the area manager rejects a request for good', async ({ as }) => {
   const { id } = await createRequest();
   const manager = await as(USERS.manager);
   await manager.goto(`/solicitudes/${id}`);
-  await button(manager, 'Rechazar').click();
+  await confirmed(manager, 'Rechazar');
   await expect(fact(manager, 'Estado')).toHaveText('Rechazada');
   await expect(button(manager, 'Aprobar')).toHaveCount(0);
 });
@@ -25,7 +26,7 @@ test('a rejected settlement opens a new one for the requester', async ({ as }) =
 
   const control = await as(USERS.control);
   await control.goto(`/liquidaciones/${settlementId}`);
-  await button(control, 'Rechazar').click();
+  await confirmed(control, 'Rechazar');
   await expect(fact(control, 'Estado')).toHaveText('Rechazada');
 
   const requester = await as(USERS.requester);

@@ -30,6 +30,8 @@ interface Options {
   routes: Route[];
   container: HTMLElement;
   notFound: View;
+  /** Called after a screen is rendered, for example to mark it in the navigation. */
+  onRender?(): void;
 }
 
 const MAX_REDIRECTS = 5;
@@ -94,6 +96,7 @@ export function createRouter(options: Options): Router {
     options.container.replaceChildren();
     const view = matched?.route.view ?? options.notFound;
     cleanup = view(options.container, context);
+    options.onRender?.();
   };
 
   const onPopState = (): void => render(window.location.pathname);

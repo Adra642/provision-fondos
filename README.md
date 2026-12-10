@@ -9,6 +9,7 @@ Aplicación web para pedir anticipos de gastos y liquidarlos: el empleado solici
 - Ciclo de solicitud y de liquidación como tablas de transiciones, con observaciones, historial y rechazo.
 - Documentos con justificante (PDF, JPG o PNG, 5 MB) en almacenamiento privado y enlaces de 60 segundos.
 - Cierre con control de presupuesto, descuento por nómina o reembolso y asientos cuadrados.
+- Interfaz con barra lateral, tema claro y oscuro, e Inicio con lo pendiente, cuadro de mando y gráficos según el rol.
 - Bandeja, consultas, cuadro de mando y administración de usuarios, departamentos, presupuestos, catálogos y parámetros.
 
 ## En producción
@@ -51,6 +52,7 @@ bun run db:generate    # cliente de Prisma (repetir tras cambiar el esquema)
 bun run db:migrate     # aplica las migraciones
 bun run db:seed        # datos semilla
 bun run dev            # web en http://localhost:5173, API en http://localhost:3000
+bun run dev:demo       # igual, pero con sustituto local de Supabase y datos de prueba (necesita el PostgreSQL local; no toca ningún servicio real)
 ```
 
 Para **iniciar sesión** en local hace falta un proyecto Supabase propio: claves de firma JWT asimétricas, un bucket privado `justificantes` y, en `.env`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `SEED_PASSWORD`. Con esas variables, `db:seed` crea las cuentas de los usuarios base. Las pruebas no necesitan Supabase.
@@ -70,7 +72,7 @@ bun run build
 bun run docs           # referencia del código (JSDoc) en docs/api/
 ```
 
-Usa `bun run test`, no `bun test`. Las E2E arrancan su propia API, web, base de datos y un sustituto local de Supabase ([decisión 0018](docs/decisiones/0018-e2e-con-sustituto-local-de-supabase.md)): no usan `.env` ni tocan producción. CI (GitHub Actions) ejecuta todo en cada pull request. Lefthook ejecuta `check` y `typecheck` antes de cada commit.
+Usa `bun run test`, no `bun test`. Las E2E arrancan su propia API, web, base de datos y un sustituto local de Supabase ([decisión 0018](docs/decisiones/0018-e2e-con-sustituto-local-de-supabase.md)): no usan `.env` ni tocan producción. CI (GitHub Actions) ejecuta `check`, `typecheck`, `test` y `build` en cada pull request; las E2E solo en los pull requests hacia `main` y al subir cambios a `main`. Lefthook ejecuta `check` y `typecheck` antes de cada commit.
 
 ## Reiniciar los datos
 

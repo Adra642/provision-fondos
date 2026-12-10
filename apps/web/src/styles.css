@@ -1,1 +1,98 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic colors: views use these names, so a theme only has to redefine the variables. */
+@theme {
+  --color-canvas: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-subtle: #eef2f9;
+  --color-line: #dbe2ee;
+  --color-fg: #0f172a;
+  --color-muted: #52617a;
+  --color-accent: #1d4ed8;
+  --color-accent-strong: #1e40af;
+  --color-on-accent: #ffffff;
+  --color-nav: #0b1736;
+  --color-nav-fg: #c3cde6;
+  --color-danger: #b91c1c;
+  --color-success: #15803d;
+  --color-warning: #92400e;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-canvas: #0b1020;
+  --color-surface: #131a2e;
+  --color-subtle: #1c2540;
+  --color-line: #2b3656;
+  --color-fg: #e8ecf6;
+  --color-muted: #a3aec9;
+  --color-accent: #3b6fe8;
+  --color-accent-strong: #5b8af5;
+  --color-nav: #080d1c;
+  --color-danger: #fca5a5;
+  --color-success: #86efac;
+  --color-warning: #fcd34d;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+  }
+  input,
+  select,
+  textarea {
+    background-color: var(--color-surface);
+  }
+  input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+}
+
+button[aria-busy="true"] > svg:not(.spinner) {
+  display: none;
+}
+
+.toast {
+  animation: enter 220ms ease-out;
+}
+
+/* A newly rendered screen slides in; the router stays unaware of it. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+#view > * {
+  animation: enter 220ms ease-out;
+}
+
+/* Reduced motion must win over any utility class, hence !important. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: accessibility override */
+    animation-duration: 1ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: accessibility override */
+    transition-duration: 1ms !important;
+  }
+}

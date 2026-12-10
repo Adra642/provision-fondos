@@ -2,6 +2,8 @@ import { ApiRequestError } from '../api/client';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { ViewCleanup } from '../router/router';
+import { skeleton } from './skeleton';
+import { button } from './ui';
 
 /** True when the record does not exist or is outside the person's scope: retrying is useless. */
 const isHidden = (failure: unknown): boolean =>
@@ -19,9 +21,7 @@ export function loadInto<T>(
 ): ViewCleanup {
   let disposed = false;
   const reload = (): void => {
-    container.replaceChildren(
-      el('p', { class: 'p-6 text-slate-600', text: es.common.loading, attrs: { role: 'status' } }),
-    );
+    container.replaceChildren(skeleton());
     load().then(
       (data) => {
         if (disposed) return;
@@ -33,22 +33,18 @@ export function loadInto<T>(
         if (isHidden(failure)) {
           container.replaceChildren(
             el('p', {
-              class: 'p-6 text-red-700',
+              class: 'p-6 text-danger',
               text: es.common.notAccessible,
               attrs: { role: 'alert' },
             }),
           );
           return;
         }
-        const retry = el('button', {
-          class: 'underline',
-          text: es.common.retry,
-          attrs: { type: 'button' },
-        });
+        const retry = button(es.common.retry, { variant: 'secondary', size: 'sm', icon: 'retry' });
         retry.addEventListener('click', reload);
         container.replaceChildren(
           el('div', { class: 'p-6 space-y-2' }, [
-            el('p', { class: 'text-red-700', text: es.common.loadError, attrs: { role: 'alert' } }),
+            el('p', { class: 'text-danger', text: es.common.loadError, attrs: { role: 'alert' } }),
             retry,
           ]),
         );

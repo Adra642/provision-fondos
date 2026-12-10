@@ -1,6 +1,7 @@
 import { requestListSchema, settlementListSchema } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
+import { pageTitle } from '../../components/page';
 import { renderTable } from '../../components/table';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
@@ -17,7 +18,7 @@ export function inboxView(api: ApiClient): View {
     const body = el('div', { class: 'space-y-6' });
     container.append(
       el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.requests.inboxTitle }),
+        pageTitle(es.requests.inboxTitle, 'inbox'),
         body,
       ]),
     );

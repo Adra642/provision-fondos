@@ -8,7 +8,10 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatMoney } from '../../components/format';
 import { actionErrorText } from '../../components/messages';
+import { pageTitle } from '../../components/page';
 import { renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
+import { button } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -17,19 +20,18 @@ import { errorBox } from '../auth-form';
 /** Budget lines by department and year: edit amounts and open or close each breakdown. */
 export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
     const error = errorBox();
     const year = el('input', {
-      class: 'w-24 rounded border px-2 py-1',
+      class: 'w-24 rounded-lg border px-3 py-1.5',
       attrs: { id: 'period', type: 'number', min: '2000', max: '2100' },
     });
     year.value = String(new Date().getFullYear());
     const department = el('select', {
-      class: 'rounded border px-2 py-1',
+      class: 'rounded-lg border px-3 py-1.5',
       attrs: { id: 'budgetDepartment' },
     });
     department.append(el('option', { text: es.admin.chooseDepartment, attrs: { value: '' } }));
-    const body = el('div', {}, [el('p', { class: 'text-slate-600', text: es.admin.budgetHint })]);
+    const body = el('div', {}, [el('p', { class: 'text-muted', text: es.admin.budgetHint })]);
     api.get('/departments', departmentListSchema).then(
       (list) =>
         department.append(
@@ -59,9 +61,8 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
     ]);
     container.append(
       el('main', { class: 'mx-auto max-w-6xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.admin.budgets }),
+        pageTitle(es.admin.budgets, 'wallet'),
         controls,
-        message,
         error,
         body,
       ]),
@@ -73,7 +74,6 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
         period: year.value,
         departmentId: department.value,
       });
-      message.textContent = '';
       error.textContent = '';
       if (!query.success) {
         error.textContent = es.admin.budgetHint;
@@ -89,7 +89,7 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
           ),
         (target, rows, reload) => {
           const report = (ok: string | null, failure?: unknown) => {
-            message.textContent = ok ?? '';
+            if (ok) showToast(ok);
             error.textContent = failure ? actionErrorText(failure) : '';
           };
           target.append(
@@ -121,11 +121,7 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
         },
       );
     };
-    const load = el('button', {
-      class: 'rounded border px-3 py-1',
-      text: es.admin.load,
-      attrs: { type: 'button' },
-    });
+    const load = button(es.admin.load, { variant: 'secondary', size: 'sm', icon: 'search' });
     load.addEventListener('click', show);
     controls.append(load);
     return () => stop?.();
@@ -139,7 +135,7 @@ function amountCell(
 ): string | Node {
   if (!editable) return formatMoney(row[field]);
   const input = el('input', {
-    class: 'w-28 rounded border px-2 py-1 text-right',
+    class: 'w-28 rounded-lg border px-3 py-1.5 text-right',
     attrs: {
       type: 'text',
       inputmode: 'decimal',
@@ -157,15 +153,11 @@ function actions(
   report: (ok: string | null, failure?: unknown) => void,
   reload: () => void,
 ): HTMLElement {
-  const save = el('button', {
-    class: 'rounded bg-slate-900 px-2 py-1 text-white',
-    text: es.common.save,
-    attrs: { type: 'button' },
-  });
-  const toggle = el('button', {
-    class: 'ml-2 rounded border px-2 py-1',
-    text: row.periodStatus === 0 ? es.admin.close : es.admin.reopen,
-    attrs: { type: 'button' },
+  const save = button(es.common.save, { size: 'sm', icon: 'save' });
+  const toggle = button(row.periodStatus === 0 ? es.admin.close : es.admin.reopen, {
+    variant: 'secondary',
+    size: 'sm',
+    icon: 'ban',
   });
   save.addEventListener('click', () => {
     const tr = save.closest('tr');
@@ -204,5 +196,5 @@ function actions(
         (failure: unknown) => report(null, failure),
       );
   });
-  return el('div', {}, [save, toggle]);
+  return el('div', { class: 'flex gap-2' }, [save, toggle]);
 }

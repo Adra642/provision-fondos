@@ -6,21 +6,22 @@ import {
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { observationCard } from '../../components/observations';
+import { showToast } from '../../components/toast';
+import { buttonClass, inputClass, screenClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { cardClass, errorBox, primaryButton } from '../auth-form';
-
-const inputClass = 'mt-1 w-full rounded border border-slate-300 px-3 py-2';
+import { errorBox } from '../auth-form';
 
 function labelled(label: string, id: string, control: HTMLElement, hint?: string): HTMLElement {
   const children: (Node | string)[] = [
     el('label', { class: 'block text-sm font-medium', text: label, attrs: { for: id } }),
     control,
   ];
-  if (hint) children.push(el('p', { class: 'text-xs text-slate-500', text: hint }));
+  if (hint) children.push(el('p', { class: 'text-xs text-muted', text: hint }));
   return el('div', {}, children as Node[]);
 }
 
@@ -86,10 +87,11 @@ function buildForm(
 
   const error = errorBox();
   const submit = el('button', {
-    class: primaryButton,
+    class: buttonClass({ block: true }),
     text: es.requests.submit,
     attrs: { type: 'submit' },
   });
+  submit.prepend(icon('save'));
   const fields: HTMLElement[] = [
     labelled(es.requests.name, 'title', title),
     labelled(es.requests.description, 'description', description),
@@ -138,20 +140,23 @@ function buildForm(
       return;
     }
     error.textContent = '';
-    submit.disabled = true;
+    setBusy(submit, true);
     const send = current
       ? api.put(`/requests/${current.id}`, requestDetailSchema, parsed.data)
       : api.post('/requests', requestDetailSchema, parsed.data);
     send.then(
-      (saved) => navigate(`/solicitudes/${saved.id}`),
+      (saved) => {
+        showToast(es.toast.saved);
+        navigate(`/solicitudes/${saved.id}`);
+      },
       (failure: unknown) => {
         error.textContent = actionErrorText(failure);
-        submit.disabled = false;
+        setBusy(submit, false);
       },
     );
   });
 
-  return el('main', { class: cardClass }, [
+  return el('main', { class: screenClass }, [
     el('h1', {
       class: 'text-2xl font-semibold',
       text: mode === 'new' ? es.requests.newTitle : es.requests.editTitle,

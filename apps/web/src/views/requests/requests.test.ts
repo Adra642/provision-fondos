@@ -1,6 +1,7 @@
 import { fireEvent, getByLabelText, getByRole, getByText, queryByText } from '@testing-library/dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
+import { accept } from '../../test/dialog';
 import {
   createRecordingApi,
   requestDetailFixture,
@@ -158,6 +159,7 @@ describe('request detail', () => {
         : undefined,
     );
     fireEvent.click(getByRole(container, 'button', { name: es.actions.authorize }));
+    await accept();
     await settle();
     const text = getByRole(container, 'alert').textContent ?? '';
     expect(text).toContain(es.errors.insufficientBudget);

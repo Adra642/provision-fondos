@@ -8,7 +8,10 @@ import {
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
+import { pageTitle } from '../../components/page';
 import { type Column, renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
+import { button, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -17,13 +20,11 @@ import { errorBox } from '../auth-form';
 /** Administration of people: department, administrator flag, active flag and re-hire. */
 export function adminUsersView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
     const error = errorBox();
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-6xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.admin.users }),
-        message,
+        pageTitle(es.admin.users, 'users'),
         error,
         body,
       ]),
@@ -34,7 +35,7 @@ export function adminUsersView(api: ApiClient): View {
     });
     return loadInto(body, load, (target, data, reload) => {
       const report = (ok: string | null, failure?: unknown) => {
-        message.textContent = ok ?? '';
+        if (ok) showToast(ok);
         error.textContent = failure ? actionErrorText(failure) : '';
       };
       target.append(
@@ -63,7 +64,7 @@ function columns(
         const select = el(
           'select',
           {
-            class: 'rounded border px-2 py-1',
+            class: 'rounded-lg border px-3 py-1.5',
             attrs: { 'aria-label': `${es.admin.department} ${u.email}` },
           },
           [
@@ -113,24 +114,16 @@ function actionsCell(
   report: (ok: string | null, failure?: unknown) => void,
   reload: () => void,
 ): HTMLElement {
-  const save = el('button', {
-    class: 'rounded bg-slate-900 px-2 py-1 text-white',
-    text: es.common.save,
-    attrs: { type: 'button' },
-  });
-  const rehire = el('button', {
-    class: 'ml-2 rounded border px-2 py-1',
-    text: es.admin.rehire,
-    attrs: { type: 'button' },
-  });
-  const cell = el('div', {}, [save, rehire]);
+  const save = button(es.common.save, { size: 'sm', icon: 'save' });
+  const rehire = button(es.admin.rehire, { variant: 'secondary', size: 'sm', icon: 'userCheck' });
+  const cell = el('div', { class: 'flex gap-2' }, [save, rehire]);
 
   save.addEventListener('click', () => {
     const rowEl = save.closest('tr');
     const select = rowEl?.querySelector('select');
     const boxes = rowEl?.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
     if (!select || !boxes || boxes.length < 2) return;
-    save.disabled = true;
+    setBusy(save, true);
     const departmentId = select.value === '' ? null : Number(select.value);
     api
       .patch(`/users/${user.id}`, userSchema, {
@@ -145,13 +138,13 @@ function actionsCell(
         },
         (failure: unknown) => {
           report(null, failure);
-          save.disabled = false;
+          setBusy(save, false);
         },
       );
   });
 
   rehire.addEventListener('click', () => {
-    rehire.disabled = true;
+    setBusy(rehire, true);
     api.post(`/users/${user.id}/rehire`, userSchema).then(
       () => {
         report(es.admin.rehireDone);
@@ -159,7 +152,7 @@ function actionsCell(
       },
       (failure: unknown) => {
         report(null, failure);
-        rehire.disabled = false;
+        setBusy(rehire, false);
       },
     );
   });

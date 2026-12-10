@@ -2,6 +2,8 @@ import { Role } from '@provision/shared';
 import { createApiClient } from './api/client';
 import type { AuthService } from './auth/auth';
 import { renderHeader } from './components/header';
+import { skeleton } from './components/skeleton';
+import { watchServerWakeUp } from './components/wake';
 import { el } from './dom';
 import { es } from './i18n/es';
 import { createGuards } from './router/guards';
@@ -13,6 +15,7 @@ import { adminDepartmentsView } from './views/admin/departments';
 import { adminIndexView } from './views/admin/index';
 import { adminParametersView } from './views/admin/parameters';
 import { adminUsersView } from './views/admin/users';
+import { homeView } from './views/home/home';
 import { loginView } from './views/login';
 import { registerView } from './views/register';
 import { reportsView } from './views/reports/reports';
@@ -24,7 +27,6 @@ import { inboxView } from './views/settlements/inbox';
 import { settlementListView } from './views/settlements/list';
 import {
   forbiddenView,
-  homeView,
   inactiveView,
   notFoundView,
   pendingView,
@@ -52,9 +54,9 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
   const session = createSessionController(deps.auth, api);
   const guards = createGuards(() => session.store.get());
 
-  const header = el('header', { class: 'border-b bg-white' });
-  const main = el('div', { attrs: { id: 'view' } });
-  container.replaceChildren(header, main);
+  const header = el('header', { class: 'border-b bg-surface' });
+  const main = el('div', { class: 'min-w-0 flex-1', attrs: { id: 'view' } });
+  container.replaceChildren(el('div', { class: 'min-h-screen' }, [header, main]));
 
   const getMe = () => {
     const state = session.store.get();
@@ -112,7 +114,7 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
       guards: [guards.hasRole(Role.AreaManager, Role.Control, Role.Treasury)],
     },
     { path: '/consultas', view: reportsView(api), guards: [guards.hasRole(...BUSINESS_ROLES)] },
-    { path: '/admin', view: adminIndexView, guards: [guards.hasRole(Role.Admin)] },
+    { path: '/admin', view: adminIndexView(api), guards: [guards.hasRole(Role.Admin)] },
     {
       path: '/admin/catalogos',
       view: adminCatalogsView(api),
@@ -136,17 +138,23 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
     },
     {
       path: '/',
-      view: homeView(getMe),
+      view: homeView(api, getMe),
       guards: [
         guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Treasury, Role.Admin),
       ],
     },
   ];
-  const router = createRouter({ routes, container: main, notFound: notFoundView });
+  const router = createRouter({
+    routes,
+    container: main,
+    notFound: notFoundView,
+    onRender: () => paint(),
+  });
 
   const paint = (): void =>
     renderHeader(header, session.store.get(), {
       routeExists: (path) => router.has(path),
+      currentPath: window.location.pathname,
       onSignOut: () => void session.signOut(),
     });
 
@@ -159,10 +167,14 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
   });
 
   document.title = es.app.title;
+  const doFetch = deps.fetchImpl ?? fetch;
+  const stopWakeUp = watchServerWakeUp(container, () => doFetch(`${deps.apiBaseUrl}/health`));
+  main.append(skeleton());
   await session.init();
   paint();
   router.start();
   return () => {
+    stopWakeUp();
     unsubscribe();
     session.dispose();
     router.stop();

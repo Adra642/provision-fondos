@@ -2,12 +2,14 @@ import { type RequestSummary, requestListSchema } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatDate, formatMoney } from '../../components/format';
+import { icon } from '../../components/icons';
+import { pageTitle } from '../../components/page';
 import { requestStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
+import { buttonClass, linkClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { linkClass } from '../auth-form';
 
 /** Table columns shared by the request list and the inbox. */
 export const requestColumns: Column<RequestSummary>[] = [
@@ -32,15 +34,14 @@ export function requestListView(
   return (container) => {
     const title = options.inbox ? es.requests.inboxTitle : es.requests.title;
     const header = el('div', { class: 'flex items-center justify-between' }, [
-      el('h1', { class: 'text-2xl font-semibold', text: title }),
+      pageTitle(title, 'request'),
     ]);
     if (!options.inbox && options.canCreate()) {
       header.append(
-        el('a', {
-          class: 'rounded bg-slate-900 px-4 py-2 text-white',
-          text: es.requests.newButton,
-          attrs: { href: '/solicitudes/nueva' },
-        }),
+        el('a', { class: buttonClass(), attrs: { href: '/solicitudes/nueva' } }, [
+          icon('add'),
+          es.requests.newButton,
+        ]),
       );
     }
     const body = el('div');
