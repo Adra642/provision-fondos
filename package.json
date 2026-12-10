@@ -15,6 +15,7 @@
     "test": "bun run --filter '!@provision/e2e' test",
     "test:e2e": "bun run --cwd e2e test",
     "build": "bun run build:shared && bun run build:api && bun run build:web",
+    "docs": "typedoc",
     "build:shared": "bun run --cwd packages/shared build",
     "build:api": "bun run --cwd apps/api build",
     "build:web": "bun run --cwd apps/web build",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@biomejs/biome": "latest",
     "lefthook": "latest",
+    "typedoc": "^0.28.20",
     "typescript": "^6"
   }
 }

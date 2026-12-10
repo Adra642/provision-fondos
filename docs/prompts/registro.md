@@ -215,3 +215,19 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-09T00:03:48.908Z
 
 > push it, open the PR and merge
+
+### 2026-12-10T10:39:15.597Z
+
+> Start the 6th phase, ask me if you need something or a previous config
+
+### 2026-12-10T10:43:05.464Z
+
+> Continue with the 6th phase
+
+## Fase 6: E2E, documentación y ensayo (10 de diciembre)
+
+- **Objetivo:** cubrir los flujos clave con pruebas E2E, documentar y preparar la exposición, sin funciones nuevas.
+- **Prompt clave:** "Start the 6th phase, ask me if you need something or a previous config". El asistente preguntó cómo ejecutar las E2E con `.env.test` vacío; se eligió un sustituto local de Supabase (decisión 0018).
+- **Generado:** 19 pruebas Playwright (registro, ciclo completo, observaciones, rechazos, anulación, descuento y reembolso, acceso denegado, administración), job de CI con PostgreSQL, README, `docs/permisos.md`, `docs/demo.md` y TypeDoc (`bun run docs`).
+- **Corregido durante la fase:** las E2E encontraron que tras "Devolver al solicitante" o "Revertir a edición" la pantalla mostraba "sin acceso" aunque la acción había funcionado; ahora vuelve al listado. Algunas pruebas tenían localizadores o expectativas erróneas (dos elementos `status`; 404 y no 409 para lo que está fuera de ámbito).
+- **Revisión de seguridad:** secretos, `innerHTML`, RLS, CORS y acceso sin token; resultado en `docs/permisos.md`.
