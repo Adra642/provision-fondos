@@ -88,7 +88,7 @@ bun run db:reset-data -- --confirm --allow-remote   # base de datos remota
 ## Despliegue
 
 - **Web:** Vercel, directorio raíz `apps/web` (ver `apps/web/vercel.json`).
-- **API:** Render con el `Dockerfile` de la raíz y `render.yaml`; aplica las migraciones al arrancar ([decisión 0012](docs/decisiones/0012-api-sobre-bun-y-docker-en-render.md)).
+- **API:** Render con el `Dockerfile` de la raíz y `render.yaml`; aplica las migraciones al arrancar ([decisión 0012](docs/decisiones/0012-api-sobre-bun-y-docker-en-render.md)). Despliega `main` cuando la CI pasa ([decisión 0024](docs/decisiones/0024-despliegue-optimizado.md)).
 - **Datos y autenticación:** Supabase, con RLS activado en todas las tablas y sin políticas.
 
 Variables: ver `.env.example`. La clave secreta de Supabase y `DATABASE_URL` solo existen en la API.
