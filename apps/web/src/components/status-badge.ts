@@ -11,11 +11,17 @@ const COLORS: Record<number, string> = {
   6: 'bg-zinc-500/15 text-zinc-800 dark:text-zinc-200',
 };
 
-function badge(status: number, text: string): HTMLElement {
+/** A small coloured label, with an optional explanation on hover. */
+export function pill(text: string, colors = '', help?: string): HTMLElement {
   return el('span', {
-    class: `rounded px-2 py-0.5 text-xs font-medium ${COLORS[status] ?? COLORS[0]}`,
+    class: `rounded px-2 py-0.5 text-xs font-medium ${colors}`,
     text,
+    ...(help && { attrs: { title: help } }),
   });
+}
+
+function badge(status: number, text: string): HTMLElement {
+  return pill(text, COLORS[status] ?? COLORS[0]);
 }
 
 /** Colored label of a request status. */

@@ -1,11 +1,15 @@
-import { type CredentialsProblem, credentialsSchema } from '@provision/shared';
+import { credentialsSchema } from '@provision/shared';
 import type { AuthResult, AuthService, OAuthProvider } from '../auth/auth';
+import { errorBox, showError } from '../components/feedback';
+import { form } from '../components/form';
 import { githubLogo, googleLogo, icon } from '../components/icons';
-import { button, linkClass, screenClass, setBusy } from '../components/ui';
+import { title } from '../components/page';
+import { linkLine, screen } from '../components/screen';
+import { button, linkClass } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
-import { errorBox, fieldRow, showError } from './auth-form';
+import { attempt, fieldRow, validationText } from './auth-form';
 
 /** Login screen: email and password, Google and GitHub. On success the session store redirects. */
 export function loginView(auth: AuthService): View {
@@ -24,15 +28,32 @@ export function loginView(auth: AuthService): View {
     });
     const error = errorBox();
     const submit = button(es.login.submit, { type: 'submit', icon: 'login', block: true });
-    const form = el('form', { class: 'space-y-4', attrs: { novalidate: '' } }, [
-      email.row,
-      password.row,
-      el('p', { class: 'text-right text-sm' }, [
-        el('a', { class: linkClass, text: es.login.forgot, attrs: { href: '/recuperar' } }),
-      ]),
-      error,
-      submit,
-    ]);
+    const submitCredentials = (): void => {
+      showError(error, '');
+      markInvalid(false);
+      const parsed = credentialsSchema.safeParse({
+        email: email.input.value,
+        password: password.input.value,
+      });
+      if (!parsed.success) {
+        showError(error, validationText(parsed.error));
+        return;
+      }
+      void run(() => auth.signInWithPassword(parsed.data.email, parsed.data.password));
+    };
+    const credentials = form(
+      'space-y-4',
+      [
+        email.row,
+        password.row,
+        el('p', { class: 'text-right text-sm' }, [
+          el('a', { class: linkClass, text: es.login.forgot, attrs: { href: '/recuperar' } }),
+        ]),
+        error,
+        submit,
+      ],
+      submitCredentials,
+    );
 
     const inputs = [email.input, password.input];
     const markInvalid = (invalid: boolean): void => {
@@ -50,31 +71,7 @@ export function loginView(auth: AuthService): View {
       if (wrong) password.input.select();
     };
 
-    const run = async (action: () => Promise<AuthResult>): Promise<void> => {
-      setBusy(submit, true);
-      try {
-        show(await action());
-      } catch {
-        show({ ok: false, error: 'unknown' });
-      } finally {
-        setBusy(submit, false);
-      }
-    };
-
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      showError(error, '');
-      markInvalid(false);
-      const parsed = credentialsSchema.safeParse({
-        email: email.input.value,
-        password: password.input.value,
-      });
-      if (!parsed.success) {
-        showError(error, es.validation[parsed.error.issues[0]?.message as CredentialsProblem]);
-        return;
-      }
-      void run(() => auth.signInWithPassword(parsed.data.email, parsed.data.password));
-    });
+    const run = (action: () => Promise<AuthResult>): Promise<void> => attempt(submit, action, show);
 
     const oauthButton = (provider: OAuthProvider, text: string, logo: SVGElement) => {
       const control = button(text, { variant: 'secondary', block: true });
@@ -83,22 +80,17 @@ export function loginView(auth: AuthService): View {
       return control;
     };
 
+    const header = el('div', { class: 'flex items-center gap-3' }, [
+      el('span', { class: 'rounded-xl bg-accent p-2 text-on-accent' }, [icon('wallet', 'size-6')]),
+      title(es.login.title),
+    ]);
     container.append(
-      el('main', { class: screenClass }, [
-        el('div', { class: 'flex items-center gap-3' }, [
-          el('span', { class: 'rounded-xl bg-accent p-2 text-on-accent' }, [
-            icon('wallet', 'size-6'),
-          ]),
-          el('h1', { class: 'text-2xl font-semibold', text: es.login.title }),
-        ]),
-        form,
+      screen(header, [
+        credentials,
         el('p', { class: 'text-center text-sm text-muted', text: es.login.or }),
         oauthButton('google', es.login.google, googleLogo()),
         oauthButton('github', es.login.github, githubLogo()),
-        el('p', { class: 'text-sm' }, [
-          `${es.login.noAccount} `,
-          el('a', { class: linkClass, text: es.login.registerLink, attrs: { href: '/registro' } }),
-        ]),
+        linkLine(es.login.registerLink, '/registro', es.login.noAccount),
       ]),
     );
     return undefined;

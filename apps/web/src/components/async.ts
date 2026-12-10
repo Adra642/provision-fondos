@@ -2,6 +2,7 @@ import { ApiRequestError } from '../api/client';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { ViewCleanup } from '../router/router';
+import { errorBox, showError } from './feedback';
 import { skeleton } from './skeleton';
 import { button } from './ui';
 
@@ -30,23 +31,13 @@ export function loadInto<T>(
       },
       (failure: unknown) => {
         if (disposed) return;
-        if (isHidden(failure)) {
-          container.replaceChildren(
-            el('p', {
-              class: 'p-6 text-danger',
-              text: es.common.notAccessible,
-              attrs: { role: 'alert' },
-            }),
-          );
-          return;
-        }
+        const error = errorBox();
+        const hidden = isHidden(failure);
+        showError(error, hidden ? es.common.notAccessible : es.common.loadError);
         const retry = button(es.common.retry, { variant: 'secondary', size: 'sm', icon: 'retry' });
         retry.addEventListener('click', reload);
         container.replaceChildren(
-          el('div', { class: 'p-6 space-y-2' }, [
-            el('p', { class: 'text-danger', text: es.common.loadError, attrs: { role: 'alert' } }),
-            retry,
-          ]),
+          el('div', { class: 'space-y-2 p-6' }, [error, ...(hidden ? [] : [retry])]),
         );
       },
     );

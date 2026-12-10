@@ -1,45 +1,36 @@
 import {
   type Department,
   departmentListSchema,
+  PersonStatus,
   type User,
   userListSchema,
   userSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { runAction } from '../../components/action';
 import { loadInto } from '../../components/async';
-import { actionErrorText } from '../../components/messages';
-import { pageTitle } from '../../components/page';
-import { type Column, renderTable } from '../../components/table';
-import { showToast } from '../../components/toast';
-import { button, setBusy } from '../../components/ui';
+import { errorBox } from '../../components/feedback';
+import { checkbox, select } from '../../components/form';
+import { page, pageTitle } from '../../components/page';
+import { type Column, perRow, renderTable } from '../../components/table';
+import { button, cellClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox } from '../auth-form';
 
 /** Administration of people: department, administrator flag and active flag. */
 export function adminUsersView(api: ApiClient): View {
   return (container) => {
     const error = errorBox();
     const body = el('div');
-    container.append(
-      el('main', { class: 'mx-auto max-w-6xl space-y-4 p-6' }, [
-        pageTitle(es.admin.users, 'users'),
-        error,
-        body,
-      ]),
-    );
+    container.append(page('max-w-6xl', [pageTitle(es.admin.users, 'users'), error, body]));
     const load = async () => ({
       users: await api.get('/users', userListSchema),
       departments: await api.get('/departments', departmentListSchema),
     });
     return loadInto(body, load, (target, data, reload) => {
-      const report = (ok: string | null, failure?: unknown) => {
-        if (ok) showToast(ok);
-        error.textContent = failure ? actionErrorText(failure) : '';
-      };
       target.append(
-        renderTable(columns(api, data.departments, report, reload), data.users, es.admin.empty),
+        renderTable(columns(api, data.departments, error, reload), data.users, es.admin.empty),
       );
     });
   };
@@ -48,9 +39,42 @@ export function adminUsersView(api: ApiClient): View {
 function columns(
   api: ApiClient,
   departments: Department[],
-  report: (ok: string | null, failure?: unknown) => void,
+  error: HTMLElement,
   reload: () => void,
 ): Column<User>[] {
+  const choices = departments.map((d) => ({ value: d.id, label: d.name }));
+  const controls = perRow((u: User) => ({
+    department: select(
+      es.admin.noDepartment,
+      choices,
+      { 'aria-label': `${es.admin.department} ${u.email}` },
+      u.departmentId === null ? '' : String(u.departmentId),
+      cellClass,
+    ),
+    isAdmin: checkbox(`${es.admin.isAdmin} ${u.email}`, u.isAdmin),
+    active: checkbox(`${es.admin.active} ${u.email}`, u.status === PersonStatus.Active),
+  }));
+
+  const saveButton = (user: User): HTMLElement => {
+    const save = button(es.common.save, { size: 'sm', icon: 'save' });
+    save.addEventListener('click', () => {
+      const { department, isAdmin, active } = controls(user);
+      runAction({
+        call: () =>
+          api.patch(`/users/${user.id}`, userSchema, {
+            departmentId: department.value === '' ? null : Number(department.value),
+            isAdmin: isAdmin.checked,
+            status: active.checked ? PersonStatus.Active : PersonStatus.Inactive,
+          }),
+        error,
+        busy: save,
+        success: es.admin.saved,
+        done: reload,
+      });
+    });
+    return el('div', { class: 'flex gap-2' }, [save]);
+  };
+
   return [
     { header: es.admin.email, cell: (u) => u.email },
     {
@@ -58,88 +82,9 @@ function columns(
       cell: (u) =>
         [u.firstName, u.lastName1, u.lastName2].filter(Boolean).join(' ') || es.common.none,
     },
-    {
-      header: es.admin.department,
-      cell: (u) => {
-        const select = el(
-          'select',
-          {
-            class: 'rounded-lg border px-3 py-1.5',
-            attrs: { 'aria-label': `${es.admin.department} ${u.email}` },
-          },
-          [
-            el('option', { text: es.admin.noDepartment, attrs: { value: '' } }),
-            ...departments.map((d) =>
-              el('option', { text: d.name, attrs: { value: String(d.id) } }),
-            ),
-          ],
-        );
-        select.value = u.departmentId === null ? '' : String(u.departmentId);
-        return select;
-      },
-    },
-    {
-      header: es.admin.isAdmin,
-      cell: (u) =>
-        el('input', {
-          attrs: {
-            type: 'checkbox',
-            'aria-label': `${es.admin.isAdmin} ${u.email}`,
-            ...(u.isAdmin ? { checked: '' } : {}),
-          },
-        }),
-    },
-    {
-      header: es.admin.active,
-      cell: (u) =>
-        el('input', {
-          attrs: {
-            type: 'checkbox',
-            'aria-label': `${es.admin.active} ${u.email}`,
-            ...(u.status === 0 ? { checked: '' } : {}),
-          },
-        }),
-    },
-    {
-      header: es.common.actions,
-      cell: (u) => actionsCell(api, u, report, reload),
-    },
+    { header: es.admin.department, cell: (u) => controls(u).department },
+    { header: es.admin.isAdmin, cell: (u) => controls(u).isAdmin },
+    { header: es.admin.active, cell: (u) => controls(u).active },
+    { header: es.common.actions, cell: saveButton },
   ];
-}
-
-function actionsCell(
-  api: ApiClient,
-  user: User,
-  report: (ok: string | null, failure?: unknown) => void,
-  reload: () => void,
-): HTMLElement {
-  const save = button(es.common.save, { size: 'sm', icon: 'save' });
-  const cell = el('div', { class: 'flex gap-2' }, [save]);
-
-  save.addEventListener('click', () => {
-    const rowEl = save.closest('tr');
-    const select = rowEl?.querySelector('select');
-    const boxes = rowEl?.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
-    if (!select || !boxes || boxes.length < 2) return;
-    setBusy(save, true);
-    const departmentId = select.value === '' ? null : Number(select.value);
-    api
-      .patch(`/users/${user.id}`, userSchema, {
-        departmentId,
-        isAdmin: boxes[0]?.checked ?? false,
-        status: boxes[1]?.checked ? 0 : 1,
-      })
-      .then(
-        () => {
-          report(es.admin.saved);
-          reload();
-        },
-        (failure: unknown) => {
-          report(null, failure);
-          setBusy(save, false);
-        },
-      );
-  });
-
-  return cell;
 }

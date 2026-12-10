@@ -9,57 +9,32 @@ import {
   expenseTypeSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { runAction } from '../../components/action';
 import { loadInto } from '../../components/async';
+import { errorBox, showError } from '../../components/feedback';
+import { checkbox, field, form, input } from '../../components/form';
 import { icon } from '../../components/icons';
-import { actionErrorText } from '../../components/messages';
-import { pageTitle } from '../../components/page';
-import { renderTable } from '../../components/table';
-import { showToast } from '../../components/toast';
-import { button, cardClass, inputClass } from '../../components/ui';
+import { page, pageTitle } from '../../components/page';
+import { perRow, renderTable } from '../../components/table';
+import { button, cardClass, cellClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox, showError } from '../auth-form';
 
 const c = es.catalogs;
-const cellClass = 'w-full rounded-lg border px-3 py-1.5';
+const cellInput = (label: string, value: string): HTMLInputElement =>
+  input({ 'aria-label': label }, value, `w-full ${cellClass}`);
 
-function textInput(label: string, value = ''): HTMLInputElement {
-  const input = el('input', { class: cellClass, attrs: { type: 'text', 'aria-label': label } });
-  input.value = value;
-  return input;
-}
-
-function checkbox(label: string, checked: boolean, disabled = false): HTMLInputElement {
-  const input = el('input', {
-    class: 'size-4 accent-blue-700',
-    attrs: { type: 'checkbox', 'aria-label': label },
-  });
-  input.checked = checked;
-  input.disabled = disabled;
-  return input;
-}
+const tableCheckbox = (label: string, checked: boolean): HTMLInputElement =>
+  checkbox(label, checked, 'size-4 accent-blue-700');
 
 const saveButton = (): HTMLButtonElement =>
   button(es.common.save, { variant: 'secondary', size: 'sm', icon: 'save' });
 
 /** A labelled field of the "new type" forms, with an optional hint under it. */
-function field(
-  id: string,
-  label: string,
-  hint?: string,
-  extra = '',
-): {
-  row: HTMLElement;
-  input: HTMLInputElement;
-} {
-  const input = el('input', { class: inputClass, attrs: { id, type: 'text' } });
-  const row = el('div', { class: extra }, [
-    el('label', { class: 'block text-sm font-medium', text: label, attrs: { for: id } }),
-    input,
-    ...(hint ? [el('p', { class: 'mt-1 text-xs text-muted', text: hint })] : []),
-  ]);
-  return { row, input };
+function newField(id: string, label: string, hint?: string, extra = '') {
+  const control = input({ id });
+  return { row: field(label, id, control, { hint, class: extra }), input: control };
 }
 
 const option = (control: HTMLInputElement, label: string): HTMLElement =>
@@ -74,23 +49,25 @@ function newTypeForm(
   title: string,
   fields: HTMLElement[],
   error: HTMLElement,
-  submit: () => void,
+  submit: (pressed: HTMLButtonElement) => void,
 ): HTMLElement {
-  const form = el('form', { class: `${cardClass} space-y-3`, attrs: { novalidate: '' } }, [
-    el('h3', { class: 'flex items-center gap-2 font-medium' }, [
-      icon('add', 'size-5 shrink-0 text-accent'),
-      title,
-    ]),
-    el('div', { class: 'grid gap-3 sm:grid-cols-2' }, fields),
-    error,
-    el('div', { class: 'flex justify-end' }, [button(c.add, { type: 'submit', icon: 'add' })]),
-  ]);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    showError(error, '');
-    submit();
-  });
-  return form;
+  const add = button(c.add, { type: 'submit', icon: 'add' });
+  return form(
+    `${cardClass} space-y-3`,
+    [
+      el('h3', { class: 'flex items-center gap-2 font-medium' }, [
+        icon('add', 'size-5 shrink-0 text-accent'),
+        title,
+      ]),
+      el('div', { class: 'grid gap-3 sm:grid-cols-2' }, fields),
+      error,
+      el('div', { class: 'flex justify-end' }, [add]),
+    ],
+    () => {
+      showError(error, '');
+      submit(add);
+    },
+  );
 }
 
 /** Administration of document types and expense types. Nothing is deleted. */
@@ -100,7 +77,7 @@ export function adminCatalogsView(api: ApiClient): View {
     const documents = el('div', { class: 'space-y-3' });
     const expenses = el('div', { class: 'space-y-3' });
     container.append(
-      el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
+      page('max-w-5xl', [
         pageTitle(c.title, 'tags'),
         error,
         el('h2', { class: 'pt-2 text-xl font-medium', text: c.documentTypes }),
@@ -109,20 +86,16 @@ export function adminCatalogsView(api: ApiClient): View {
         expenses,
       ]),
     );
-    const report = (ok: string | null, failure?: unknown): void => {
-      if (ok) showToast(ok);
-      error.textContent = failure ? actionErrorText(failure) : '';
-    };
     const stops = [
       loadInto(
         documents,
         () => api.get('/document-types', documentTypeListSchema),
-        (target, rows, reload) => target.append(...documentSection(api, rows, report, reload)),
+        (target, rows, reload) => target.append(...documentSection(api, rows, error, reload)),
       ),
       loadInto(
         expenses,
         () => api.get('/expense-types', expenseTypeListSchema),
-        (target, rows, reload) => target.append(...expenseSection(api, rows, report, reload)),
+        (target, rows, reload) => target.append(...expenseSection(api, rows, error, reload)),
       ),
     ];
     return () => {
@@ -131,58 +104,65 @@ export function adminCatalogsView(api: ApiClient): View {
   };
 }
 
-type Report = (ok: string | null, failure?: unknown) => void;
-
 function documentSection(
   api: ApiClient,
   rows: DocumentTypeView[],
-  report: Report,
+  pageError: HTMLElement,
   reload: () => void,
 ): Node[] {
+  const saved = { success: es.admin.saved, done: reload };
+  const controls = perRow((r: DocumentTypeView) => {
+    const flag = (label: string, checked: boolean) => {
+      const control = tableCheckbox(`${label} ${r.name}`, checked);
+      control.disabled = r.inUse;
+      return control;
+    };
+    return {
+      name: cellInput(`${c.name} ${r.id}`, r.name),
+      hasVat: flag(c.hasVat, r.hasVat),
+      isRefund: flag(c.isRefund, r.isRefund),
+    };
+  });
   const table = renderTable(
     [
-      { header: c.name, cell: (r: DocumentTypeView) => nameField(r) },
-      { header: c.hasVat, cell: (r) => flag(r, 'hasVat') },
-      { header: c.isRefund, cell: (r) => flag(r, 'isRefund') },
+      { header: c.name, cell: (r: DocumentTypeView) => controls(r).name },
+      { header: c.hasVat, cell: (r) => controls(r).hasVat },
+      { header: c.isRefund, cell: (r) => controls(r).isRefund },
       { header: c.inUse, cell: (r) => (r.inUse ? es.common.yes : es.common.no) },
       {
         header: es.common.actions,
         cell: (r) => {
-          const button = saveButton();
-          button.addEventListener('click', () => {
-            const tr = button.closest('tr');
-            const name = tr?.querySelector<HTMLInputElement>('input[type=text]')?.value ?? r.name;
-            const checks = tr?.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
-            api
-              .patch(`/document-types/${r.id}`, documentTypeSchema, {
-                name,
-                hasVat: checks?.[0]?.checked ?? r.hasVat,
-                isRefund: checks?.[1]?.checked ?? r.isRefund,
-              })
-              .then(
-                () => {
-                  report(es.admin.saved);
-                  reload();
-                },
-                (failure: unknown) => report(null, failure),
-              );
+          const save = saveButton();
+          save.addEventListener('click', () => {
+            const { name, hasVat, isRefund } = controls(r);
+            runAction({
+              call: () =>
+                api.patch(`/document-types/${r.id}`, documentTypeSchema, {
+                  name: name.value,
+                  hasVat: hasVat.checked,
+                  isRefund: isRefund.checked,
+                }),
+              error: pageError,
+              busy: save,
+              ...saved,
+            });
           });
-          return button;
+          return save;
         },
       },
     ],
     rows,
     es.admin.empty,
   );
-  const name = field('newDocumentType', c.newDocumentType, undefined, 'sm:col-span-2');
-  const hasVat = checkbox(c.hasVat, false);
-  const isRefund = checkbox(c.isRefund, false);
+  const name = newField('newDocumentType', c.newDocumentType, undefined, 'sm:col-span-2');
+  const hasVat = tableCheckbox(c.hasVat, false);
+  const isRefund = tableCheckbox(c.isRefund, false);
   const error = errorBox();
-  const form = newTypeForm(
+  const creation = newTypeForm(
     c.newDocumentType,
     [name.row, option(hasVat, c.hasVat), option(isRefund, c.isRefund)],
     error,
-    () => {
+    (pressed) => {
       const parsed = documentTypeInputSchema.safeParse({
         name: name.input.value,
         hasVat: hasVat.checked,
@@ -192,90 +172,77 @@ function documentSection(
         showError(error, c.nameRequired);
         return;
       }
-      api.post('/document-types', documentTypeSchema, parsed.data).then(
-        () => {
-          report(es.admin.saved);
-          reload();
-        },
-        (failure: unknown) => showError(error, actionErrorText(failure)),
-      );
+      runAction({
+        call: () => api.post('/document-types', documentTypeSchema, parsed.data),
+        error,
+        busy: pressed,
+        ...saved,
+      });
     },
   );
-  return [table, el('p', { class: 'text-xs text-muted', text: c.usedHelp }), form];
-}
-
-function nameField(row: DocumentTypeView): Node {
-  return textInput(`${c.name} ${row.id}`, row.name);
-}
-
-function flag(row: DocumentTypeView, field: 'hasVat' | 'isRefund'): Node {
-  const label = field === 'hasVat' ? c.hasVat : c.isRefund;
-  return checkbox(`${label} ${row.name}`, row[field], row.inUse);
+  return [table, el('p', { class: 'text-xs text-muted', text: c.usedHelp }), creation];
 }
 
 function expenseSection(
   api: ApiClient,
   rows: ExpenseTypeView[],
-  report: Report,
+  pageError: HTMLElement,
   reload: () => void,
 ): Node[] {
+  const saved = { success: es.admin.saved, done: reload };
+  const controls = perRow((r: ExpenseTypeView) => ({
+    name: cellInput(`${c.name} ${r.id}`, r.name),
+    accountCode: cellInput(`${c.accountCode} ${r.name}`, r.accountCode),
+    defaultDescription: cellInput(`${c.defaultDescription} ${r.name}`, r.defaultDescription ?? ''),
+    active: tableCheckbox(`${c.active} ${r.name}`, r.active),
+  }));
   const table = renderTable(
     [
-      { header: c.name, cell: (r: ExpenseTypeView) => textInput(`${c.name} ${r.id}`, r.name) },
-      {
-        header: c.accountCode,
-        cell: (r) => textInput(`${c.accountCode} ${r.name}`, r.accountCode),
-      },
-      {
-        header: c.defaultDescription,
-        cell: (r) => textInput(`${c.defaultDescription} ${r.name}`, r.defaultDescription ?? ''),
-      },
-      { header: c.active, cell: (r) => checkbox(`${c.active} ${r.name}`, r.active) },
+      { header: c.name, cell: (r: ExpenseTypeView) => controls(r).name },
+      { header: c.accountCode, cell: (r) => controls(r).accountCode },
+      { header: c.defaultDescription, cell: (r) => controls(r).defaultDescription },
+      { header: c.active, cell: (r) => controls(r).active },
       {
         header: es.common.actions,
         cell: (r) => {
-          const button = saveButton();
-          button.addEventListener('click', () => {
-            const tr = button.closest('tr');
-            const texts = tr?.querySelectorAll<HTMLInputElement>('input[type=text]');
-            api
-              .patch(`/expense-types/${r.id}`, expenseTypeSchema, {
-                name: texts?.[0]?.value ?? r.name,
-                accountCode: texts?.[1]?.value ?? r.accountCode,
-                defaultDescription: texts?.[2]?.value ?? '',
-                active:
-                  tr?.querySelector<HTMLInputElement>('input[type=checkbox]')?.checked ?? r.active,
-              })
-              .then(
-                () => {
-                  report(es.admin.saved);
-                  reload();
-                },
-                (failure: unknown) => report(null, failure),
-              );
+          const save = saveButton();
+          save.addEventListener('click', () => {
+            const { name, accountCode, defaultDescription, active } = controls(r);
+            runAction({
+              call: () =>
+                api.patch(`/expense-types/${r.id}`, expenseTypeSchema, {
+                  name: name.value,
+                  accountCode: accountCode.value,
+                  defaultDescription: defaultDescription.value,
+                  active: active.checked,
+                }),
+              error: pageError,
+              busy: save,
+              ...saved,
+            });
           });
-          return button;
+          return save;
         },
       },
     ],
     rows,
     es.admin.empty,
   );
-  const name = field('newExpenseName', c.newExpenseType);
-  const account = field('newExpenseAccount', c.accountCode, c.accountExample);
+  const name = newField('newExpenseName', c.newExpenseType);
+  const account = newField('newExpenseAccount', c.accountCode, c.accountExample);
   account.input.setAttribute('inputmode', 'numeric');
-  const description = field(
+  const description = newField(
     'newExpenseDescription',
     c.defaultDescription,
     c.optional,
     'sm:col-span-2',
   );
   const error = errorBox();
-  const form = newTypeForm(
+  const creation = newTypeForm(
     c.newExpenseType,
     [name.row, account.row, description.row],
     error,
-    () => {
+    (pressed) => {
       const parsed = expenseTypeInputSchema.safeParse({
         name: name.input.value,
         accountCode: account.input.value,
@@ -289,14 +256,13 @@ function expenseSection(
         );
         return;
       }
-      api.post('/expense-types', expenseTypeSchema, parsed.data).then(
-        () => {
-          report(es.admin.saved);
-          reload();
-        },
-        (failure: unknown) => showError(error, actionErrorText(failure)),
-      );
+      runAction({
+        call: () => api.post('/expense-types', expenseTypeSchema, parsed.data),
+        error,
+        busy: pressed,
+        ...saved,
+      });
     },
   );
-  return [table, el('p', { class: 'text-xs text-muted', text: c.expenseHelp }), form];
+  return [table, el('p', { class: 'text-xs text-muted', text: c.expenseHelp }), creation];
 }

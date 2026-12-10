@@ -3,7 +3,7 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatDate, formatMoney } from '../../components/format';
 import { icon } from '../../components/icons';
-import { pageTitle } from '../../components/page';
+import { page, pageTitle } from '../../components/page';
 import { requestStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
 import { buttonClass, linkClass } from '../../components/ui';
@@ -41,7 +41,7 @@ export function requestListView(api: ApiClient, canCreate: () => boolean): View 
       );
     }
     const body = el('div');
-    container.append(el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [header, body]));
+    container.append(page('max-w-5xl', [header, body]));
     return loadInto(
       body,
       () => api.get('/requests', requestListSchema),

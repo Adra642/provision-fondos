@@ -5,13 +5,13 @@ import {
   settlementDetailSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { runAction } from '../../components/action';
 import { confirmAction } from '../../components/confirm';
+import { select } from '../../components/form';
 import { formatMoney } from '../../components/format';
-import { icon } from '../../components/icons';
-import { actionErrorText } from '../../components/messages';
+import { subtitle } from '../../components/page';
 import { renderTable } from '../../components/table';
-import { showToast } from '../../components/toast';
-import { buttonClass, setBusy } from '../../components/ui';
+import { button, cardClass, cellClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 
@@ -36,29 +36,21 @@ function expenseLines(detail: SettlementDetail): SettlementLineView[] {
 export function buildAuthorizePanel(
   api: ApiClient,
   detail: SettlementDetail,
-  message: HTMLElement,
+  error: HTMLElement,
   reload: () => void,
 ): HTMLElement {
   const outOfLimit = detail.closing.result === 'OUT_OF_LIMIT';
   const selects = new Map<number, HTMLSelectElement>();
+  const choices = detail.assignmentLines.map((option) => ({
+    value: `${option.breakdownId}:${option.lineId}`,
+    label: `${option.label} (${t.available}: ${formatMoney(option.available)})`,
+  }));
 
   const assignments = el('div', { class: 'space-y-2' });
   for (const line of expenseLines(detail)) {
     const id = `assign-${line.lineNumber}`;
-    const select = el('select', {
-      class: 'rounded-lg border px-3 py-1.5',
-      attrs: { id },
-    });
-    select.append(el('option', { text: t.defaultLine, attrs: { value: '' } }));
-    for (const option of detail.assignmentLines) {
-      select.append(
-        el('option', {
-          text: `${option.label} (${t.available}: ${formatMoney(option.available)})`,
-          attrs: { value: `${option.breakdownId}:${option.lineId}` },
-        }),
-      );
-    }
-    selects.set(line.lineNumber, select);
+    const control = select(t.defaultLine, choices, { id }, '', cellClass);
+    selects.set(line.lineNumber, control);
     assignments.append(
       el('div', { class: 'flex flex-wrap items-center gap-2' }, [
         el('label', {
@@ -66,43 +58,34 @@ export function buildAuthorizePanel(
           text: `#${line.lineNumber} · ${line.description ?? line.documentTypeName} · ${formatMoney(line.totalAmount)}`,
           attrs: { for: id },
         }),
-        select,
+        control,
       ]),
     );
   }
 
-  const button = el('button', {
-    class: buttonClass(),
-    text: t.authorize,
-    attrs: { type: 'button' },
-  });
-  button.prepend(icon('shield'));
-  button.disabled = outOfLimit;
-  button.addEventListener('click', async () => {
+  const authorize = button(t.authorize, { icon: 'shield' });
+  authorize.disabled = outOfLimit;
+  authorize.addEventListener('click', async () => {
     if (!(await confirmAction(es.confirm.settlement.authorize))) return;
-    message.textContent = '';
-    const chosen = [...selects].flatMap(([lineNumber, select]) => {
-      if (!select.value) return [];
-      const [breakdownId, lineId] = select.value.split(':').map(Number);
+    const chosen = [...selects].flatMap(([lineNumber, control]) => {
+      if (!control.value) return [];
+      const [breakdownId, lineId] = control.value.split(':').map(Number);
       return [{ lineNumber, breakdownId, lineId }];
     });
-    setBusy(button, true);
-    api
-      .post(`/settlements/${detail.id}/authorize`, settlementDetailSchema, { assignments: chosen })
-      .then(
-        () => {
-          showToast(es.toast.authorize);
-          reload();
-        },
-        (failure: unknown) => {
-          message.textContent = actionErrorText(failure);
-          setBusy(button, false);
-        },
-      );
+    runAction({
+      call: () =>
+        api.post(`/settlements/${detail.id}/authorize`, settlementDetailSchema, {
+          assignments: chosen,
+        }),
+      error,
+      busy: authorize,
+      success: es.toast.authorize,
+      done: reload,
+    });
   });
 
   const children: Node[] = [
-    el('h2', { class: 'text-lg font-medium', text: t.title }),
+    subtitle(t.title),
     el('dl', {}, [
       row(es.settlements.expenses, formatMoney(detail.totals.expenses)),
       row(es.settlements.refunds, formatMoney(detail.totals.refunds)),
@@ -125,14 +108,14 @@ export function buildAuthorizePanel(
       assignments,
     );
   }
-  children.push(button);
-  return el('section', { class: 'space-y-3 rounded-xl border bg-surface p-4 shadow-sm' }, children);
+  children.push(authorize);
+  return el('section', { class: `space-y-3 ${cardClass}` }, children);
 }
 
 /** Accounting entries generated when the settlement was authorized. */
 export function buildEntriesBlock(entries: AccountingEntryView[]): HTMLElement {
   return el('section', { class: 'space-y-2' }, [
-    el('h2', { class: 'text-lg font-medium', text: t.entriesTitle }),
+    subtitle(t.entriesTitle),
     renderTable(
       [
         { header: t.account, cell: (e: AccountingEntryView) => e.account },

@@ -16,3 +16,20 @@ export function emptyState(text: string): HTMLElement {
     el('p', { text }),
   ]);
 }
+
+export type PageWidth = 'max-w-3xl' | 'max-w-4xl' | 'max-w-5xl' | 'max-w-6xl';
+
+/** The centred column every screen of the app uses. */
+export function page(width: PageWidth, children: Node[]): HTMLElement {
+  return el('main', { class: `mx-auto ${width} space-y-4 p-6` }, children);
+}
+
+/** Title of a screen that has no navigation entry of its own. */
+export function title(text: string): HTMLElement {
+  return el('h1', { class: 'text-2xl font-semibold', text });
+}
+
+/** Title of a block inside a screen. */
+export function subtitle(text: string): HTMLElement {
+  return el('h2', { class: 'text-lg font-medium', text });
+}

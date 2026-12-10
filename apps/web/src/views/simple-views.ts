@@ -1,16 +1,12 @@
-import { button, linkClass, screenClass } from '../components/ui';
+import { screen } from '../components/screen';
+import { button, linkClass } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
 import type { SessionErrorCode, SessionState } from '../state/session';
 
-function messageCard(title: string, body: string, extra: Node[] = []): HTMLElement {
-  return el('main', { class: screenClass }, [
-    el('h1', { class: 'text-2xl font-semibold', text: title }),
-    el('p', { text: body }),
-    ...extra,
-  ]);
-}
+const messageCard = (title: string, body: string, extra: Node[] = []): HTMLElement =>
+  screen(title, [el('p', { text: body }), ...extra]);
 
 const homeLink = (): HTMLElement =>
   el('a', { class: linkClass, text: es.common.backHome, attrs: { href: '/' } });

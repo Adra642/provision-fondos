@@ -2,19 +2,29 @@ import {
   type Department,
   departmentListSchema,
   departmentSchema,
+  PersonStatus,
+  type User,
   userListSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { runAction } from '../../components/action';
 import { loadInto } from '../../components/async';
+import { errorBox } from '../../components/feedback';
+import { field, form, input, select } from '../../components/form';
 import { icon } from '../../components/icons';
-import { actionErrorText } from '../../components/messages';
-import { emptyState, pageTitle } from '../../components/page';
-import { showToast } from '../../components/toast';
-import { button, cardClass, inputClass } from '../../components/ui';
+import { emptyState, page, pageTitle, subtitle } from '../../components/page';
+import { pill } from '../../components/status-badge';
+import { button, cardClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox } from '../auth-form';
+
+interface Screen {
+  api: ApiClient;
+  users: User[];
+  error: HTMLElement;
+  reload: () => void;
+}
 
 /** Administration of departments: create and assign the manager among active members. */
 export function adminDepartmentsView(api: ApiClient): View {
@@ -22,121 +32,95 @@ export function adminDepartmentsView(api: ApiClient): View {
     const error = errorBox();
     const body = el('div');
     container.append(
-      el('main', { class: 'mx-auto max-w-4xl space-y-4 p-6' }, [
-        pageTitle(es.admin.departments, 'department'),
-        error,
-        body,
-      ]),
+      page('max-w-4xl', [pageTitle(es.admin.departments, 'department'), error, body]),
     );
     const load = async () => ({
       departments: await api.get('/departments', departmentListSchema),
       users: await api.get('/users', userListSchema),
     });
     return loadInto(body, load, (target, { departments, users }, reload) => {
-      const report = (ok: string | null, failure?: unknown) => {
-        if (ok) showToast(ok);
-        error.textContent = failure ? actionErrorText(failure) : '';
-      };
-      const managerSelect = (d: Department): HTMLElement => {
-        const members = users.filter((u) => u.departmentId === d.id && u.status === 0);
-        const select = el(
-          'select',
-          { class: inputClass, attrs: { 'aria-label': `${es.admin.manager} ${d.name}` } },
-          [
-            el('option', { text: es.admin.noManager, attrs: { value: '' } }),
-            ...members.map((m) => el('option', { text: m.email, attrs: { value: String(m.id) } })),
-          ],
-        );
-        select.value = d.managerId === null ? '' : String(d.managerId);
-        select.addEventListener('change', () => {
-          api
-            .patch(`/departments/${d.id}`, departmentSchema, {
-              managerId: select.value === '' ? null : Number(select.value),
-            })
-            .then(
-              () => {
-                report(es.admin.saved);
-                reload();
-              },
-              (failure: unknown) => report(null, failure),
-            );
-        });
-        return el('div', {}, [
-          el('span', { class: 'block text-sm font-medium', text: es.admin.manager }),
-          select,
-          ...(members.length === 0
-            ? [el('p', { class: 'mt-1 text-xs text-muted', text: es.admin.noMembers })]
-            : []),
-        ]);
-      };
-
-      const card = (d: Department): HTMLElement =>
-        el('li', { class: `${cardClass} space-y-3` }, [
-          el('div', { class: 'flex items-start gap-3' }, [
-            el('span', { class: 'rounded-xl bg-subtle p-2 text-accent' }, [
-              icon('department', 'size-5'),
-            ]),
-            el('div', { class: 'min-w-0 flex-1' }, [
-              el('h2', { class: 'font-semibold', text: d.name }),
-              el(
-                'p',
-                {
-                  class: 'flex items-center gap-1 text-sm text-muted',
-                },
-                [
-                  icon('users'),
-                  `${d.memberCount} ${d.memberCount === 1 ? es.admin.memberCount : es.admin.membersCount}`,
-                ],
-              ),
-            ]),
-            ...(d.managerId === null
-              ? [
-                  el('span', {
-                    class: 'rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-warning',
-                    text: es.admin.noManager,
-                  }),
-                ]
-              : []),
-          ]),
-          managerSelect(d),
-        ]);
-
+      const screen = { api, users, error, reload };
       const list =
         departments.length === 0
           ? emptyState(es.admin.empty)
-          : el('ul', { class: 'grid gap-4 sm:grid-cols-2' }, departments.map(card));
-
-      const name = el('input', {
-        class: inputClass,
-        attrs: { id: 'newDepartment', type: 'text', maxlength: '100' },
-      });
-      const create = button(es.common.create, { type: 'submit', icon: 'add' });
-      const form = el('form', { class: `${cardClass} space-y-3`, attrs: { novalidate: '' } }, [
-        el('h2', { class: 'text-lg font-medium', text: es.admin.newDepartmentTitle }),
-        el('div', { class: 'flex flex-wrap items-end gap-3' }, [
-          el('div', { class: 'min-w-56 flex-1' }, [
-            el('label', {
-              class: 'block text-sm font-medium',
-              text: es.admin.newDepartment,
-              attrs: { for: 'newDepartment' },
-            }),
-            name,
-          ]),
-          create,
-        ]),
-      ]);
-      form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (!name.value.trim()) return;
-        api.post('/departments', departmentSchema, { name: name.value }).then(
-          () => {
-            report(es.admin.saved);
-            reload();
-          },
-          (failure: unknown) => report(null, failure),
-        );
-      });
-      target.append(el('div', { class: 'space-y-4' }, [form, list]));
+          : el(
+              'ul',
+              { class: 'grid gap-4 sm:grid-cols-2' },
+              departments.map((d) => card(screen, d)),
+            );
+      target.append(el('div', { class: 'space-y-4' }, [createForm(screen), list]));
     });
   };
+}
+
+/** The manager dropdown saves as soon as it changes. */
+function managerField({ api, users, error, reload }: Screen, department: Department): HTMLElement {
+  const members = users.filter(
+    (u) => u.departmentId === department.id && u.status === PersonStatus.Active,
+  );
+  const manager = select(
+    es.admin.noManager,
+    members.map((m) => ({ value: m.id, label: m.email })),
+    { 'aria-label': `${es.admin.manager} ${department.name}` },
+    department.managerId === null ? '' : String(department.managerId),
+  );
+  manager.addEventListener('change', () =>
+    runAction({
+      call: () =>
+        api.patch(`/departments/${department.id}`, departmentSchema, {
+          managerId: manager.value === '' ? null : Number(manager.value),
+        }),
+      error,
+      lock: [manager],
+      success: es.admin.saved,
+      done: reload,
+    }),
+  );
+  return el('div', {}, [
+    el('span', { class: 'block text-sm font-medium', text: es.admin.manager }),
+    manager,
+    ...(members.length === 0
+      ? [el('p', { class: 'mt-1 text-xs text-muted', text: es.admin.noMembers })]
+      : []),
+  ]);
+}
+
+function card(screen: Screen, d: Department): HTMLElement {
+  const count = `${d.memberCount} ${d.memberCount === 1 ? es.admin.memberCount : es.admin.membersCount}`;
+  return el('li', { class: `${cardClass} space-y-3` }, [
+    el('div', { class: 'flex items-start gap-3' }, [
+      el('span', { class: 'rounded-xl bg-subtle p-2 text-accent' }, [icon('department', 'size-5')]),
+      el('div', { class: 'min-w-0 flex-1' }, [
+        el('h2', { class: 'font-semibold', text: d.name }),
+        el('p', { class: 'flex items-center gap-1 text-sm text-muted' }, [icon('users'), count]),
+      ]),
+      ...(d.managerId === null ? [pill(es.admin.noManager, 'bg-amber-500/15 text-warning')] : []),
+    ]),
+    managerField(screen, d),
+  ]);
+}
+
+function createForm({ api, error, reload }: Screen): HTMLElement {
+  const name = input({ id: 'newDepartment', maxlength: '100' });
+  const create = button(es.common.create, { type: 'submit', icon: 'add' });
+  return form(
+    `${cardClass} space-y-3`,
+    [
+      subtitle(es.admin.newDepartmentTitle),
+      el('div', { class: 'flex flex-wrap items-end gap-3' }, [
+        field(es.admin.newDepartment, 'newDepartment', name, { class: 'min-w-56 flex-1' }),
+        create,
+      ]),
+    ],
+    () => {
+      if (!name.value.trim()) return;
+      runAction({
+        call: () => api.post('/departments', departmentSchema, { name: name.value }),
+        error,
+        busy: create,
+        success: es.admin.saved,
+        done: reload,
+      });
+    },
+  );
 }

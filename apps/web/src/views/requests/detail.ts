@@ -2,26 +2,20 @@ import { type RequestAction, type RequestDetail, requestDetailSchema } from '@pr
 import type { ApiClient } from '../../api/client';
 import { ACTION_ICONS } from '../../components/action-icons';
 import { loadInto } from '../../components/async';
-import { confirmAction } from '../../components/confirm';
+import { factCard, factRow } from '../../components/facts';
+import { errorBox } from '../../components/feedback';
 import { formatDate, formatMoney } from '../../components/format';
 import { icon } from '../../components/icons';
-import { actionErrorText } from '../../components/messages';
 import { observationList } from '../../components/observations';
+import { page, subtitle, title } from '../../components/page';
 import { progressBar, requestProgress } from '../../components/progress';
 import { requestStatusBadge } from '../../components/status-badge';
 import { timeline } from '../../components/timeline';
-import { showToast } from '../../components/toast';
-import { buttonClass, inputClass, setBusy } from '../../components/ui';
+import { buttonClass } from '../../components/ui';
+import { actionBar, observation } from '../../components/workflow';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox } from '../auth-form';
-
-const row = (label: string, value: string | Node): HTMLElement =>
-  el('div', { class: 'flex flex-col py-1 sm:flex-row sm:gap-2' }, [
-    el('dt', { class: 'w-56 shrink-0 text-muted', text: label }),
-    el('dd', {}, [value]),
-  ]);
 
 /** Request detail with its history, observations and the actions the person may take. */
 export function requestDetailView(api: ApiClient): View {
@@ -38,149 +32,65 @@ export function requestDetailView(api: ApiClient): View {
 }
 
 function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void): HTMLElement {
-  const message = errorBox();
-  const buttons: HTMLButtonElement[] = [];
-  const actionBar = el('div', { class: 'flex flex-wrap gap-2' });
-  const observeForm = detail.allowedActions.includes('observe')
-    ? buildObserveForm(api, detail.id, message, reload)
+  const error = errorBox();
+  const base = `/requests/${detail.id}`;
+  const observe = detail.allowedActions.includes('observe')
+    ? observation({
+        api,
+        base,
+        schema: requestDetailSchema,
+        texts: es.requests,
+        error,
+        done: reload,
+      })
     : null;
-
-  const run = async (
-    action: Exclude<RequestAction, 'edit'>,
-    pressed: HTMLButtonElement,
-  ): Promise<void> => {
-    const question = (es.confirm.request as Partial<Record<RequestAction, string>>)[action];
-    if (question && !(await confirmAction(question, action === 'reject' || action === 'cancel'))) {
-      return;
-    }
-    for (const button of buttons) button.disabled = true;
-    setBusy(pressed, true);
-    message.textContent = '';
-    api.post(`/requests/${detail.id}/${action}`, requestDetailSchema).then(
-      () => {
-        showToast(es.toast[action]);
-        reload();
-      },
-      (failure: unknown) => {
-        message.textContent = actionErrorText(failure);
-        setBusy(pressed, false);
-        for (const button of buttons) button.disabled = false;
-      },
-    );
-  };
-
-  for (const action of detail.allowedActions) {
-    if (action === 'edit') {
-      actionBar.append(
-        el(
-          'a',
-          {
-            class: buttonClass({ variant: 'secondary' }),
-            attrs: { href: `/solicitudes/${detail.id}/editar` },
-          },
-          [icon(ACTION_ICONS.edit), es.actions.edit],
-        ),
-      );
-    } else if (action === 'observe') {
-      const button = el('button', {
+  const editLink = (): HTMLElement =>
+    el(
+      'a',
+      {
         class: buttonClass({ variant: 'secondary' }),
-        text: es.actions.observe,
-        attrs: { type: 'button' },
-      });
-      button.prepend(icon(ACTION_ICONS.observe));
-      button.addEventListener('click', () => observeForm?.classList.toggle('hidden'));
-      actionBar.append(button);
-    } else {
-      const destructive = action === 'reject' || action === 'cancel';
-      const button = el('button', {
-        class: buttonClass({ variant: destructive ? 'danger' : 'primary' }),
-        text: es.actions[action],
-        attrs: { type: 'button' },
-      });
-      button.prepend(icon(ACTION_ICONS[action]));
-      button.addEventListener('click', () => void run(action, button));
-      buttons.push(button);
-      actionBar.append(button);
-    }
-  }
+        attrs: { href: `/solicitudes/${detail.id}/editar` },
+      },
+      [icon(ACTION_ICONS.edit), es.actions.edit],
+    );
+  const actions = actionBar<RequestAction>({
+    api,
+    base,
+    schema: requestDetailSchema,
+    actions: detail.allowedActions,
+    error,
+    confirm: es.confirm.request,
+    custom: (action) => {
+      if (action === 'edit') return editLink();
+      return action === 'observe' ? (observe?.toggle ?? null) : undefined;
+    },
+    done: reload,
+  });
 
-  const facts = el('dl', { class: 'rounded-xl border bg-surface p-4 shadow-sm' }, [
-    row(es.requests.status, requestStatusBadge(detail.status)),
-    row(es.requests.requester, detail.requester.name),
-    row(es.requests.department, detail.department?.name ?? es.common.none),
-    row(es.requests.amount, formatMoney(detail.amount)),
-    row(es.requests.line, detail.lineName),
-    row(es.requests.description, detail.description),
-    row(es.requests.neededDate, formatDate(detail.neededDate)),
-    row(es.requests.spendDays, String(detail.spendDays)),
-    row(es.requests.delivery, formatDate(detail.deliveryDate)),
-    row(es.requests.maxSpend, formatDate(detail.maxSpendDate)),
-    row(es.requests.maxSettlement, formatDate(detail.maxSettlementDate)),
+  const facts = factCard([
+    factRow(es.requests.status, requestStatusBadge(detail.status)),
+    factRow(es.requests.requester, detail.requester.name),
+    factRow(es.requests.department, detail.department?.name ?? es.common.none),
+    factRow(es.requests.amount, formatMoney(detail.amount)),
+    factRow(es.requests.line, detail.lineName),
+    factRow(es.requests.description, detail.description),
+    factRow(es.requests.neededDate, formatDate(detail.neededDate)),
+    factRow(es.requests.spendDays, String(detail.spendDays)),
+    factRow(es.requests.delivery, formatDate(detail.deliveryDate)),
+    factRow(es.requests.maxSpend, formatDate(detail.maxSpendDate)),
+    factRow(es.requests.maxSettlement, formatDate(detail.maxSettlementDate)),
   ]);
 
-  return el('main', { class: 'mx-auto max-w-3xl space-y-4 p-6' }, [
-    el('h1', { class: 'text-2xl font-semibold', text: `#${detail.id} · ${detail.title}` }),
+  return page('max-w-3xl', [
+    title(`#${detail.id} · ${detail.title}`),
     progressBar(es.process.request, requestProgress(detail.status)),
     facts,
-    actionBar,
-    ...(observeForm ? [observeForm] : []),
-    message,
-    el('h2', { class: 'text-lg font-medium', text: es.requests.observations }),
+    actions,
+    ...(observe ? [observe.panel] : []),
+    error,
+    subtitle(es.requests.observations),
     observationList(detail.observations, es.requests.noObservations),
-    el('h2', { class: 'text-lg font-medium', text: es.requests.history }),
+    subtitle(es.requests.history),
     timeline(detail.history, requestStatusBadge),
   ]);
-}
-
-function buildObserveForm(
-  api: ApiClient,
-  id: number,
-  message: HTMLElement,
-  reload: () => void,
-): HTMLElement {
-  const text = el('textarea', {
-    class: inputClass,
-    attrs: { id: 'observation', rows: '3' },
-  });
-  const send = el('button', {
-    class: buttonClass(),
-    text: es.requests.sendObservation,
-    attrs: { type: 'submit' },
-  });
-  send.prepend(icon('send'));
-  const form = el(
-    'form',
-    {
-      class: 'hidden space-y-2 rounded-xl border bg-surface p-4 shadow-sm',
-      attrs: { novalidate: '' },
-    },
-    [
-      el('label', {
-        class: 'block text-sm font-medium',
-        text: es.requests.observationText,
-        attrs: { for: 'observation' },
-      }),
-      text,
-      send,
-    ],
-  );
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!text.value.trim()) {
-      message.textContent = es.errors.rules.observationRequired;
-      return;
-    }
-    setBusy(send, true);
-    api.post(`/requests/${id}/observe`, requestDetailSchema, { text: text.value }).then(
-      () => {
-        showToast(es.toast.observe);
-        reload();
-      },
-      (failure: unknown) => {
-        message.textContent = actionErrorText(failure);
-        setBusy(send, false);
-      },
-    );
-  });
-  return form;
 }

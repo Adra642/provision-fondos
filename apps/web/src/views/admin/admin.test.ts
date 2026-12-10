@@ -169,7 +169,7 @@ describe('admin budgets', () => {
     const { api, calls } = createRecordingApi(respond);
     adminBudgetsView(api, () => true)(container, context);
     await query();
-    fireEvent.input(getByLabelText(container, 'extension COMERCIAL Transporte'), {
+    fireEvent.input(getByLabelText(container, 'Ampliación COMERCIAL Transporte'), {
       target: { value: '250.50' },
     });
     fireEvent.click(getByRole(container, 'button', { name: es.common.save }));

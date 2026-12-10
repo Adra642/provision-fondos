@@ -1,5 +1,6 @@
+import type { AuthResult } from '../auth/auth';
 import { icon } from '../components/icons';
-import { buttonClass, inputClass } from '../components/ui';
+import { buttonClass, inputClass, setBusy } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 
@@ -59,16 +60,26 @@ function visibilityToggle(input: HTMLInputElement): HTMLButtonElement {
   return button;
 }
 
-/** Live region where form errors appear; it takes no room while empty. */
-export function errorBox(): HTMLElement {
-  return el('p', {
-    class:
-      'flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm font-medium text-danger empty:sr-only',
-    attrs: { role: 'alert' },
-  });
+/**
+ * Runs an authentication call with the button locked. A thrown error (the network) is
+ * reported like any other unknown failure.
+ */
+export async function attempt(
+  button: HTMLButtonElement,
+  action: () => Promise<AuthResult>,
+  show: (result: AuthResult) => void,
+): Promise<void> {
+  setBusy(button, true);
+  try {
+    show(await action());
+  } catch {
+    show({ ok: false, error: 'unknown' });
+  } finally {
+    setBusy(button, false);
+  }
 }
 
-/** Writes an error with its icon into the box; an empty message hides the box. */
-export function showError(box: HTMLElement, message: string): void {
-  box.replaceChildren(...(message ? [icon('error', 'size-5 shrink-0'), message] : []));
+/** The message of the first rule a schema rejected; schemas carry translation keys. */
+export function validationText(failure: { issues: { message: string }[] }): string {
+  return es.validation[failure.issues[0]?.message as keyof typeof es.validation];
 }

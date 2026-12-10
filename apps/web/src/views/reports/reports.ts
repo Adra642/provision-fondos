@@ -6,14 +6,15 @@ import {
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
+import { errorBox, showError } from '../../components/feedback';
+import { field, input } from '../../components/form';
 import { formatMoney, requestStatusLabel, settlementStatusLabel } from '../../components/format';
-import { pageTitle } from '../../components/page';
+import { page, pageTitle } from '../../components/page';
 import { type Column, renderTable } from '../../components/table';
-import { button, cardClass, inputClass } from '../../components/ui';
+import { button, cardClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox } from '../auth-form';
 
 const r = es.reports;
 
@@ -76,8 +77,9 @@ function tables(
 export function reportsView(api: ApiClient, showSettlements = () => true): View {
   return (container) => {
     const withSettlements = showSettlements();
-    const from = el('input', { class: inputClass, attrs: { id: 'from', type: 'date' } });
-    const to = el('input', { class: inputClass, attrs: { id: 'to', type: 'date' } });
+    const from = input({ id: 'from', type: 'date' });
+    const to = input({ id: 'to', type: 'date' });
+    const wide = { class: 'min-w-40 flex-1' };
     const apply = button(r.apply, { icon: 'search' });
     const preset = (text: string, range: () => [string, string]) => {
       const control = button(text, { variant: 'secondary', size: 'sm' });
@@ -90,13 +92,8 @@ export function reportsView(api: ApiClient, showSettlements = () => true): View 
     };
     const error = errorBox();
     const body = el('div', { class: 'space-y-6' });
-    const label = (text: string, id: string, input: HTMLElement) =>
-      el('div', { class: 'min-w-40 flex-1' }, [
-        el('label', { class: 'block text-sm font-medium', text, attrs: { for: id } }),
-        input,
-      ]);
     container.append(
-      el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
+      page('max-w-5xl', [
         pageTitle(r.title, 'chart'),
         el('section', { class: `${cardClass} space-y-3`, attrs: { 'aria-label': r.period } }, [
           el('div', { class: 'flex flex-wrap items-center gap-2' }, [
@@ -115,8 +112,8 @@ export function reportsView(api: ApiClient, showSettlements = () => true): View 
             preset(r.allTime, () => ['', '']),
           ]),
           el('div', { class: 'flex flex-wrap items-end gap-3' }, [
-            label(r.from, 'from', from),
-            label(r.to, 'to', to),
+            field(r.from, 'from', from, wide),
+            field(r.to, 'to', to, wide),
             apply,
           ]),
         ]),
@@ -127,9 +124,9 @@ export function reportsView(api: ApiClient, showSettlements = () => true): View 
 
     let stop: (() => void) | undefined;
     const show = (): void => {
-      error.textContent = '';
+      showError(error, '');
       if (from.value && to.value && from.value > to.value) {
-        error.textContent = r.invalidRange;
+        showError(error, r.invalidRange);
         return;
       }
       const query = new URLSearchParams();
