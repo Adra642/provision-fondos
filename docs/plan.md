@@ -74,7 +74,7 @@ Ocultar un botón no es seguridad: la API valida siempre rol, ámbito y estado.
 | Integración API | Permisos por rol y ámbito, transacciones (PostgreSQL de servicio en GitHub Actions)                                                                     |
 | E2E             | Registro e inicio de sesión; ciclo completo feliz; observación y corrección; rechazo; anulación; descuento y reembolso; acceso denegado; administración |
 
-E2E usa un segundo proyecto Supabase de pruebas y acceso por email. Google y GitHub se verifican a mano.
+E2E usa un sustituto local de Supabase y acceso por email (decisión 0018). Google, GitHub y el correo de confirmación se verifican a mano.
 
 ## 7. Despliegue
 

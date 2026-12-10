@@ -1,0 +1,13 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPointStrategy": "packages",
+  "entryPoints": ["packages/shared", "apps/api", "apps/web"],
+  "packageOptions": {
+    "entryPointStrategy": "expand",
+    "entryPoints": ["src"],
+    "exclude": ["**/*.{test,spec}.ts", "**/generated/**", "**/test/**"]
+  },
+  "name": "Provisión de fondos",
+  "out": "docs/api",
+  "readme": "none"
+}
