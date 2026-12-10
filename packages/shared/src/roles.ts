@@ -32,6 +32,8 @@ export const meResponseSchema = z.object({
   active: z.boolean(),
   department: z.object({ id: z.number().int(), name: z.string() }).nullable(),
   roles: z.array(roleSchema),
+  /** False when settlements can never concern the person. Defaults to true for older APIs. */
+  hasSettlements: z.boolean().default(true),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

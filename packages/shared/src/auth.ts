@@ -24,3 +24,16 @@ export type CredentialsProblem =
   | 'emailRequired'
   | 'passwordRequired'
   | 'passwordSpaces';
+
+/**
+ * A password the person chooses. Business rule: at least 8 characters, no leading or trailing
+ * spaces; Supabase reads no further than 72. Errors: as in `credentialsSchema`.
+ */
+export const newPasswordSchema = z
+  .string()
+  .min(8, 'passwordShort')
+  .max(72, 'passwordLong')
+  .refine((value) => value === value.trim(), 'passwordSpaces');
+
+/** Problem keys reported by `newPasswordSchema`. */
+export type NewPasswordProblem = 'passwordShort' | 'passwordLong' | 'passwordSpaces';

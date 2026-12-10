@@ -19,7 +19,7 @@ La Fase 5 autoriza liquidaciones, genera asientos y añade consultas y administr
 - Reembolsos y descuentos: cantidad e importe de las liquidaciones autorizadas.
 
 **Consultas**
-- Todas las cifras usan el mismo ámbito de lectura que las listas (decisión 0010); Pagaduría no ve liquidaciones.
+- Todas las cifras usan el mismo ámbito de lectura que las listas (decisión 0010); Tesorería no ve liquidaciones.
 - El filtro por fechas usa la fecha de la solicitud y la de apertura de la liquidación (la fecha del servidor de base de datos).
 - En liquidaciones, el importe son los gastos de los documentos activos. Por partida solo cuentan las autorizadas, porque son las únicas con partida asignada.
 

@@ -17,6 +17,8 @@ import { adminParametersView } from './views/admin/parameters';
 import { adminUsersView } from './views/admin/users';
 import { homeView } from './views/home/home';
 import { loginView } from './views/login';
+import { newPasswordView } from './views/new-password';
+import { recoverView } from './views/recover';
 import { registerView } from './views/register';
 import { reportsView } from './views/reports/reports';
 import { requestDetailView } from './views/requests/detail';
@@ -67,6 +69,9 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
 
   const routes: Route[] = [
     { path: '/login', view: loginView(deps.auth), guards: [guards.guestOnly] },
+    { path: '/recuperar', view: recoverView(deps.auth), guards: [guards.guestOnly] },
+    // Open to any session: the emailed link signs the person in before they get here.
+    { path: '/nueva-clave', view: newPasswordView(deps.auth) },
     { path: '/registro', view: registerView(deps.auth), guards: [guards.guestOnly] },
     { path: '/pendiente', view: pendingView, guards: [guards.pendingOnly] },
     { path: '/inactiva', view: inactiveView, guards: [guards.inactiveOnly] },
@@ -101,19 +106,29 @@ export async function startApp(container: HTMLElement, deps: AppDeps): Promise<(
     {
       path: '/liquidaciones',
       view: settlementListView(api),
-      guards: [guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Admin)],
+      guards: [
+        guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Admin),
+        guards.withSettlements,
+      ],
     },
     {
       path: '/liquidaciones/:id',
       view: settlementDetailView(api),
-      guards: [guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Admin)],
+      guards: [
+        guards.hasRole(Role.General, Role.AreaManager, Role.Control, Role.Admin),
+        guards.withSettlements,
+      ],
     },
     {
       path: '/bandeja',
-      view: inboxView(api),
+      view: inboxView(api, () => getMe()?.hasSettlements ?? true),
       guards: [guards.hasRole(Role.AreaManager, Role.Control, Role.Treasury)],
     },
-    { path: '/consultas', view: reportsView(api), guards: [guards.hasRole(...BUSINESS_ROLES)] },
+    {
+      path: '/consultas',
+      view: reportsView(api, () => getMe()?.hasSettlements ?? true),
+      guards: [guards.hasRole(...BUSINESS_ROLES)],
+    },
     { path: '/admin', view: adminIndexView(api), guards: [guards.hasRole(Role.Admin)] },
     {
       path: '/admin/catalogos',

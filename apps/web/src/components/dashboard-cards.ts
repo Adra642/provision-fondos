@@ -21,16 +21,20 @@ function card(title: string, symbol: IconName, count: number, details: string[])
   ]);
 }
 
-/** Cards of the dashboard (decision 0016). */
-export function dashboardCards(data: Dashboard): HTMLElement {
+/** Cards of the dashboard (decision 0016), without settlement figures when asked. */
+export function dashboardCards(data: Dashboard, withSettlements = true): HTMLElement {
   const pair = (requests: number, settlements: number) => [
     `${requests} ${r.requestsLabel}`,
-    `${settlements} ${r.settlementsLabel}`,
+    ...(withSettlements ? [`${settlements} ${r.settlementsLabel}`] : []),
   ];
   const cards = [
-    card(r.executed, 'success', data.executed.settlements, [
-      `${r.settlementsLabel}: ${formatMoney(data.executed.amount)}`,
-    ]),
+    ...(withSettlements
+      ? [
+          card(r.executed, 'success', data.executed.settlements, [
+            `${r.settlementsLabel}: ${formatMoney(data.executed.amount)}`,
+          ]),
+        ]
+      : []),
     card(r.inProgress, 'clock', data.inProgress.requests + data.inProgress.settlements, [
       ...pair(data.inProgress.requests, data.inProgress.settlements),
       formatMoney(data.inProgress.amount),
@@ -50,11 +54,8 @@ export function dashboardCards(data: Dashboard): HTMLElement {
       data.rejected.requests + data.rejected.settlements,
       pair(data.rejected.requests, data.rejected.settlements),
     ),
-    card(r.reimbursements, 'money', data.reimbursements.count, [
-      formatMoney(data.reimbursements.amount),
-    ]),
-    card(r.deductions, 'undo', data.deductions.count, [formatMoney(data.deductions.amount)]),
   ];
   staggerIn(cards);
-  return el('div', { class: 'grid grid-cols-2 gap-3 lg:grid-cols-4' }, cards);
+  const columns = withSettlements ? 'lg:grid-cols-5' : 'lg:grid-cols-4';
+  return el('div', { class: `grid grid-cols-2 gap-3 ${columns}` }, cards);
 }

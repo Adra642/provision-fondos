@@ -24,6 +24,7 @@ const RULES: [RegExp, string][] = [
   [/budget line is not in/i, es.errors.rules.lineNotInBudget],
   [/spend days/i, es.errors.rules.spendDays],
   [/reassign the department manager/i, es.errors.rules.reassignManager],
+  [/another active record/i, es.errors.rules.emailTaken],
   [/department does not exist/i, es.errors.rules.departmentMissing],
   [/budget line does not exist/i, es.errors.rules.lineMissing],
   [/lower than the amount already used/i, es.errors.rules.totalBelowUsed],

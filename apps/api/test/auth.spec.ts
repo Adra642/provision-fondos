@@ -101,11 +101,28 @@ describe('authentication and roles (API)', () => {
     const token = await sign({ sub: subFor(email), email });
     const response = await get('/me', token);
     expect(response.status).toBe(200);
-    return response.body as { roles: Role[]; department: { name: string } | null; active: boolean };
+    return response.body as {
+      roles: Role[];
+      department: { name: string } | null;
+      active: boolean;
+      hasSettlements: boolean;
+    };
   };
 
   it('serves /health without a token', async () => {
     expect((await get('/health')).status).toBe(200);
+  });
+
+  it('hides settlements from Treasury only while nobody else is in the department', async () => {
+    expect((await meFor('tesoreria@fondos.test')).hasSettlements).toBe(false);
+    expect((await meFor('comercial@fondos.test')).hasSettlements).toBe(true);
+
+    const treasury = await prisma.department.findUniqueOrThrow({ where: { name: 'TESORERIA' } });
+    const member = await prisma.person.create({
+      data: { email: 'cajero@fondos.test', departmentId: treasury.id },
+    });
+    expect((await meFor('tesoreria@fondos.test')).hasSettlements).toBe(true);
+    await prisma.person.delete({ where: { id: member.id } });
   });
 
   it('rejects a missing token with 401 and the uniform error body', async () => {

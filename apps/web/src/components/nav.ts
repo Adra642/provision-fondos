@@ -1,4 +1,4 @@
-import { Role } from '@provision/shared';
+import { type MeResponse, Role } from '@provision/shared';
 import { es } from '../i18n/es';
 import type { IconName } from './icons';
 
@@ -28,13 +28,17 @@ const items: { item: NavItem; roles: Role[] }[] = [
   { item: { path: '/admin', label: es.nav.admin, icon: 'settings' }, roles: [Role.Admin] },
 ];
 
-/** Navigation entries visible to the roles, keeping only routes that exist in the router. */
+/**
+ * Navigation entries visible to the person, keeping only routes that exist in the router.
+ * Settlements are left out for someone they never concern.
+ */
 export function navItemsFor(
-  roles: readonly Role[],
+  { roles, hasSettlements }: Pick<MeResponse, 'roles' | 'hasSettlements'>,
   routeExists: (path: string) => boolean,
 ): NavItem[] {
   return items
     .filter(({ roles: allowed }) => allowed.some((role) => roles.includes(role)))
     .map(({ item }) => item)
+    .filter((item) => hasSettlements || item.path !== '/liquidaciones')
     .filter((item) => routeExists(item.path));
 }

@@ -54,13 +54,6 @@ export class AdminController {
     return this.service.updateUser(id, body);
   }
 
-  @Post('users/:id/rehire')
-  @HttpCode(200)
-  @Roles(Role.Admin)
-  rehire(@Param('id', ParseIntPipe) id: number): Promise<User> {
-    return this.service.rehireUser(id);
-  }
-
   @Get('departments')
   @Roles(Role.Admin)
   departments(): Promise<Department[]> {

@@ -1,11 +1,11 @@
 # Provisión de fondos
 
-Aplicación web para pedir anticipos de gastos y liquidarlos: el empleado solicita fondos, su responsable aprueba, Control de Gestión autoriza, Pagaduría entrega y, al liquidar los documentos de gasto, se consume presupuesto y se generan los asientos contables.
+Aplicación web para pedir anticipos de gastos y liquidarlos: el empleado solicita fondos, su responsable aprueba, Control de Gestión autoriza, Tesorería entrega y, al liquidar los documentos de gasto, se consume presupuesto y se generan los asientos contables.
 
 ## Características
 
 - Registro e inicio de sesión (correo, Google y GitHub) con Supabase Auth.
-- Seis perfiles: Usuario General, Responsable de Área, Control de Gestión, Pagaduría, Administrador y Pendiente de alta. La API comprueba rol, ámbito y estado en cada acción ([permisos](docs/permisos.md)).
+- Seis perfiles: Usuario General, Responsable de Área, Control de Gestión, Tesorería, Administrador y Pendiente de alta. La API comprueba rol, ámbito y estado en cada acción ([permisos](docs/permisos.md)).
 - Ciclo de solicitud y de liquidación como tablas de transiciones, con observaciones, historial y rechazo.
 - Documentos con justificante (PDF, JPG o PNG, 5 MB) en almacenamiento privado y enlaces de 60 segundos.
 - Cierre con control de presupuesto, descuento por nómina o reembolso y asientos cuadrados.

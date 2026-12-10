@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PersonStatus } from '@provision/shared';
+import { PersonStatus, SettlementStatus } from '@provision/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** A person with the department facts the API needs. */
@@ -59,6 +59,23 @@ export class PeopleRepository {
   async createPending(authUserId: string, email: string): Promise<PersonRecord> {
     const row = await this.prisma.person.create({ data: { authUserId, email }, include });
     return this.toRecord(row);
+  }
+
+  /** Active people of the department, leaving one person out. */
+  countOtherMembers(departmentId: number, personId: number): Promise<number> {
+    return this.prisma.person.count({
+      where: { departmentId, status: PersonStatus.Active, id: { not: personId } },
+    });
+  }
+
+  /** Settlements of the department's people that are neither authorized nor rejected. */
+  countOpenSettlements(departmentId: number): Promise<number> {
+    return this.prisma.settlement.count({
+      where: {
+        status: { notIn: [SettlementStatus.Authorized, SettlementStatus.Rejected] },
+        request: { requester: { departmentId } },
+      },
+    });
   }
 
   private toRecord(row: {

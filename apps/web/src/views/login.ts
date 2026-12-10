@@ -27,6 +27,9 @@ export function loginView(auth: AuthService): View {
     const form = el('form', { class: 'space-y-4', attrs: { novalidate: '' } }, [
       email.row,
       password.row,
+      el('p', { class: 'text-right text-sm' }, [
+        el('a', { class: linkClass, text: es.login.forgot, attrs: { href: '/recuperar' } }),
+      ]),
       error,
       submit,
     ]);

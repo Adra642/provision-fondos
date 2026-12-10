@@ -13,6 +13,7 @@ import type { ApiClient } from '../../api/client';
 import { adminLinks } from '../../components/admin-links';
 import { loadInto } from '../../components/async';
 import { dashboardCards } from '../../components/dashboard-cards';
+import { departmentColor } from '../../components/department-color';
 import { icon } from '../../components/icons';
 import { preloadMotion } from '../../components/motion';
 import { renderTable } from '../../components/table';
@@ -44,7 +45,7 @@ async function loadPending(api: ApiClient, me: MeResponse): Promise<Pending> {
   if (approver) {
     const [requests, settlements] = await Promise.all([
       api.get('/requests?inbox=true', requestListSchema),
-      api.get('/settlements?inbox=true', settlementListSchema),
+      me.hasSettlements ? api.get('/settlements?inbox=true', settlementListSchema) : [],
     ]);
     return { requests, settlements };
   }
@@ -94,9 +95,10 @@ function pendingBlock({ requests, settlements }: Pending): Node[] {
 }
 
 function greeting(me: MeResponse): HTMLElement {
-  return el('header', { class: 'rounded-2xl bg-nav p-6 text-white shadow-sm' }, [
+  const color = departmentColor(me.department?.id);
+  return el('header', { class: `rounded-2xl ${color} p-6 text-white shadow-sm` }, [
     el('h1', { class: 'text-2xl font-semibold', text: `${h.welcome}, ${me.fullName ?? me.email}` }),
-    el('p', { class: 'text-nav-fg', text: `${h.department}: ${me.department?.name ?? '—'}` }),
+    el('p', { class: 'text-white/80', text: `${h.department}: ${me.department?.name ?? '—'}` }),
     el('h2', { class: 'sr-only', text: h.yourRoles }),
     el(
       'ul',
@@ -133,13 +135,16 @@ export function homeView(api: ApiClient, getMe: () => MeResponse | null): View {
     const pending = el('div', { class: 'space-y-3' });
     const summary = el('div');
     const charts = el('div');
+    // Shown only once there is something to draw, or an error to retry.
+    const chartSection = section(h.charts.title, [charts]);
+    chartSection.hidden = true;
     container.append(
       el('main', { class: 'mx-auto max-w-6xl space-y-6 p-4 md:p-6' }, [
         greeting(me),
         ...quickActions(me),
         section(h.pendingTitle, [pending]),
         section(es.reports.dashboardTitle, [summary]),
-        ...(supervisor ? [section(h.charts.title, [charts])] : []),
+        ...(supervisor ? [chartSection] : []),
         ...(me.roles.includes(Role.Admin) ? [section(es.nav.admin, [adminLinks()])] : []),
       ]),
     );
@@ -154,7 +159,7 @@ export function homeView(api: ApiClient, getMe: () => MeResponse | null): View {
       loadInto(
         summary,
         () => api.get('/reports/dashboard', dashboardSchema),
-        (target, data) => target.append(dashboardCards(data)),
+        (target, data) => target.append(dashboardCards(data, me.hasSettlements)),
       ),
     ];
     if (supervisor) {
@@ -164,11 +169,15 @@ export function homeView(api: ApiClient, getMe: () => MeResponse | null): View {
           () =>
             Promise.all([
               api.get('/reports/requests', requestsReportSchema),
-              api.get('/reports/settlements', settlementsReportSchema),
-            ]),
+              me.hasSettlements ? api.get('/reports/settlements', settlementsReportSchema) : null,
+            ]).catch((failure: unknown) => {
+              chartSection.hidden = false;
+              throw failure;
+            }),
           (target, [requests, settlements]) => {
             const built = buildCharts(requests, settlements);
             destroyCharts = built.destroy;
+            chartSection.hidden = built.element.childElementCount === 0;
             target.append(built.element);
           },
         ),

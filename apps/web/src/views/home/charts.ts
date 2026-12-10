@@ -15,7 +15,7 @@ interface ChartSpec extends Bars {
 }
 
 /** Which charts the reports can fill; one with nothing to compare is left out. */
-function specs(requests: RequestsReport, settlements: SettlementsReport): ChartSpec[] {
+function specs(requests: RequestsReport, settlements: SettlementsReport | null): ChartSpec[] {
   const count = { unit: es.reports.count, format: String };
   // Number() only places the bar; every shown amount is formatted from it, never added up.
   const money = {
@@ -32,8 +32,8 @@ function specs(requests: RequestsReport, settlements: SettlementsReport): ChartS
     {
       title: c.settlementsByStatus,
       ...count,
-      labels: settlements.byStatus.map((r) => settlementStatusLabel(r.status)),
-      values: settlements.byStatus.map((r) => r.count),
+      labels: settlements?.byStatus.map((r) => settlementStatusLabel(r.status)) ?? [],
+      values: settlements?.byStatus.map((r) => r.count) ?? [],
     },
     {
       title: c.amountByLine,
@@ -60,7 +60,7 @@ function specs(requests: RequestsReport, settlements: SettlementsReport): ChartS
  */
 export function buildCharts(
   requests: RequestsReport,
-  settlements: SettlementsReport,
+  settlements: SettlementsReport | null,
 ): { element: HTMLElement; destroy(): void } {
   let disposed = false;
   const stops = new Map<HTMLCanvasElement, () => void>();
