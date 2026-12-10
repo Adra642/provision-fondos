@@ -10,18 +10,19 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatMoney, requestStatusLabel, settlementStatusLabel } from '../../components/format';
 import { type Column, renderTable } from '../../components/table';
+import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox, secondaryButton } from '../auth-form';
+import { errorBox } from '../auth-form';
 
 const r = es.reports;
 
 function card(title: string, main: string, details: string[]): HTMLElement {
-  return el('div', { class: 'rounded bg-white p-4 shadow' }, [
-    el('p', { class: 'text-sm text-slate-600', text: title }),
+  return el('div', { class: 'rounded bg-surface p-4 shadow' }, [
+    el('p', { class: 'text-sm text-muted', text: title }),
     el('p', { class: 'text-2xl font-semibold', text: main }),
-    ...details.map((text) => el('p', { class: 'text-sm text-slate-600', text })),
+    ...details.map((text) => el('p', { class: 'text-sm text-muted', text })),
   ]);
 }
 
@@ -120,7 +121,7 @@ export function reportsView(api: ApiClient): View {
       attrs: { id: 'to', type: 'date' },
     });
     const apply = el('button', {
-      class: secondaryButton.replace('w-full', ''),
+      class: buttonClass({ variant: 'secondary' }),
       text: r.apply,
       attrs: { type: 'button' },
     });
@@ -172,7 +173,7 @@ export function reportsView(api: ApiClient): View {
             dashboardCards(data.dashboard),
             tables(r.requestsTitle, data.requests, requestStatusLabel),
             tables(r.settlementsTitle, data.settlements, settlementStatusLabel),
-            el('p', { class: 'text-xs text-slate-500', text: r.settlementAmountHelp }),
+            el('p', { class: 'text-xs text-muted', text: r.settlementAmountHelp }),
           );
         },
       );

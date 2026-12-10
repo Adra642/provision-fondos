@@ -8,9 +8,9 @@ import type { ApiClient } from '../../api/client';
 import { formatMoney } from '../../components/format';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
-import { primaryButton } from '../auth-form';
 
 const t = es.settlements.closing;
 
@@ -43,7 +43,7 @@ export function buildAuthorizePanel(
   for (const line of expenseLines(detail)) {
     const id = `assign-${line.lineNumber}`;
     const select = el('select', {
-      class: 'rounded border border-slate-300 px-2 py-1',
+      class: 'rounded border px-2 py-1',
       attrs: { id },
     });
     select.append(el('option', { text: t.defaultLine, attrs: { value: '' } }));
@@ -69,7 +69,7 @@ export function buildAuthorizePanel(
   }
 
   const button = el('button', {
-    class: primaryButton.replace('w-full', ''),
+    class: buttonClass(),
     text: t.authorize,
     attrs: { type: 'button' },
   });
@@ -105,17 +105,17 @@ export function buildAuthorizePanel(
     ]),
   ];
   if (outOfLimit) {
-    children.push(el('p', { class: 'text-red-700', text: t.outOfLimitHelp }));
+    children.push(el('p', { class: 'text-danger', text: t.outOfLimitHelp }));
   }
   if (selects.size > 0) {
     children.push(
       el('h3', { class: 'font-medium', text: t.assignTitle }),
-      el('p', { class: 'text-xs text-slate-500', text: t.assignHelp }),
+      el('p', { class: 'text-xs text-muted', text: t.assignHelp }),
       assignments,
     );
   }
   children.push(button);
-  return el('section', { class: 'space-y-3 rounded bg-white p-4 shadow' }, children);
+  return el('section', { class: 'space-y-3 rounded bg-surface p-4 shadow' }, children);
 }
 
 /** Accounting entries generated when the settlement was authorized. */

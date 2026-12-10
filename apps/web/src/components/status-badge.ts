@@ -2,13 +2,13 @@ import { el } from '../dom';
 import { requestStatusLabel, settlementStatusLabel } from './format';
 
 const COLORS: Record<number, string> = {
-  0: 'bg-slate-200 text-slate-800',
-  1: 'bg-blue-100 text-blue-800',
-  2: 'bg-green-100 text-green-800',
-  3: 'bg-amber-100 text-amber-800',
-  4: 'bg-red-100 text-red-800',
-  5: 'bg-indigo-100 text-indigo-800',
-  6: 'bg-zinc-200 text-zinc-700',
+  0: 'bg-slate-500/15 text-slate-800 dark:text-slate-200',
+  1: 'bg-blue-500/15 text-blue-800 dark:text-blue-200',
+  2: 'bg-green-500/15 text-green-800 dark:text-green-200',
+  3: 'bg-amber-500/15 text-amber-800 dark:text-amber-200',
+  4: 'bg-red-500/15 text-red-800 dark:text-red-200',
+  5: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200',
+  6: 'bg-zinc-500/15 text-zinc-800 dark:text-zinc-200',
 };
 
 function badge(status: number, text: string): HTMLElement {

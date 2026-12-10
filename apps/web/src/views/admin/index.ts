@@ -1,7 +1,7 @@
+import { linkClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { linkClass } from '../auth-form';
 
 /** Entry page of the administration area. */
 export const adminIndexView: View = (container) => {

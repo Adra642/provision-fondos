@@ -1,9 +1,10 @@
 import { type CredentialsProblem, credentialsSchema } from '@provision/shared';
 import type { AuthService } from '../auth/auth';
+import { button, linkClass, screenClass } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
-import { cardClass, errorBox, fieldRow, linkClass, primaryButton } from './auth-form';
+import { errorBox, fieldRow } from './auth-form';
 
 /** Registration screen. Email confirmation stays on, so a new account first asks to confirm. */
 export function registerView(auth: AuthService): View {
@@ -27,12 +28,8 @@ export function registerView(auth: AuthService): View {
       autocomplete: 'new-password',
     });
     const error = errorBox();
-    const info = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
-    const submit = el('button', {
-      class: primaryButton,
-      text: es.register.submit,
-      attrs: { type: 'submit' },
-    });
+    const info = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
+    const submit = button(es.register.submit, { type: 'submit', icon: 'userPlus', block: true });
     const form = el('form', { class: 'space-y-4', attrs: { novalidate: '' } }, [
       email.row,
       password.row,
@@ -77,7 +74,7 @@ export function registerView(auth: AuthService): View {
     });
 
     container.append(
-      el('main', { class: cardClass }, [
+      el('main', { class: screenClass }, [
         el('h1', { class: 'text-2xl font-semibold', text: es.register.title }),
         form,
         el('p', { class: 'text-sm' }, [

@@ -8,15 +8,16 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox, primaryButton } from '../auth-form';
+import { errorBox } from '../auth-form';
 
 /** Administration of departments: create and assign the manager among active members. */
 export function adminDepartmentsView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-green-800', attrs: { role: 'status' } });
+    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const body = el('div');
     container.append(
@@ -84,7 +85,7 @@ export function adminDepartmentsView(api: ApiClient): View {
         attrs: { id: 'newDepartment', type: 'text', maxlength: '100' },
       });
       const create = el('button', {
-        class: primaryButton.replace('w-full', ''),
+        class: buttonClass(),
         text: es.common.create,
         attrs: { type: 'submit' },
       });

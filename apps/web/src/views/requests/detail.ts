@@ -10,10 +10,11 @@ import {
 import { actionErrorText } from '../../components/messages';
 import { observationCard } from '../../components/observations';
 import { requestStatusBadge } from '../../components/status-badge';
+import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { errorBox, primaryButton, secondaryButton } from '../auth-form';
+import { errorBox } from '../auth-form';
 
 const row = (label: string, value: string | Node): HTMLElement =>
   el('div', { class: 'flex gap-2 py-1' }, [
@@ -58,14 +59,14 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
     if (action === 'edit') {
       actionBar.append(
         el('a', {
-          class: secondaryButton.replace('w-full', 'inline-block'),
+          class: buttonClass({ variant: 'secondary' }),
           text: es.actions.edit,
           attrs: { href: `/solicitudes/${detail.id}/editar` },
         }),
       );
     } else if (action === 'observe') {
       const button = el('button', {
-        class: secondaryButton.replace('w-full', ''),
+        class: buttonClass({ variant: 'secondary' }),
         text: es.actions.observe,
         attrs: { type: 'button' },
       });
@@ -73,7 +74,7 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
       actionBar.append(button);
     } else {
       const button = el('button', {
-        class: primaryButton.replace('w-full', ''),
+        class: buttonClass(),
         text: es.actions[action],
         attrs: { type: 'button' },
       });
@@ -94,14 +95,14 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
   );
   const observations =
     detail.observations.length === 0
-      ? el('p', { class: 'text-slate-600', text: es.requests.noObservations })
+      ? el('p', { class: 'text-muted', text: es.requests.noObservations })
       : el(
           'ul',
           { class: 'space-y-2' },
           detail.observations.map((o) => el('li', {}, [observationCard(o)])),
         );
 
-  const facts = el('dl', { class: 'rounded bg-white p-4 shadow' }, [
+  const facts = el('dl', { class: 'rounded bg-surface p-4 shadow' }, [
     row(es.requests.status, requestStatusBadge(detail.status)),
     row(es.requests.requester, detail.requester.name),
     row(es.requests.department, detail.department?.name ?? es.common.none),
@@ -135,17 +136,17 @@ function buildObserveForm(
   reload: () => void,
 ): HTMLElement {
   const text = el('textarea', {
-    class: 'mt-1 w-full rounded border border-slate-300 px-3 py-2',
+    class: 'mt-1 w-full rounded border px-3 py-2',
     attrs: { id: 'observation', rows: '3' },
   });
   const send = el('button', {
-    class: primaryButton.replace('w-full', ''),
+    class: buttonClass(),
     text: es.requests.sendObservation,
     attrs: { type: 'submit' },
   });
   const form = el(
     'form',
-    { class: 'hidden space-y-2 rounded bg-white p-4 shadow', attrs: { novalidate: '' } },
+    { class: 'hidden space-y-2 rounded bg-surface p-4 shadow', attrs: { novalidate: '' } },
     [
       el('label', {
         class: 'block text-sm font-medium',

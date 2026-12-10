@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "demo": "bun demo.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -10,6 +10,7 @@
     "dev": "bun run --parallel dev:api dev:web",
     "dev:api": "bun run --cwd apps/api dev",
     "dev:web": "bun run --cwd apps/web dev",
+    "dev:demo": "bun run --cwd e2e demo",
     "check": "biome check .",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run --filter '!@provision/e2e' test",

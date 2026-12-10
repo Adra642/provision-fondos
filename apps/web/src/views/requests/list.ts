@@ -4,10 +4,10 @@ import { loadInto } from '../../components/async';
 import { formatDate, formatMoney } from '../../components/format';
 import { requestStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
+import { linkClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
-import { linkClass } from '../auth-form';
 
 /** Table columns shared by the request list and the inbox. */
 export const requestColumns: Column<RequestSummary>[] = [
@@ -37,7 +37,7 @@ export function requestListView(
     if (!options.inbox && options.canCreate()) {
       header.append(
         el('a', {
-          class: 'rounded bg-slate-900 px-4 py-2 text-white',
+          class: 'rounded bg-accent px-4 py-2 text-on-accent',
           text: es.requests.newButton,
           attrs: { href: '/solicitudes/nueva' },
         }),
