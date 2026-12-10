@@ -1,7 +1,7 @@
 import { fireEvent, getByLabelText, getByRole, getByText } from '@testing-library/dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
-import { createRecordingApi, settle } from '../../test/fakes';
+import { createRecordingApi, mountContainer, settle } from '../../test/fakes';
 import { adminBudgetsView } from './budgets';
 import { adminDepartmentsView } from './departments';
 import { adminUsersView } from './users';
@@ -10,8 +10,7 @@ let container: HTMLElement;
 const context = { path: '/', params: {}, navigate: () => {} };
 
 beforeEach(() => {
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
 });
 
 const user = (overrides: Record<string, unknown> = {}) => ({

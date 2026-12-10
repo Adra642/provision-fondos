@@ -1,6 +1,6 @@
 import { meResponseSchema } from '@provision/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+import { ZodError, z } from 'zod';
 import { fetchReturning, meFixture } from '../test/fakes';
 import { ApiRequestError, createApiClient } from './client';
 
@@ -55,7 +55,7 @@ describe('api client', () => {
   it('rejects a response that does not match the schema', async () => {
     await expect(
       make(fetchReturning(200, { id: 'x' })).get('/me', meResponseSchema),
-    ).rejects.toThrow();
+    ).rejects.toBeInstanceOf(ZodError);
   });
 });
 

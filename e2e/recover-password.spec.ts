@@ -1,5 +1,8 @@
 import { FAKE_SUPABASE_URL, PASSWORD } from './env';
-import { button, expect, submitLogin, test, USERS } from './support';
+import { button, expect, setPassword, submitLogin, test, USERS } from './support';
+
+// Other tests sign in with the seeded password.
+test.afterEach(() => setPassword(USERS.otherRequester, PASSWORD));
 
 test('a person who forgot their password chooses a new one from the emailed link', async ({
   page,
@@ -34,6 +37,4 @@ test('a person who forgot their password chooses a new one from the emailed link
   await submitLogin(page, USERS.otherRequester, chosen);
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await signOut();
-  // Other tests sign in with the seeded password.
-  await recover(PASSWORD);
 });

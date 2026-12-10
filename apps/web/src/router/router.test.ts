@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mountContainer } from '../test/fakes';
 import { createRouter, type Route, type Router } from './router';
 
 let container: HTMLElement;
@@ -19,8 +20,7 @@ function start(routes: Route[]): void {
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
   cleaned = [];
 });
 
@@ -71,7 +71,10 @@ describe('router', () => {
       { path: '/a', view: page('a'), guards: [() => '/b'] },
       { path: '/b', view: page('b'), guards: [() => '/a'] },
     ]);
-    expect(() => router.navigate('/a')).not.toThrow();
+    router.navigate('/a');
+    // Five redirects later it renders where it is.
+    expect(window.location.pathname).toBe('/b');
+    expect(container.textContent).toBe('b:{}');
   });
 
   it('intercepts same-origin link clicks but not external or modified ones', () => {

@@ -1,7 +1,7 @@
 import { fireEvent, getByLabelText, getByRole, getByText } from '@testing-library/dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { es } from '../i18n/es';
-import { FakeAuth, settle } from '../test/fakes';
+import { FakeAuth, mountContainer, settle } from '../test/fakes';
 import { loginView } from './login';
 
 let container: HTMLElement;
@@ -9,8 +9,7 @@ let auth: FakeAuth;
 
 beforeEach(() => {
   auth = new FakeAuth();
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
   loginView(auth)(container, { path: '/login', params: {}, navigate: () => {} });
 });
 

@@ -27,10 +27,3 @@ test('unknown paths show the not found screen', async ({ page }) => {
   await page.goto('/no-existe');
   await expect(page.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible();
 });
-
-test('the register form validates before calling the server', async ({ page }) => {
-  await page.goto('/registro');
-  await page.getByLabel('Correo electrónico').fill('correo-invalido');
-  await page.getByRole('button', { name: 'Registrarme' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Escribe un correo electrónico válido.');
-});

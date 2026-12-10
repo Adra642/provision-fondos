@@ -54,7 +54,7 @@ function compile(pattern: string): { regex: RegExp; names: string[] } {
 /**
  * Client-side router on the History API: no page reloads, `:param` segments, guards with
  * redirects, link interception and cleanup of the previous view.
- * Errors: a redirect loop longer than five hops falls back to the not-found view.
+ * A redirect loop stops after five hops and renders the view it reached.
  */
 export function createRouter(options: Options): Router {
   const compiled = options.routes.map((route) => ({ route, ...compile(route.path) }));

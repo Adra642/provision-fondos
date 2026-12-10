@@ -7,11 +7,14 @@ import {
   queryByRole,
   queryByText,
 } from '@testing-library/dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es';
 import { accept } from '../../test/dialog';
 import {
   createRecordingApi,
+  mountContainer,
+  openView,
+  type RecordedCall,
   requestSummaryFixture,
   settle,
   settlementDetailFixture,
@@ -31,8 +34,11 @@ const context = (params: Record<string, string> = {}) => ({
 });
 
 beforeEach(() => {
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('settlement list', () => {
@@ -97,25 +103,23 @@ describe('inbox', () => {
 });
 
 describe('settlement detail', () => {
-  const open = async (
+  const open = (
     detail: object,
-    extra?: (call: {
-      method: string;
-      path: string;
-    }) => { status: number; body?: unknown } | undefined,
-  ) => {
-    const recorder = createRecordingApi((call) => {
-      const custom = extra?.(call);
-      if (custom) return custom;
-      if (call.path === '/settlements/options') {
-        return { status: 200, body: settlementOptionsFixture() };
-      }
-      return { status: 200, body: detail };
-    });
-    settlementDetailView(recorder.api)(container, context({ id: '12' }));
-    await settle();
-    return recorder;
-  };
+    extra?: (call: RecordedCall) => { status: number; body?: unknown } | undefined,
+  ) =>
+    openView(
+      container,
+      settlementDetailView,
+      (call) => {
+        const custom = extra?.(call);
+        if (custom) return custom;
+        if (call.path === '/settlements/options') {
+          return { status: 200, body: settlementOptionsFixture() };
+        }
+        return { status: 200, body: detail };
+      },
+      { id: '12' },
+    );
 
   it('shows documents, receipt state and provisional totals', async () => {
     await open(
@@ -289,7 +293,6 @@ describe('settlement detail', () => {
       '_blank',
       'noopener,noreferrer',
     );
-    opened.mockRestore();
   });
 
   describe('document form', () => {
@@ -376,9 +379,9 @@ describe('submit button', () => {
       allowedActions: ['submit'],
       closing: { result, amount: '0.00', limit: '0.00' },
     });
-    const { api } = createRecordingApi(() => ({ status: 200, body: detail }));
-    settlementDetailView(api)(container, context({ id: '12' }));
-    await settle();
+    await openView(container, settlementDetailView, () => ({ status: 200, body: detail }), {
+      id: '12',
+    });
     return getByRole(container, 'button', { name: es.actions.submit }) as HTMLButtonElement;
   };
 
@@ -417,18 +420,16 @@ describe('closing panel', () => {
       ...overrides,
     });
 
-  const open = async (
+  const open = (
     detail: object,
-    extra?: (call: {
-      method: string;
-      path: string;
-    }) => { status: number; body?: unknown } | undefined,
-  ) => {
-    const recorder = createRecordingApi((call) => extra?.(call) ?? { status: 200, body: detail });
-    settlementDetailView(recorder.api)(container, context({ id: '12' }));
-    await settle();
-    return recorder;
-  };
+    extra?: (call: RecordedCall) => { status: number; body?: unknown } | undefined,
+  ) =>
+    openView(
+      container,
+      settlementDetailView,
+      (call) => extra?.(call) ?? { status: 200, body: detail },
+      { id: '12' },
+    );
 
   it('shows how the settlement closes and offers a line only for active expenses', async () => {
     await open(sent());

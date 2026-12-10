@@ -1,7 +1,13 @@
 import { fireEvent, getAllByRole, getByLabelText, getByRole } from '@testing-library/dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
-import { createRecordingApi, settle } from '../../test/fakes';
+import {
+  createRecordingApi,
+  mountContainer,
+  openView,
+  type RecordedCall,
+  settle,
+} from '../../test/fakes';
 import { adminCatalogsView } from './catalogs';
 import { adminParametersView } from './parameters';
 
@@ -9,8 +15,7 @@ let container: HTMLElement;
 const context = { path: '/', params: {}, navigate: () => {} };
 
 beforeEach(() => {
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
 });
 
 const documentTypes = [
@@ -22,13 +27,8 @@ const expenseTypes = [
 ];
 
 describe('admin catalogs', () => {
-  const open = async (
-    extra?: (call: {
-      method: string;
-      path: string;
-    }) => { status: number; body?: unknown } | undefined,
-  ) => {
-    const recorder = createRecordingApi((call) => {
+  const open = (extra?: (call: RecordedCall) => { status: number; body?: unknown } | undefined) =>
+    openView(container, adminCatalogsView, (call) => {
       const custom = extra?.(call);
       if (custom) return custom;
       if (call.method === 'GET' && call.path === '/document-types')
@@ -37,10 +37,6 @@ describe('admin catalogs', () => {
         return { status: 200, body: expenseTypes };
       return { status: 200, body: documentTypes[1] };
     });
-    adminCatalogsView(recorder.api)(container, context);
-    await settle();
-    return recorder;
-  };
 
   it('locks VAT and refund for a document type in use but not for a free one', async () => {
     await open();

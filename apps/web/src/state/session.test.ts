@@ -74,6 +74,7 @@ describe('session controller', () => {
     const session = build(auth, fetchReturning(200, meFixture()));
     await session.init();
     await session.signOut();
+    expect(auth.calls).toEqual(['signout']);
     expect(session.store.get()).toEqual({ status: 'anonymous' });
   });
 });

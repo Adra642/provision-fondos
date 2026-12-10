@@ -6,6 +6,7 @@ import {
   createRecordingApi,
   dashboardFixture,
   meFixture,
+  mountContainer,
   requestSummaryFixture,
   requestsReportFixture,
   settle,
@@ -18,8 +19,7 @@ let container: HTMLElement;
 const context = { path: '/', params: {}, navigate: () => {} };
 
 beforeEach(() => {
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
 });
 
 const requester = requestSummaryFixture().requester;

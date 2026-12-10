@@ -1,5 +1,5 @@
 import { API_URL } from './env';
-import { button, callApi, createRequest, expect, test, USERS } from './support';
+import { button, createRequest, expect, test, USERS } from './support';
 
 test('screens of other roles are closed in the interface', async ({ as }) => {
   const requester = await as(USERS.requester);
@@ -16,17 +16,7 @@ test("another person's request is not readable", async ({ as }) => {
   await expect(button(other, 'Anular')).toHaveCount(0);
 });
 
-test('the API refuses what the interface hides', async () => {
-  const { id } = await createRequest();
-
+// Which role may do what is covered by the API tests; this checks the running server is closed.
+test('the API refuses a call without a session', async () => {
   expect((await fetch(`${API_URL}/requests`)).status).toBe(401);
-  expect((await callApi(USERS.requester, 'GET', '/users')).status).toBe(403);
-  expect((await callApi(USERS.requester, 'POST', `/requests/${id}/approve`)).status).toBe(403);
-  expect((await callApi(USERS.manager, 'POST', '/requests', {})).status).toBe(403);
-  expect((await callApi(USERS.treasury, 'POST', `/requests/${id}/authorize`)).status).toBe(403);
-  // Out of scope is answered as missing, so ids reveal nothing.
-  expect((await callApi(USERS.treasury, 'POST', `/requests/${id}/deliver`)).status).toBe(404);
-  // Right role and scope, wrong state: the second approval conflicts.
-  expect((await callApi(USERS.manager, 'POST', `/requests/${id}/approve`)).status).toBe(200);
-  expect((await callApi(USERS.manager, 'POST', `/requests/${id}/approve`)).status).toBe(409);
 });

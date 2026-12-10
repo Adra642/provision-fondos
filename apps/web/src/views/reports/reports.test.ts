@@ -1,8 +1,9 @@
 import { fireEvent, getByLabelText, getByRole, getByText } from '@testing-library/dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es';
 import {
   createRecordingApi,
+  mountContainer,
   requestsReportFixture,
   settle,
   settlementsReportFixture,
@@ -13,8 +14,11 @@ let container: HTMLElement;
 const context = { path: '/', params: {}, navigate: () => {} };
 
 beforeEach(() => {
-  container = document.createElement('div');
-  document.body.replaceChildren(container);
+  container = mountContainer();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 const route = (call: { path: string }) => {
@@ -70,7 +74,6 @@ describe('reports', () => {
       `/reports/requests${query}`,
       `/reports/settlements${query}`,
     ]);
-    vi.useRealTimers();
   });
 
   it('does not query with an inverted range and says why', async () => {

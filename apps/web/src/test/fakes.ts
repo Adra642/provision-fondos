@@ -1,6 +1,7 @@
 import type { MeResponse } from '@provision/shared';
 import { createApiClient } from '../api/client';
 import type { AuthResult, AuthService, OAuthProvider } from '../auth/auth';
+import type { View } from '../router/router';
 
 /** In-memory AuthService for tests. */
 export class FakeAuth implements AuthService {
@@ -84,12 +85,13 @@ export interface RecordedCall {
 }
 
 type Answer = { status: number; body?: unknown };
+type Route = (call: RecordedCall) => Answer | undefined;
 
 /**
  * ApiClient backed by a routing function; records every call so tests can assert on the
  * requests the views send. A missing answer is a test error (status 500).
  */
-export function createRecordingApi(route: (call: RecordedCall) => Answer | undefined) {
+export function createRecordingApi(route: Route) {
   const calls: RecordedCall[] = [];
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     const call: RecordedCall = {
@@ -267,4 +269,25 @@ export function settlementsReportFixture() {
     reimbursements: emptyBreakdown,
     deductions: emptyBreakdown,
   };
+}
+
+/** Empties the document and gives the view under test a fresh element to render into. */
+export function mountContainer(): HTMLElement {
+  const container = document.createElement('div');
+  document.body.replaceChildren(container);
+  return container;
+}
+
+/** Renders a view against a recording API and waits for its first load. */
+export async function openView(
+  container: HTMLElement,
+  view: (api: ReturnType<typeof createRecordingApi>['api']) => View,
+  route: Route,
+  params: Record<string, string> = {},
+  navigate: (path: string) => void = () => {},
+) {
+  const recorder = createRecordingApi(route);
+  view(recorder.api)(container, { path: '/', params, navigate });
+  await settle();
+  return recorder;
 }
