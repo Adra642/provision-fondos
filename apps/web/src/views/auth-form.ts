@@ -42,7 +42,7 @@ export function fieldRow(field: Field): { row: HTMLElement; input: HTMLInputElem
 
 function visibilityToggle(input: HTMLInputElement): HTMLButtonElement {
   const button = el('button', {
-    class: `${buttonClass({ variant: 'secondary', size: 'sm' })} mt-1 w-32 self-stretch text-sm`,
+    class: `${buttonClass({ variant: 'secondary', size: 'sm' })} mt-1 w-32 shrink-0 self-stretch text-sm`,
     attrs: { type: 'button' },
   });
   const render = (visible: boolean): void => {
