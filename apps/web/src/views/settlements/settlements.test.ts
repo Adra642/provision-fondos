@@ -163,6 +163,22 @@ describe('settlement detail', () => {
     );
   });
 
+  it.each(['return', 'revert'] as const)(
+    'goes back to the list after %s, which leaves the manager without access',
+    async (action) => {
+      const navigate = vi.fn();
+      const { api } = createRecordingApi(() => ({
+        status: 200,
+        body: settlementDetailFixture({ allowedActions: [action], canEditLines: false }),
+      }));
+      settlementDetailView(api)(container, { ...context({ id: '12' }), navigate });
+      await settle();
+      fireEvent.click(getByRole(container, 'button', { name: es.actions[action] }));
+      await settle();
+      expect(navigate).toHaveBeenCalledWith('/liquidaciones');
+    },
+  );
+
   it('requires the observation text before observing', async () => {
     const { calls } = await open(
       settlementDetailFixture({ status: 5, allowedActions: ['approve', 'observe', 'reject'] }),

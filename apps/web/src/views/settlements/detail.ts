@@ -45,7 +45,7 @@ export function settlementDetailView(api: ApiClient): View {
       return { detail, options };
     };
     return loadInto(container, load, (target, data, reload) => {
-      target.append(renderDetail(api, data.detail, data.options, reload));
+      target.append(renderDetail(api, data.detail, data.options, reload, context.navigate));
     });
   };
 }
@@ -55,6 +55,7 @@ function renderDetail(
   detail: SettlementDetail,
   options: SettlementOptions | null,
   reload: () => void,
+  navigate: (path: string) => void,
 ): HTMLElement {
   const message = errorBox();
   const fail = (failure: unknown): void => {
@@ -71,7 +72,10 @@ function renderDetail(
   const run = (action: SettlementAction): void => {
     for (const button of buttons) button.disabled = true;
     message.textContent = '';
-    api.post(`/settlements/${detail.id}/${action}`, settlementDetailSchema).then(reload, (f) => {
+    // These two hand the settlement back to the requester, out of the manager's reading scope.
+    const done =
+      action === 'return' || action === 'revert' ? () => navigate('/liquidaciones') : reload;
+    api.post(`/settlements/${detail.id}/${action}`, settlementDetailSchema).then(done, (f) => {
       fail(f);
       for (const button of buttons) button.disabled = false;
     });
