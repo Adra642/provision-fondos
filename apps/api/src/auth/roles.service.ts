@@ -7,7 +7,7 @@ import {
 } from '@provision/shared';
 
 /** Facts about a person needed to derive their roles. */
-export interface RoleFacts {
+interface RoleFacts {
   status: number;
   isAdmin: boolean;
   departmentId: number | null;

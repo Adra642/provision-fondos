@@ -2,15 +2,15 @@ import { ObservationOrigin, Role, SettlementAction, SettlementStatus } from '@pr
 import type { CurrentUser } from '../../auth/auth.types';
 
 /** Who may perform a transition. */
-export type SettlementActor = 'REQUESTER' | 'AREA_MANAGER' | 'CONTROL';
+type SettlementActor = 'REQUESTER' | 'AREA_MANAGER' | 'CONTROL';
 
 /** A status, optionally narrowed by who made the last observation. */
-export interface SettlementSource {
+interface SettlementSource {
   status: SettlementStatus;
   origin?: ObservationOrigin;
 }
 
-export interface SettlementTransition {
+interface SettlementTransition {
   action: SettlementAction;
   from: readonly SettlementSource[];
   to: SettlementStatus;
@@ -157,7 +157,7 @@ export function isActor(
 }
 
 /** Result of looking for the transition a person asks for. */
-export type Resolution =
+type Resolution =
   | { kind: 'found'; transition: SettlementTransition }
   | { kind: 'forbidden' }
   | { kind: 'wrong-state' };

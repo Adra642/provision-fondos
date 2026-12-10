@@ -1,7 +1,7 @@
 import { Prisma } from '../../generated/client';
 import type { AdjustmentStrategy, EntryDraft } from '../settlements/closing/adjustment';
 
-export interface ClosingEntryInput {
+interface ClosingEntryInput {
   requestAmount: Prisma.Decimal;
   /** Difference as computed for the closing: expenses + refunds - request amount. */
   difference: Prisma.Decimal;

@@ -21,7 +21,7 @@ const settlementInclude = {
   },
 } satisfies Prisma.SettlementInclude;
 
-export type ReportRequestRow = Prisma.FundsRequestGetPayload<{ include: typeof requestInclude }>;
+type ReportRequestRow = Prisma.FundsRequestGetPayload<{ include: typeof requestInclude }>;
 export type ReportSettlementRow = Prisma.SettlementGetPayload<{
   include: typeof settlementInclude;
 }>;

@@ -51,7 +51,7 @@ import {
 import { isOutsideSpendWindow } from './spend-window';
 
 /** A receipt as received from the upload. */
-export interface ReceiptUpload {
+interface ReceiptUpload {
   buffer: Uint8Array;
 }
 

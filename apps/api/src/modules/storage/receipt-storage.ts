@@ -1,5 +1,5 @@
 /** Seconds a download link stays valid. */
-export const SIGNED_URL_SECONDS = 60;
+const SIGNED_URL_SECONDS = 60;
 
 /**
  * Private store for receipts. The bucket is never public: files are read only through

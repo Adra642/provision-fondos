@@ -2,9 +2,9 @@ import { RequestAction, RequestStatus, Role } from '@provision/shared';
 import type { CurrentUser } from '../../auth/auth.types';
 
 /** Who may perform a transition. */
-export type Actor = 'REQUESTER' | 'AREA_MANAGER' | 'CONTROL' | 'TREASURY';
+type Actor = 'REQUESTER' | 'AREA_MANAGER' | 'CONTROL' | 'TREASURY';
 
-export interface Transition {
+interface Transition {
   action: RequestAction;
   from: readonly RequestStatus[];
   to: RequestStatus;
@@ -29,7 +29,7 @@ export const REQUEST_TRANSITIONS: readonly Transition[] = [
 ];
 
 /** Facts about a request needed to decide who is its actor. */
-export interface RequestFacts {
+interface RequestFacts {
   status: number;
   requesterId: number;
   requesterDepartmentId: number | null;

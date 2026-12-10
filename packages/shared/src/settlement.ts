@@ -38,7 +38,7 @@ export const SettlementAction = {
   Authorize: 'authorize',
 } as const;
 export type SettlementAction = (typeof SettlementAction)[keyof typeof SettlementAction];
-export const settlementActionSchema = z.enum([
+const settlementActionSchema = z.enum([
   SettlementAction.Edit,
   SettlementAction.Submit,
   SettlementAction.Approve,
@@ -69,7 +69,7 @@ export type SettlementSummary = z.infer<typeof settlementSummarySchema>;
 
 export const settlementListSchema = z.array(settlementSummarySchema);
 
-export const settlementLineSchema = z.object({
+const settlementLineSchema = z.object({
   lineNumber: z.number().int(),
   documentTypeId: z.number().int(),
   documentTypeName: z.string(),
@@ -94,13 +94,12 @@ export const settlementLineSchema = z.object({
 export type SettlementLineView = z.infer<typeof settlementLineSchema>;
 
 /** Provisional figures over the active documents (docs/dominio.md section 4). */
-export const settlementTotalsSchema = z.object({
+const settlementTotalsSchema = z.object({
   expenses: z.string(),
   refunds: z.string(),
   requestAmount: z.string(),
   difference: z.string(),
 });
-export type SettlementTotals = z.infer<typeof settlementTotalsSchema>;
 
 /** How the settlement would close, or did close, with the figures shown to Control. */
 export const ClosingResult = {
@@ -111,15 +110,14 @@ export const ClosingResult = {
 } as const;
 export type ClosingResult = (typeof ClosingResult)[keyof typeof ClosingResult];
 
-export const settlementClosingSchema = z.object({
+const settlementClosingSchema = z.object({
   result: z.enum(['BALANCED', 'DEDUCTION', 'REIMBURSEMENT', 'OUT_OF_LIMIT']),
   /** Absolute value of the reimbursement or deduction; zero when balanced. */
   amount: z.string(),
   limit: z.string(),
 });
-export type SettlementClosing = z.infer<typeof settlementClosingSchema>;
 
-export const accountingEntrySchema = z.object({
+const accountingEntrySchema = z.object({
   account: z.string(),
   debit: z.string(),
   credit: z.string(),
@@ -127,13 +125,12 @@ export const accountingEntrySchema = z.object({
 export type AccountingEntryView = z.infer<typeof accountingEntrySchema>;
 
 /** Budget line Control can choose for an expense document, with its free balance. */
-export const assignmentLineSchema = z.object({
+const assignmentLineSchema = z.object({
   breakdownId: z.number().int(),
   lineId: z.number().int(),
   label: z.string(),
   available: z.string(),
 });
-export type AssignmentLine = z.infer<typeof assignmentLineSchema>;
 
 /**
  * Body of the authorize action. Documents not listed use the line chosen in the request

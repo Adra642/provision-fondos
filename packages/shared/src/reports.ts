@@ -13,14 +13,14 @@ export type ReportFilter = z.infer<typeof reportFilterSchema>;
 const count = z.number().int();
 const amount = z.string();
 
-export const statusTotalSchema = z.object({ status: z.number().int(), count, amount });
-export const departmentTotalSchema = z.object({
+const statusTotalSchema = z.object({ status: z.number().int(), count, amount });
+const departmentTotalSchema = z.object({
   departmentId: z.number().int().nullable(),
   name: z.string(),
   count,
   amount,
 });
-export const lineTotalSchema = z.object({
+const lineTotalSchema = z.object({
   breakdownId: z.number().int(),
   lineId: z.number().int(),
   label: z.string(),

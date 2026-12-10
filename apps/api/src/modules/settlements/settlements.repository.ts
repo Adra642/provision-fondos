@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityType, type ObservationOrigin } from '@provision/shared';
+import { BudgetStatus, EntityType, type ObservationOrigin } from '@provision/shared';
 import type { ReadScope, ScopeClause } from '../../auth/read-scope.policy';
 import { Prisma, type PrismaClient } from '../../generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -153,7 +153,7 @@ export class SettlementsTx {
         AND id_desglose_presupuestario = ${breakdownId} AND id_linea_presupuestaria = ${lineId}
       FOR UPDATE`;
     return this.db.departmentBudgetLine.findFirst({
-      where: { period, departmentId, breakdownId, lineId, budget: { status: 0 } },
+      where: { period, departmentId, breakdownId, lineId, budget: { status: BudgetStatus.Active } },
     });
   }
 
@@ -274,7 +274,7 @@ export class SettlementsRepository {
   /** Budget lines of the department for the year, with the data to show the free balance. */
   budgetLineOptions(period: number, departmentId: number) {
     return this.prisma.departmentBudgetLine.findMany({
-      where: { period, departmentId, budget: { status: 0 } },
+      where: { period, departmentId, budget: { status: BudgetStatus.Active } },
       include: { line: { include: { breakdown: true } } },
       orderBy: [{ breakdownId: 'asc' }, { lineId: 'asc' }],
     });

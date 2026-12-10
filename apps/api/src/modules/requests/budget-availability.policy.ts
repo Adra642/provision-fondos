@@ -7,7 +7,7 @@ export interface BudgetLineAmounts {
   used: Prisma.Decimal;
 }
 
-export interface BudgetAvailability {
+interface BudgetAvailability {
   sufficient: boolean;
   available: Prisma.Decimal;
 }

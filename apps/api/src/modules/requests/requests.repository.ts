@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityType } from '@provision/shared';
+import { BudgetStatus, EntityType } from '@provision/shared';
 import type { ReadScope, ScopeClause } from '../../auth/read-scope.policy';
 import { Prisma, type PrismaClient } from '../../generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -74,7 +74,7 @@ export class RequestsTx {
 
   async budgetLines(period: number, departmentId: number): Promise<BudgetLineAmounts[]> {
     return this.db.departmentBudgetLine.findMany({
-      where: { period, departmentId, budget: { status: 0 } },
+      where: { period, departmentId, budget: { status: BudgetStatus.Active } },
       select: { allocated: true, extension: true, used: true },
     });
   }
@@ -126,10 +126,6 @@ export class RequestsRepository {
     });
   }
 
-  findById(id: number): Promise<RequestRow | null> {
-    return this.prisma.fundsRequest.findUnique({ where: { id }, include: requestInclude });
-  }
-
   create(data: Prisma.FundsRequestUncheckedCreateInput): Promise<RequestRow> {
     return this.prisma.fundsRequest.create({ data, include: requestInclude });
   }
@@ -174,7 +170,7 @@ export class RequestsRepository {
 
   lineOptions(period: number, departmentId: number) {
     return this.prisma.departmentBudgetLine.findMany({
-      where: { period, departmentId, budget: { status: 0 } },
+      where: { period, departmentId, budget: { status: BudgetStatus.Active } },
       include: { line: { include: { breakdown: true } } },
       orderBy: [{ breakdownId: 'asc' }, { lineId: 'asc' }],
     });

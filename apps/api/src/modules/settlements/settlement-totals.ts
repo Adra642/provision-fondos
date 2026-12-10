@@ -1,13 +1,13 @@
 import { LineStatus } from '@provision/shared';
 import { Prisma } from '../../generated/client';
 
-export interface TotalsLine {
+interface TotalsLine {
   status: number;
   totalAmount: Prisma.Decimal;
   isRefund: boolean;
 }
 
-export interface SettlementFigures {
+interface SettlementFigures {
   expenses: Prisma.Decimal;
   refunds: Prisma.Decimal;
   difference: Prisma.Decimal;

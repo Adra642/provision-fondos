@@ -26,17 +26,13 @@ export const requestColumns: Column<RequestSummary>[] = [
   { header: es.requests.status, cell: (r) => requestStatusBadge(r.status) },
 ];
 
-/** Request list. With `inbox` it shows only what waits for the signed-in person. */
-export function requestListView(
-  api: ApiClient,
-  options: { inbox: boolean; canCreate: () => boolean },
-): View {
+/** Request list, with the create button for those who can create. */
+export function requestListView(api: ApiClient, canCreate: () => boolean): View {
   return (container) => {
-    const title = options.inbox ? es.requests.inboxTitle : es.requests.title;
     const header = el('div', { class: 'flex items-center justify-between' }, [
-      pageTitle(title, 'request'),
+      pageTitle(es.requests.title, 'request'),
     ]);
-    if (!options.inbox && options.canCreate()) {
+    if (canCreate()) {
       header.append(
         el('a', { class: buttonClass(), attrs: { href: '/solicitudes/nueva' } }, [
           icon('add'),
@@ -46,18 +42,11 @@ export function requestListView(
     }
     const body = el('div');
     container.append(el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [header, body]));
-    const path = options.inbox ? '/requests?inbox=true' : '/requests';
     return loadInto(
       body,
-      () => api.get(path, requestListSchema),
+      () => api.get('/requests', requestListSchema),
       (target, rows) => {
-        target.append(
-          renderTable(
-            requestColumns,
-            rows,
-            options.inbox ? es.requests.inboxEmpty : es.requests.empty,
-          ),
-        );
+        target.append(renderTable(requestColumns, rows, es.requests.empty));
       },
     );
   };

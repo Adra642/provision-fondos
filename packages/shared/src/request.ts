@@ -3,7 +3,7 @@ import { z } from 'zod';
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha con formato AAAA-MM-DD');
 
 /** Whole positive amount in euros, as a string (money never travels as a float). */
-export const wholeAmountSchema = z.string().regex(/^[1-9]\d{0,9}$/, 'Importe entero positivo');
+const wholeAmountSchema = z.string().regex(/^[1-9]\d{0,9}$/, 'Importe entero positivo');
 
 /** Body to create or edit a funds request. */
 export const requestInputSchema = z.object({
@@ -34,7 +34,7 @@ export const RequestAction = {
   Deliver: 'deliver',
 } as const;
 export type RequestAction = (typeof RequestAction)[keyof typeof RequestAction];
-export const requestActionSchema = z.enum([
+const requestActionSchema = z.enum([
   RequestAction.Edit,
   RequestAction.Approve,
   RequestAction.Observe,

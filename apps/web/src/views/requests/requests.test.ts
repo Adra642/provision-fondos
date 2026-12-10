@@ -31,7 +31,7 @@ beforeEach(() => {
 describe('request list', () => {
   it('shows the rows with links to the detail and the create button for General users', async () => {
     const { api } = createRecordingApi(() => ({ status: 200, body: [requestSummaryFixture()] }));
-    requestListView(api, { inbox: false, canCreate: () => true })(container, context());
+    requestListView(api, () => true)(container, context());
     await settle();
     expect(getByRole(container, 'link', { name: '#7' }).getAttribute('href')).toBe(
       '/solicitudes/7',
@@ -40,13 +40,13 @@ describe('request list', () => {
     expect(getByRole(container, 'link', { name: es.requests.newButton })).toBeTruthy();
   });
 
-  it('hides the create button from people who cannot create and uses the inbox endpoint', async () => {
+  it('hides the create button from people who cannot create', async () => {
     const { api, calls } = createRecordingApi(() => ({ status: 200, body: [] }));
-    requestListView(api, { inbox: true, canCreate: () => false })(container, context());
+    requestListView(api, () => false)(container, context());
     await settle();
-    expect(calls[0]?.path).toBe('/requests?inbox=true');
+    expect(calls[0]?.path).toBe('/requests');
     expect(queryByText(container, es.requests.newButton)).toBeNull();
-    expect(getByText(container, es.requests.inboxEmpty)).toBeTruthy();
+    expect(getByText(container, es.requests.empty)).toBeTruthy();
   });
 
   it('shows an error with a retry when loading fails', async () => {
@@ -54,7 +54,7 @@ describe('request list', () => {
     const { api } = createRecordingApi(() =>
       fail ? { status: 500, body: null } : { status: 200, body: [] },
     );
-    requestListView(api, { inbox: false, canCreate: () => false })(container, context());
+    requestListView(api, () => false)(container, context());
     await settle();
     expect(getByRole(container, 'alert').textContent).toBe(es.common.loadError);
     fail = false;
@@ -76,7 +76,7 @@ describe('request list', () => {
       status: 200,
       body: [requestSummaryFixture({ title: '<img src=x onerror=alert(1)>' })],
     }));
-    requestListView(api, { inbox: false, canCreate: () => false })(container, context());
+    requestListView(api, () => false)(container, context());
     await settle();
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).toContain('<img src=x onerror=alert(1)>');

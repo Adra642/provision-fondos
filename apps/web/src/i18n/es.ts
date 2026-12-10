@@ -2,7 +2,6 @@
 export const es = {
   app: {
     title: 'Provisión de fondos',
-    subtitle: 'Anticipos de gastos y liquidaciones',
   },
   theme: {
     dark: 'Tema oscuro',
@@ -59,11 +58,9 @@ export const es = {
     notAccessible: 'No encontrado o no tienes acceso.',
     loadError: 'No se pudieron cargar los datos.',
     save: 'Guardar',
-    cancel: 'Cancelar',
     create: 'Crear',
     yes: 'Sí',
     no: 'No',
-    detail: 'Ver',
     actions: 'Acciones',
     none: '—',
   },
@@ -105,7 +102,6 @@ export const es = {
   settlements: {
     title: 'Liquidaciones',
     empty: 'No hay liquidaciones.',
-    inboxTitle: 'Liquidaciones pendientes',
     inboxEmpty: 'No tienes liquidaciones pendientes.',
     requestsSection: 'Solicitudes',
     id: 'N.º',
@@ -226,7 +222,6 @@ export const es = {
     observationToAnswer: 'Observación recibida',
     observationText: 'Observación (obligatoria)',
     sendObservation: 'Enviar observación',
-    settlement: 'Liquidación',
     amountHelp: 'Número entero positivo, en euros.',
   },
   actions: {
@@ -311,11 +306,9 @@ export const es = {
     noDepartment: 'Sin departamento',
     isAdmin: 'Administrador',
     active: 'Activo',
-    hasAccess: 'Acceso',
     saved: 'Cambios guardados.',
     manager: 'Responsable',
     noManager: 'Sin responsable',
-    members: 'Miembros',
     newDepartment: 'Nombre del nuevo departamento',
     period: 'Año',
     load: 'Ver',
@@ -380,8 +373,6 @@ export const es = {
     add: 'Añadir',
     newDocumentType: 'Nuevo tipo de documento',
     newExpenseType: 'Nuevo tipo de gasto',
-    deactivate: 'Desactivar',
-    activate: 'Activar',
     usedHelp: 'Un tipo en uso solo permite cambiar su nombre.',
     expenseHelp: 'Los tipos de gasto no se borran: desmarca «Activo» para que dejen de ofrecerse.',
     nameRequired: 'Escribe un nombre de hasta 100 caracteres.',

@@ -75,7 +75,6 @@ function columns(
           ],
         );
         select.value = u.departmentId === null ? '' : String(u.departmentId);
-        select.dataset.userId = String(u.id);
         return select;
       },
     },

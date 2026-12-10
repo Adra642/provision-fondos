@@ -43,7 +43,7 @@ function mapError(message: string, code?: string): AuthErrorCode {
 }
 
 /** Supabase Auth implementation (email and password, Google and GitHub). */
-export function createSupabaseAuth(client: SupabaseClient): AuthService {
+function createSupabaseAuth(client: SupabaseClient): AuthService {
   return {
     async getAccessToken() {
       const { data } = await client.auth.getSession();
