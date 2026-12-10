@@ -50,21 +50,7 @@ Diagrama del README. Puntos: SPA sin framework con router y store propios; API c
 
 ## 5. Deep-dive por alumno
 
-### Máquina de estados
-
-- Tablas en `apps/api/src/modules/requests/request-transitions.ts` y `settlements/settlement-transitions.ts`: acción, estados de origen, destino y actor.
-- La misma tabla decide qué botones se ofrecen (`allowedActions`) y qué se permite.
-- Cada transición: transacción, relectura con `FOR UPDATE`, comprobación de ámbito, actor y estado, historial.
-- Preguntas probables: ¿qué pasa si dos personas actúan a la vez? (la segunda espera el bloqueo y recibe 409). ¿Por qué `origen_observacion`? (3 significa cosas distintas según observe el área o Control).
-
-### Cierre y contabilización
-
-- `settlements/closing/authorize.ts` (reglas), `adjustment.ts` (Strategy), `accounting/accounting-entries.ts`.
-- Diferencia = gastos + devoluciones − importe. Límite inclusivo.
-- Los bloqueos de partidas se toman en orden fijo para evitar interbloqueos.
-- Asientos: Haber anticipo; Debe cuenta de cada gasto; Debe tesorería por devoluciones; la diferencia contra la cuenta de personal. Se comprueba que Debe = Haber.
-- Ejemplo: anticipo 300, factura 250 → Haber 4070 300; Debe 6240 250; Debe 4650 50 (descuento).
-- Preguntas probables: ¿por qué `Decimal`? ¿Por qué no se reserva presupuesto? (opción B; consecuencia: se puede superar entre varias solicitudes autorizadas).
+Material para proyectar: https://adra642.github.io/provision-fondos-docs/
 
 ### Autenticación y permisos
 
@@ -72,3 +58,18 @@ Diagrama del README. Puntos: SPA sin framework con router y store propios; API c
 - Los guards del router de la web son comodidad, no seguridad.
 - RLS sin políticas: la clave pública no lee nada.
 - Preguntas probables: ¿por qué 404 y no 403 para lo ajeno? (no revela qué ids existen). ¿Qué pasa al registrarse con un correo ya dado de alta? (se vincula tras confirmar el correo; por eso la confirmación es obligatoria).
+
+### Máquina de estados
+
+- Tablas en `apps/api/src/modules/requests/request-transitions.ts` y `settlements/settlement-transitions.ts`: acción, estados de origen, destino y actor.
+- La misma tabla decide qué botones se ofrecen (`allowedActions`) y qué se permite.
+- Cada transición: transacción, relectura con `FOR UPDATE`, comprobación de ámbito, actor y estado, historial.
+- Preguntas probables: ¿qué pasa si dos personas actúan a la vez? (la segunda espera el bloqueo y recibe 409). ¿Por qué `origen_observacion`? (3 significa cosas distintas según observe el área o Control).
+
+### Router SPA
+
+- `apps/web/src/router/router.ts` y `guards.ts`; rutas en `app.ts`.
+- History API: `pushState`, `popstate` e interceptación de clics en un solo listener.
+- Antes de pintar se evalúan los guards; la vista anterior se limpia.
+- El store (Observer) avisa de los cambios de sesión y el router vuelve a evaluar la ruta.
+- Preguntas probables: ¿qué pasa al recargar una ruta? (Vercel reescribe a `index.html`). ¿Protegen los guards? (no, la API).

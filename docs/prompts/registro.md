@@ -6,6 +6,88 @@
 - Decisiones: Bun, Vite, Zod, Biome, Prisma, Playwright, Vercel/Render/Supabase.
 - Negocio: sin reserva de presupuesto; solo el responsable de área rechaza solicitudes; los responsables no crean solicitudes; Supabase Auth guarda las contraseñas.
 
+### Prompts de la conversación
+
+Copiados sin cambios de la [conversación compartida](https://claude.ai/share/0a91de30-c1da-47b3-94ee-709be388b966).
+
+#### 1. Pedir un plan y preguntas antes
+
+> I want to create a complete development plan for this system so I can use it to start building in Claude Code.
+> Here is my proposed tech stack and requirements:
+>
+>     Frontend: Vanilla TypeScript and Tailwind CSS
+>     Backend: Node.js with NestJS (please confirm if NestJS integrates smoothly with the Supabase JS client/libraries; if not, I am open to using Express)
+>     Database & Backend Hosting: PostgreSQL via Supabase
+>     Frontend Hosting: I am considering Cloudflare Pages, but please suggest other strong alternatives
+>     Testing: Vitest (unit/integration) and Cypress (end-to-end)
+>     Authentication & Optional Features: Implement OAuth for option #1, and keep the remaining two points as optional features for now, if its possible to implement any of the optional feature quickly and easily let me know.
+>
+> Before generating the plan, please ask me detailed, targeted questions to clarify all functional and technical requirements so we can define the complete architecture.
+
+#### 2. Fijar el plazo y el equipo
+
+> A
+> 1. december 11 is firm, the development is principally for 1 person but could receive help, the hours are the necessary for deployment
+>
+>     Default
+
+#### 3. Decidir el stack
+
+> Section A: Timeline & Language
+>
+>     Q1 (Timeline & Team): December 11 is a firm deadline. Development is primarily solo (1 person), though I may receive occasional help, and I will dedicate whatever hours are necessary to deploy on time.
+>     Q2: Use default.
+>     Q3 (Language): All documentation and the UI must be in Spanish; the codebase (variables, comments, commits) must be in English.
+>
+> Section D: Authentication
+>
+>     Q17 (OAuth Providers): Use Google and GitHub as the OAuth providers.
+>     Q18: Use default.
+>
+> Section E: Architecture, Hosting & Tooling
+>
+>     Q19 (first item in E): Use default.
+>     Q20 (ORM / Data Access): Use Prisma for database access.
+>     Q21 (Budget & Hosting): Yes, strictly free-tier tools only. Use Vercel, Render and Supabase for deployment.
+>     Q22: Use default.
+>     Q23: Use default.
+>     Q24 (AI Coding Tools): Primarily Claude Code, with GitHub Copilot as a fallback.
+>
+> Section F: Remaining Requirements
+>
+>     Use default for all questions in this section."
+>
+> Add the usage of bun as package manager and runtime for deployment, biome for linting and formatting, suggest if more tools could be suitable.
+> Im preparing an updated document for parts B and C
+
+#### 4. Calidad, contenedores y skills
+
+> Yes, use vite and zod, is important for the project, GH actions also, swagger for the documentation of the api. if containers are needed use podman, if not keep it like that. If biome config could be complicated or cause errors consider eslint and prettier, or vite environment using oxlint. Good programming practices are important, also dessign patterns and clean code. While i complete the bussiness info suggest me skills for the agenst config for claude
+
+#### 5. Playwright y documentación
+
+> change cypress for playwright for e2e, also keep in mind that documenting everything is important, even the prompts and process, so consider the use of jsdocs also. With these new structure of the db let me know if there are still necessary info to be know, if yes ask me
+
+#### 6. Segunda versión del proceso
+
+> This is an improved and more detailed process, ask me if there are remaining questions
+
+#### 7. Pedir las preguntas en español
+
+> Make the questions in spanish and detailed to understand and answer better
+> in the defaults apply all except the second. clave persona is referred to the password, the id persona you mention is the identifier, use id usuario for this purpose
+
+#### 8. Decidir las reglas de negocio
+
+> In 1 the first table is correct just change state 4, only the responsable de area assign and it goes only from 0 or 3.
+> In 2 apply option B
+> In 3, 4, 5, 6 and 8 apply the proposal
+> In 7 responsable solo aprueba para los subordinados, no puede hacer solicitudes
+
+#### 9. Pasar el plan a Claude Code
+
+> I want the implementation plan to be made by claude code with opus plan, what files should i bring to there
+
 ## Desarrollo
 
 El hook de `.claude/hooks/log-prompt.ts` añade aquí cada prompt. Revisa que no contengan secretos antes de cada commit.

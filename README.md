@@ -21,6 +21,8 @@ Aplicación web para pedir anticipos de gastos y liquidarlos: el empleado solici
 
 El plan gratuito de Render se duerme sin tráfico: la primera petición puede tardar un minuto. Para despertarlo, abre [/health](https://provision-fondos-api.onrender.com/health).
 
+La [web de la presentación](https://adra642.github.io/provision-fondos-docs/) explica la autenticación, las máquinas de estado, el router y las pruebas ([repositorio](https://github.com/Adra642/provision-fondos-docs)).
+
 ## Arquitectura
 
 ```
