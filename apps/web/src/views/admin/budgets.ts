@@ -9,6 +9,7 @@ import { loadInto } from '../../components/async';
 import { formatMoney } from '../../components/format';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -17,7 +18,6 @@ import { errorBox } from '../auth-form';
 /** Budget lines by department and year: edit amounts and open or close each breakdown. */
 export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const year = el('input', {
       class: 'w-24 rounded border px-2 py-1',
@@ -61,7 +61,6 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
       el('main', { class: 'mx-auto max-w-6xl space-y-4 p-6' }, [
         el('h1', { class: 'text-2xl font-semibold', text: es.admin.budgets }),
         controls,
-        message,
         error,
         body,
       ]),
@@ -73,7 +72,6 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
         period: year.value,
         departmentId: department.value,
       });
-      message.textContent = '';
       error.textContent = '';
       if (!query.success) {
         error.textContent = es.admin.budgetHint;
@@ -89,7 +87,7 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
           ),
         (target, rows, reload) => {
           const report = (ok: string | null, failure?: unknown) => {
-            message.textContent = ok ?? '';
+            if (ok) showToast(ok);
             error.textContent = failure ? actionErrorText(failure) : '';
           };
           target.append(

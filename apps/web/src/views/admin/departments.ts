@@ -8,6 +8,7 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
 import { renderTable } from '../../components/table';
+import { showToast } from '../../components/toast';
 import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
@@ -17,13 +18,11 @@ import { errorBox } from '../auth-form';
 /** Administration of departments: create and assign the manager among active members. */
 export function adminDepartmentsView(api: ApiClient): View {
   return (container) => {
-    const message = el('p', { class: 'text-sm text-success', attrs: { role: 'status' } });
     const error = errorBox();
     const body = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-4xl space-y-4 p-6' }, [
         el('h1', { class: 'text-2xl font-semibold', text: es.admin.departments }),
-        message,
         error,
         body,
       ]),
@@ -34,7 +33,7 @@ export function adminDepartmentsView(api: ApiClient): View {
     });
     return loadInto(body, load, (target, { departments, users }, reload) => {
       const report = (ok: string | null, failure?: unknown) => {
-        message.textContent = ok ?? '';
+        if (ok) showToast(ok);
         error.textContent = failure ? actionErrorText(failure) : '';
       };
       const table = renderTable(

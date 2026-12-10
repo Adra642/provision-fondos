@@ -20,7 +20,8 @@ import {
 import { actionErrorText } from '../../components/messages';
 import { settlementStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
-import { buttonClass, linkClass } from '../../components/ui';
+import { showToast } from '../../components/toast';
+import { buttonClass, linkClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -70,16 +71,27 @@ function renderDetail(
     ? buildObserveForm(api, detail.id, message, reload)
     : null;
   const buttons: HTMLButtonElement[] = [];
-  const run = (action: SettlementAction): void => {
+  const run = (
+    action: Exclude<SettlementAction, 'authorize' | 'observe'>,
+    pressed: HTMLButtonElement,
+  ): void => {
     for (const button of buttons) button.disabled = true;
+    setBusy(pressed, true);
     message.textContent = '';
     // These two hand the settlement back to the requester, out of the manager's reading scope.
     const done =
       action === 'return' || action === 'revert' ? () => navigate('/liquidaciones') : reload;
-    api.post(`/settlements/${detail.id}/${action}`, settlementDetailSchema).then(done, (f) => {
-      fail(f);
-      for (const button of buttons) button.disabled = false;
-    });
+    api.post(`/settlements/${detail.id}/${action}`, settlementDetailSchema).then(
+      () => {
+        showToast(es.toast[action]);
+        done();
+      },
+      (failure: unknown) => {
+        fail(failure);
+        setBusy(pressed, false);
+        for (const button of buttons) button.disabled = false;
+      },
+    );
   };
   for (const action of detail.allowedActions) {
     if (action === 'authorize') continue; // Handled by the closing panel below.
@@ -98,7 +110,7 @@ function renderDetail(
       text: es.actions[action],
       attrs: { type: 'button' },
     });
-    button.addEventListener('click', () => run(action));
+    button.addEventListener('click', () => run(action, button));
     // The API refuses it too; a blocked button is left out of `buttons` so it stays disabled.
     if (action === 'submit' && detail.closing.result === 'OUT_OF_LIMIT') button.disabled = true;
     else buttons.push(button);
@@ -301,9 +313,10 @@ function fileInput(
       input.value = '';
       return;
     }
-    api
-      .upload(`${base}/${line.lineNumber}/receipt`, settlementDetailSchema, file)
-      .then(context.reload, context.fail);
+    api.upload(`${base}/${line.lineNumber}/receipt`, settlementDetailSchema, file).then(() => {
+      showToast(es.toast.receiptUploaded);
+      context.reload();
+    }, context.fail);
   });
   return input;
 }
@@ -322,9 +335,10 @@ function lineActions(
     cell.append(
       smallButton(es.settlements.line.remove, () => {
         context.message.textContent = '';
-        api
-          .delete(`${base}/${line.lineNumber}`, settlementDetailSchema)
-          .then(context.reload, context.fail);
+        api.delete(`${base}/${line.lineNumber}`, settlementDetailSchema).then(() => {
+          showToast(es.toast.lineRemoved);
+          context.reload();
+        }, context.fail);
       }),
     );
   }
@@ -332,9 +346,10 @@ function lineActions(
     cell.append(
       smallButton(es.settlements.line.reject, () => {
         context.message.textContent = '';
-        api
-          .post(`${base}/${line.lineNumber}/reject`, settlementDetailSchema)
-          .then(context.reload, context.fail);
+        api.post(`${base}/${line.lineNumber}/reject`, settlementDetailSchema).then(() => {
+          showToast(es.toast.lineRejected);
+          context.reload();
+        }, context.fail);
       }),
     );
   }
@@ -402,13 +417,17 @@ function buildObserveForm(
       message.textContent = es.errors.rules.observationRequired;
       return;
     }
-    send.disabled = true;
-    api
-      .post(`/settlements/${id}/observe`, settlementDetailSchema, { text: text.value })
-      .then(reload, (failure: unknown) => {
+    setBusy(send, true);
+    api.post(`/settlements/${id}/observe`, settlementDetailSchema, { text: text.value }).then(
+      () => {
+        showToast(es.toast.observe);
+        reload();
+      },
+      (failure: unknown) => {
         message.textContent = actionErrorText(failure);
-        send.disabled = false;
-      });
+        setBusy(send, false);
+      },
+    );
   });
   return form;
 }

@@ -6,7 +6,8 @@ import {
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { actionErrorText } from '../../components/messages';
-import { buttonClass, inputClass } from '../../components/ui';
+import { showToast } from '../../components/toast';
+import { buttonClass, inputClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import { errorBox } from '../auth-form';
@@ -120,12 +121,15 @@ export function buildLineForm(
       message.textContent = es.settlements.line.invalid;
       return;
     }
-    submit.disabled = true;
+    setBusy(submit, true);
     api.post(`/settlements/${settlementId}/lines`, settlementDetailSchema, parsed.data).then(
-      (detail) => onSaved(detail),
+      (detail) => {
+        showToast(es.toast.lineAdded);
+        onSaved(detail);
+      },
       (failure: unknown) => {
         message.textContent = actionErrorText(failure);
-        submit.disabled = false;
+        setBusy(submit, false);
       },
     );
   });

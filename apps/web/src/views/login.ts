@@ -1,7 +1,7 @@
 import { type CredentialsProblem, credentialsSchema } from '@provision/shared';
 import type { AuthResult, AuthService, OAuthProvider } from '../auth/auth';
 import { githubLogo, googleLogo, icon } from '../components/icons';
-import { button, linkClass, screenClass } from '../components/ui';
+import { button, linkClass, screenClass, setBusy } from '../components/ui';
 import { el } from '../dom';
 import { es } from '../i18n/es';
 import type { View } from '../router/router';
@@ -36,11 +36,11 @@ export function loginView(auth: AuthService): View {
     };
 
     const run = async (action: () => Promise<AuthResult>): Promise<void> => {
-      submit.disabled = true;
+      setBusy(submit, true);
       try {
         show(await action());
       } finally {
-        submit.disabled = false;
+        setBusy(submit, false);
       }
     };
 

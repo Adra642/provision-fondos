@@ -62,6 +62,14 @@
   }
 }
 
+button[aria-busy="true"] > svg:not(.spinner) {
+  display: none;
+}
+
+.toast {
+  animation: enter 220ms ease-out;
+}
+
 /* A newly rendered screen slides in; the router stays unaware of it. */
 @keyframes enter {
   from {

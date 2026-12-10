@@ -10,7 +10,8 @@ import {
 import { actionErrorText } from '../../components/messages';
 import { observationCard } from '../../components/observations';
 import { requestStatusBadge } from '../../components/status-badge';
-import { buttonClass } from '../../components/ui';
+import { showToast } from '../../components/toast';
+import { buttonClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -44,15 +45,21 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
     ? buildObserveForm(api, detail.id, message, reload)
     : null;
 
-  const run = (action: RequestAction): void => {
+  const run = (action: Exclude<RequestAction, 'edit'>, pressed: HTMLButtonElement): void => {
     for (const button of buttons) button.disabled = true;
+    setBusy(pressed, true);
     message.textContent = '';
-    api
-      .post(`/requests/${detail.id}/${action}`, requestDetailSchema)
-      .then(reload, (failure: unknown) => {
+    api.post(`/requests/${detail.id}/${action}`, requestDetailSchema).then(
+      () => {
+        showToast(es.toast[action]);
+        reload();
+      },
+      (failure: unknown) => {
         message.textContent = actionErrorText(failure);
+        setBusy(pressed, false);
         for (const button of buttons) button.disabled = false;
-      });
+      },
+    );
   };
 
   for (const action of detail.allowedActions) {
@@ -73,12 +80,13 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
       button.addEventListener('click', () => observeForm?.classList.toggle('hidden'));
       actionBar.append(button);
     } else {
+      const destructive = action === 'reject' || action === 'cancel';
       const button = el('button', {
-        class: buttonClass(),
+        class: buttonClass({ variant: destructive ? 'danger' : 'primary' }),
         text: es.actions[action],
         attrs: { type: 'button' },
       });
-      button.addEventListener('click', () => run(action));
+      button.addEventListener('click', () => run(action, button));
       buttons.push(button);
       actionBar.append(button);
     }
@@ -163,13 +171,17 @@ function buildObserveForm(
       message.textContent = es.errors.rules.observationRequired;
       return;
     }
-    send.disabled = true;
-    api
-      .post(`/requests/${id}/observe`, requestDetailSchema, { text: text.value })
-      .then(reload, (failure: unknown) => {
+    setBusy(send, true);
+    api.post(`/requests/${id}/observe`, requestDetailSchema, { text: text.value }).then(
+      () => {
+        showToast(es.toast.observe);
+        reload();
+      },
+      (failure: unknown) => {
         message.textContent = actionErrorText(failure);
-        send.disabled = false;
-      });
+        setBusy(send, false);
+      },
+    );
   });
   return form;
 }

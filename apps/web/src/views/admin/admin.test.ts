@@ -50,7 +50,7 @@ describe('admin users', () => {
       path: '/users/5',
       body: { departmentId: 3, isAdmin: false, status: 0 },
     });
-    expect(getByRole(container, 'status').textContent).toBe(es.admin.saved);
+    expect(document.getElementById('toasts')?.textContent).toContain(es.admin.saved);
   });
 
   it('shows the translated rule when the API refuses the change', async () => {

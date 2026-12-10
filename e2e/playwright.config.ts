@@ -25,7 +25,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `bunx vite --port ${WEB_PORT} --strictPort`,
+      command: `bunx vite --port ${WEB_PORT} --strictPort --bypass-lock`,
       cwd: '../apps/web',
       env: webEnv,
       url: WEB_URL,
