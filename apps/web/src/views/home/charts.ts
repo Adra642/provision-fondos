@@ -4,6 +4,7 @@ import { renderTable } from '../../components/table';
 import { cardClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
+import { THEME_EVENT } from '../../state/theme';
 import type { Bars } from './draw-bars';
 
 const c = es.home.charts;
@@ -62,14 +63,20 @@ export function buildCharts(
   settlements: SettlementsReport,
 ): { element: HTMLElement; destroy(): void } {
   let disposed = false;
-  const stops: (() => void)[] = [];
+  const stops = new Map<HTMLCanvasElement, () => void>();
+  const redraws: (() => void)[] = [];
   const cards = specs(requests, settlements).map((spec) => {
     const canvas = el('canvas', { attrs: { 'aria-hidden': 'true' } });
-    void import('./draw-bars').then(({ drawBars }) => {
-      if (disposed) return;
-      const stop = drawBars(canvas, spec);
-      if (stop) stops.push(stop);
-    });
+    const draw = (): void => {
+      void import('./draw-bars').then(({ drawBars }) => {
+        if (disposed) return;
+        stops.get(canvas)?.();
+        const stop = drawBars(canvas, spec);
+        if (stop) stops.set(canvas, stop);
+      });
+    };
+    redraws.push(draw);
+    draw();
     const rows = spec.labels.map((label, i) => ({ label, value: spec.values[i] ?? 0 }));
     return el('section', { class: `${cardClass} min-w-0` }, [
       el('h3', { class: 'pb-2 font-medium', text: spec.title }),
@@ -86,11 +93,16 @@ export function buildCharts(
       ]),
     ]);
   });
+  const redraw = (): void => {
+    for (const draw of redraws) draw();
+  };
+  window.addEventListener(THEME_EVENT, redraw);
   return {
     element: el('div', { class: 'grid gap-3 xl:grid-cols-2' }, cards),
     destroy() {
       disposed = true;
-      for (const stop of stops) stop();
+      window.removeEventListener(THEME_EVENT, redraw);
+      for (const stop of stops.values()) stop();
     },
   };
 }

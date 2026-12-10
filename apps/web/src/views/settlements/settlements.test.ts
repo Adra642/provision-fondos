@@ -9,6 +9,7 @@ import {
 } from '@testing-library/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es';
+import { accept } from '../../test/dialog';
 import {
   createRecordingApi,
   requestSummaryFixture,
@@ -235,6 +236,7 @@ describe('settlement detail', () => {
         call.method === 'DELETE' ? { status: 200, body: settlementDetailFixture() } : undefined,
     );
     fireEvent.click(getByRole(container, 'button', { name: es.settlements.line.remove }));
+    await accept();
     await settle();
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/settlements/12/lines/1')).toBe(
       true,
@@ -251,6 +253,7 @@ describe('settlement detail', () => {
       call.method === 'POST' ? { status: 200, body: sent } : undefined,
     );
     fireEvent.click(getByRole(container, 'button', { name: es.settlements.line.reject }));
+    await accept();
     await settle();
     expect(calls.some((c) => c.path === '/settlements/12/lines/1/reject')).toBe(true);
 
@@ -434,6 +437,7 @@ describe('closing panel', () => {
         : undefined,
     );
     fireEvent.click(getByRole(container, 'button', { name: es.settlements.closing.authorize }));
+    await accept();
     await settle();
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({
       path: '/settlements/12/authorize',
@@ -449,6 +453,7 @@ describe('closing panel', () => {
     );
     fireEvent.change(getByLabelText(container, /#1 · Taxi/), { target: { value: '1:2' } });
     fireEvent.click(getByRole(container, 'button', { name: es.settlements.closing.authorize }));
+    await accept();
     await settle();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       assignments: [{ lineNumber: 1, breakdownId: 1, lineId: 2 }],
@@ -479,6 +484,7 @@ describe('closing panel', () => {
         : undefined,
     );
     fireEvent.click(getByRole(container, 'button', { name: es.settlements.closing.authorize }));
+    await accept();
     await settle();
     expect(getByRole(container, 'alert').textContent).toContain(es.errors.insufficientBudget);
     expect(getByRole(container, 'alert').textContent).toContain('10.00');

@@ -14,7 +14,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-on-accent shadow-sm hover:bg-accent-strong',
   secondary: 'border bg-surface hover:bg-subtle',
   danger: 'border bg-surface text-danger hover:bg-subtle',
-  link: 'text-accent hover:underline',
+  link: 'text-accent hover:underline dark:text-accent-strong',
 };
 
 /** Classes of a button, or of a link that looks like one. */
@@ -59,4 +59,5 @@ export const cardClass = 'rounded-xl border bg-surface p-4 shadow-sm';
 export const screenClass =
   'mx-auto mt-12 w-full max-w-md space-y-4 rounded-xl border bg-surface p-6 shadow-sm';
 export const inputClass = 'mt-1 w-full rounded-lg border px-3 py-2';
-export const linkClass = 'font-medium text-accent underline-offset-2 hover:underline';
+export const linkClass =
+  'font-medium text-accent underline-offset-2 hover:underline dark:text-accent-strong';

@@ -4,6 +4,27 @@ export const es = {
     title: 'Provisión de fondos',
     subtitle: 'Anticipos de gastos y liquidaciones',
   },
+  theme: {
+    dark: 'Tema oscuro',
+  },
+  confirm: {
+    title: '¿Confirmas la acción?',
+    accept: 'Confirmar',
+    back: 'Volver',
+    request: {
+      reject: 'El rechazo de la solicitud es definitivo.',
+      cancel: 'La anulación de la solicitud es definitiva.',
+      authorize: 'Se comprobará el saldo y la solicitud quedará autorizada para su entrega.',
+      deliver: 'Se registrará la entrega de los fondos y se abrirá la liquidación.',
+    },
+    settlement: {
+      reject:
+        'El rechazo es definitivo y se abrirá una nueva liquidación a nombre del solicitante.',
+      authorize: 'Se consumirá presupuesto y se generarán los asientos. No se puede deshacer.',
+      removeLine: 'El documento se eliminará de la liquidación.',
+      rejectLine: 'El documento quedará rechazado y no se podrá recuperar.',
+    },
+  },
   server: {
     waking: 'Despertando el servidor. La primera vez puede tardar hasta un minuto…',
   },

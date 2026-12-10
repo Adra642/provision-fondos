@@ -1,6 +1,7 @@
 import {
   addInvoice,
   button,
+  confirmed,
   createSettlement,
   expect,
   fact,
@@ -45,7 +46,7 @@ for (const scenario of [
     const control = await as(USERS.control);
     await control.goto(`/liquidaciones/${settlementId}`);
     await expect(fact(control, 'Cierre de la liquidación')).toHaveText(scenario.result);
-    await button(control, 'Autorizar liquidación').click();
+    await confirmed(control, 'Autorizar liquidación');
     await expect(fact(control, 'Estado')).toHaveText('Autorizada');
     await expect(control.getByRole('heading', { name: 'Asientos contables' })).toBeVisible();
   });

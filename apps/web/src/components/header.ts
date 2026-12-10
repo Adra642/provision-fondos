@@ -3,6 +3,7 @@ import { es } from '../i18n/es';
 import type { SessionState } from '../state/session';
 import { icon } from './icons';
 import { navItemsFor } from './nav';
+import { themeToggle } from './theme-toggle';
 import { button } from './ui';
 
 interface HeaderDeps {
@@ -27,7 +28,11 @@ const isCurrent = (current: string, path: string): boolean =>
 export function renderHeader(header: HTMLElement, state: SessionState, deps: HeaderDeps): void {
   if (state.status !== 'ready' || !state.me.active) {
     header.className = 'border-b bg-surface px-6 py-3';
-    header.replaceChildren(brand());
+    header.classList.add('flex', 'items-center', 'justify-between');
+    header.replaceChildren(
+      brand(),
+      themeToggle('flex items-center gap-2 text-sm font-medium hover:underline'),
+    );
     return;
   }
   const { me } = state;
@@ -61,6 +66,7 @@ export function renderHeader(header: HTMLElement, state: SessionState, deps: Hea
         el('p', { class: 'truncate text-sm font-semibold text-white', text: me.fullName ?? '' }),
         el('p', { class: 'truncate text-xs', text: me.email }),
         el('p', { class: 'text-xs', text: me.roles.map((role) => es.roles[role]).join(' · ') }),
+        themeToggle('mt-3 flex items-center gap-2 text-sm hover:text-white hover:underline'),
         signOut,
       ]),
     ],
