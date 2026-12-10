@@ -341,3 +341,15 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-10T19:01:06.055Z
 
 > ok then if everything is correct merge the pr to main
+
+### 2026-12-10T19:16:59.976Z
+
+> 
+> 
+> <pasted_content id="3da7">
+> 
+> e2e
+> Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+> </pasted_content id="3da7">
+> 
+>  fix this warning open a new branch for general refactoring but dont open the pr until ready
