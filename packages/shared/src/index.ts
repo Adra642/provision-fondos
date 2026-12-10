@@ -3,6 +3,7 @@ export * from './auth';
 export * from './catalogs';
 export * from './enums';
 export * from './money';
+export * from './primitives';
 export * from './reports';
 export * from './request';
 export * from './roles';

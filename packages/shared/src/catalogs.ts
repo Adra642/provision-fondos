@@ -33,10 +33,8 @@ export const expenseTypeSchema = z.object({
 export type ExpenseTypeView = z.infer<typeof expenseTypeSchema>;
 export const expenseTypeListSchema = z.array(expenseTypeSchema);
 
-const accountCode = z
-  .string()
-  .trim()
-  .regex(/^\d{3,10}$/, 'Cuenta contable de 3 a 10 dígitos');
+const ACCOUNT_PATTERN = /^\d{3,10}$/;
+const accountCode = z.string().trim().regex(ACCOUNT_PATTERN, 'Cuenta contable de 3 a 10 dígitos');
 
 export const expenseTypeInputSchema = z.object({
   name: typeName,
@@ -59,9 +57,9 @@ export const PARAMETER_VALUE_RULES: Readonly<
     pattern: /^\d{1,8}(\.\d{1,2})?$/,
     help: 'Importe de 0 en adelante con hasta 2 decimales',
   },
-  [ParameterKey.AdvanceAccount]: { pattern: /^\d{3,10}$/, help: 'Cuenta de 3 a 10 dígitos' },
-  [ParameterKey.PersonnelAccount]: { pattern: /^\d{3,10}$/, help: 'Cuenta de 3 a 10 dígitos' },
-  [ParameterKey.TreasuryAccount]: { pattern: /^\d{3,10}$/, help: 'Cuenta de 3 a 10 dígitos' },
+  [ParameterKey.AdvanceAccount]: { pattern: ACCOUNT_PATTERN, help: 'Cuenta de 3 a 10 dígitos' },
+  [ParameterKey.PersonnelAccount]: { pattern: ACCOUNT_PATTERN, help: 'Cuenta de 3 a 10 dígitos' },
+  [ParameterKey.TreasuryAccount]: { pattern: ACCOUNT_PATTERN, help: 'Cuenta de 3 a 10 dígitos' },
 };
 
 /** True when the value is acceptable for the parameter. */

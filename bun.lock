@@ -76,7 +76,7 @@
       "name": "@provision/shared",
       "version": "0.0.0",
       "dependencies": {
-        "zod": "latest",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "vitest": "latest",

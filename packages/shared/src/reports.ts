@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha con formato AAAA-MM-DD');
+import { dateString } from './primitives';
 
 /** Optional date range of the reports. Requests use their date; settlements their opening date. */
 export const reportFilterSchema = z

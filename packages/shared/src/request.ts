@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha con formato AAAA-MM-DD');
+import { dateString, historyEntrySchema, idName, observationEntrySchema } from './primitives';
 
 /** Whole positive amount in euros, as a string (money never travels as a float). */
 const wholeAmountSchema = z.string().regex(/^[1-9]\d{0,9}$/, 'Importe entero positivo');
@@ -34,15 +33,7 @@ export const RequestAction = {
   Deliver: 'deliver',
 } as const;
 export type RequestAction = (typeof RequestAction)[keyof typeof RequestAction];
-const requestActionSchema = z.enum([
-  RequestAction.Edit,
-  RequestAction.Approve,
-  RequestAction.Observe,
-  RequestAction.Reject,
-  RequestAction.Cancel,
-  RequestAction.Authorize,
-  RequestAction.Deliver,
-]);
+const requestActionSchema = z.enum(RequestAction);
 
 export const requestSummarySchema = z.object({
   id: z.number().int(),
@@ -50,8 +41,8 @@ export const requestSummarySchema = z.object({
   status: z.number().int(),
   amount: z.string(),
   requestDate: z.string(),
-  requester: z.object({ id: z.number().int(), name: z.string() }),
-  department: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+  requester: idName,
+  department: idName.nullable(),
   allowedActions: z.array(requestActionSchema),
 });
 export type RequestSummary = z.infer<typeof requestSummarySchema>;
@@ -69,24 +60,8 @@ export const requestDetailSchema = requestSummarySchema.extend({
   maxSpendDate: z.string().nullable(),
   maxSettlementDate: z.string().nullable(),
   settlementId: z.number().int().nullable(),
-  history: z.array(
-    z.object({
-      id: z.number().int(),
-      fromStatus: z.number().int().nullable(),
-      toStatus: z.number().int(),
-      actor: z.string(),
-      at: z.string(),
-    }),
-  ),
-  observations: z.array(
-    z.object({
-      id: z.number().int(),
-      author: z.string(),
-      text: z.string(),
-      reply: z.string().nullable(),
-      at: z.string(),
-    }),
-  ),
+  history: z.array(historyEntrySchema),
+  observations: z.array(observationEntrySchema.extend({ reply: z.string().nullable() })),
 });
 export type RequestDetail = z.infer<typeof requestDetailSchema>;
 
