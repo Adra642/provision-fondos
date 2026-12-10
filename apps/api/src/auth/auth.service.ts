@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { Role } from '@provision/shared';
+import { type MeResponse, PersonStatus, Role } from '@provision/shared';
+import { joinedName } from '../common/people/full-name';
 import type { CurrentUser, TokenClaims } from './auth.types';
 import { PeopleRepository, type PersonRecord } from './people.repository';
 import { RolesService } from './roles.service';
@@ -33,6 +34,22 @@ export class AuthService {
     return this.toCurrentUser(person);
   }
 
+  /** The person as GET /me answers it. */
+  async profile(user: CurrentUser): Promise<MeResponse> {
+    return {
+      id: user.personId,
+      email: user.email,
+      fullName: user.fullName,
+      active: user.active,
+      department:
+        user.departmentId !== null && user.departmentName !== null
+          ? { id: user.departmentId, name: user.departmentName }
+          : null,
+      roles: [...user.roles],
+      hasSettlements: await this.hasSettlements(user),
+    };
+  }
+
   /**
    * Whether settlements concern the person (decision 0020). The Treasury manager takes no
    * part in them: only as Area Manager, so only while someone else is in the department or
@@ -47,14 +64,11 @@ export class AuthService {
   }
 
   private toCurrentUser(person: PersonRecord): CurrentUser {
-    const fullName = [person.firstName, person.lastName1, person.lastName2]
-      .filter((part): part is string => Boolean(part))
-      .join(' ');
     return {
       personId: person.id,
       email: person.email,
-      fullName: fullName || null,
-      active: person.status === 0,
+      fullName: joinedName(person) || null,
+      active: person.status === PersonStatus.Active,
       isAdmin: person.isAdmin,
       departmentId: person.departmentId,
       departmentName: person.departmentName,

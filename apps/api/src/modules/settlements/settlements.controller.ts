@@ -8,7 +8,6 @@ import {
   ParseIntPipe,
   Post,
   Query,
-  UnprocessableEntityException,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -30,11 +29,9 @@ import {
   settlementLineInputSchema,
 } from '@provision/shared';
 import type { CurrentUser as CurrentUserType } from '../../auth/auth.types';
-import { CurrentUser, Roles } from '../../auth/decorators';
+import { CurrentUser, Roles, SETTLEMENT_ROLES } from '../../auth/decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { SettlementsService } from './settlements.service';
-
-const ANY_BUSINESS_ROLE = [Role.General, Role.AreaManager, Role.Control, Role.Admin];
 
 /** Thin HTTP layer of settlements: routing, roles and validation only. */
 @ApiTags('settlements')
@@ -44,7 +41,7 @@ export class SettlementsController {
   constructor(private readonly service: SettlementsService) {}
 
   @Get()
-  @Roles(...ANY_BUSINESS_ROLE)
+  @Roles(...SETTLEMENT_ROLES)
   @ApiOperation({
     summary: 'List settlements in the caller scope; inbox=true keeps those awaiting action',
   })
@@ -63,7 +60,7 @@ export class SettlementsController {
   }
 
   @Get(':id')
-  @Roles(...ANY_BUSINESS_ROLE)
+  @Roles(...SETTLEMENT_ROLES)
   @ApiOperation({ summary: 'Settlement detail with documents, totals and history' })
   get(
     @CurrentUser() user: CurrentUserType,
@@ -105,12 +102,11 @@ export class SettlementsController {
     @Param('line', ParseIntPipe) line: number,
     @UploadedFile() file?: { buffer: Buffer },
   ): Promise<SettlementDetail> {
-    if (!file) throw new UnprocessableEntityException('Send the receipt in the "file" field');
     return this.service.uploadReceipt(user, id, line, file);
   }
 
   @Get(':id/lines/:line/receipt')
-  @Roles(...ANY_BUSINESS_ROLE)
+  @Roles(...SETTLEMENT_ROLES)
   @ApiOperation({ summary: 'Short-lived signed link to the receipt' })
   receipt(
     @CurrentUser() user: CurrentUserType,

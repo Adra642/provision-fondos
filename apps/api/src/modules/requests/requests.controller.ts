@@ -22,11 +22,9 @@ import {
   requestInputSchema,
 } from '@provision/shared';
 import type { CurrentUser as CurrentUserType } from '../../auth/auth.types';
-import { CurrentUser, Roles } from '../../auth/decorators';
+import { BUSINESS_ROLES, CurrentUser, Roles } from '../../auth/decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { RequestsService } from './requests.service';
-
-const ANY_BUSINESS_ROLE = [Role.General, Role.AreaManager, Role.Control, Role.Treasury, Role.Admin];
 
 /** Thin HTTP layer of funds requests: routing, roles and validation only. */
 @ApiTags('requests')
@@ -36,7 +34,7 @@ export class RequestsController {
   constructor(private readonly service: RequestsService) {}
 
   @Get()
-  @Roles(...ANY_BUSINESS_ROLE)
+  @Roles(...BUSINESS_ROLES)
   @ApiOperation({
     summary: 'List requests in the caller scope; inbox=true keeps those awaiting action',
   })
@@ -65,7 +63,7 @@ export class RequestsController {
   }
 
   @Get(':id')
-  @Roles(...ANY_BUSINESS_ROLE)
+  @Roles(...BUSINESS_ROLES)
   @ApiOperation({ summary: 'Request detail with history and observations' })
   get(
     @CurrentUser() user: CurrentUserType,

@@ -1,7 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import { BudgetStatus, EntityType, type ObservationOrigin } from '@provision/shared';
+import {
+  BudgetStatus,
+  EntityType,
+  LineStatus,
+  ObservationOrigin,
+  type ParameterKey,
+} from '@provision/shared';
 import type { ReadScope, ScopeClause } from '../../auth/read-scope.policy';
-import { Prisma, type PrismaClient } from '../../generated/client';
+import { activeBudgetLines } from '../../common/budget/budget-lines';
+import { readParameter } from '../../common/parameters/read-parameter';
+import {
+  addHistory,
+  addObservation,
+  openSettlement,
+  runReadCommitted,
+  type TxClient,
+  timeline,
+} from '../../common/workflow/workflow-log';
+import type { Prisma } from '../../generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { EntryDraft } from './closing/adjustment';
 
@@ -19,11 +35,6 @@ const settlementInclude = {
 
 export type SettlementRow = Prisma.SettlementGetPayload<{ include: typeof settlementInclude }>;
 export type LineRow = SettlementRow['lines'][number];
-type TxClient = Omit<
-  PrismaClient,
-  '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends'
->;
-
 /** Converts the read scope of a person into a Prisma filter for settlements. */
 export function settlementScopeWhere(clauses: ScopeClause[]): Prisma.SettlementWhereInput {
   if (clauses.some((clause) => clause.kind === 'all')) return {};
@@ -84,25 +95,16 @@ export class SettlementsTx {
   }
 
   addHistory(entityId: number, from: number | null, to: number, actorId: number): Promise<unknown> {
-    return this.db.statusHistory.create({
-      data: { entity: EntityType.Settlement, entityId, fromStatus: from, toStatus: to, actorId },
-    });
+    return addHistory(this.db, EntityType.Settlement, entityId, from, to, actorId);
   }
 
   addObservation(entityId: number, authorId: number, text: string): Promise<unknown> {
-    return this.db.observation.create({
-      data: { entity: EntityType.Settlement, entityId, authorId, text },
-    });
+    return addObservation(this.db, EntityType.Settlement, entityId, authorId, text);
   }
 
-  /**
-   * Opens the next settlement in Editing after a rejection (decision 0004) and logs its
-   * first status. The previous one must already be Rejected or the unique index fails.
-   */
-  async createNext(requestId: number, creatorId: number): Promise<number> {
-    const settlement = await this.db.settlement.create({ data: { requestId, creatorId } });
-    await this.addHistory(settlement.id, null, 0, creatorId);
-    return settlement.id;
+  /** Opens the next settlement; the previous one must already be Rejected. */
+  createNext(requestId: number, creatorId: number): Promise<number> {
+    return openSettlement(this.db, requestId, creatorId);
   }
 
   /** Adds a document with the next line number. The settlement row is already locked. */
@@ -132,14 +134,12 @@ export class SettlementsTx {
   rejectLine(settlementId: number, lineNumber: number): Promise<unknown> {
     return this.db.settlementLine.update({
       where: { settlementId_lineNumber: { settlementId, lineNumber } },
-      data: { status: 1 },
+      data: { status: LineStatus.Rejected },
     });
   }
 
-  /** Value of a text parameter. Errors: rejects when the parameter does not exist. */
-  async stringParameter(key: string): Promise<string> {
-    const parameter = await this.db.parameter.findUniqueOrThrow({ where: { key } });
-    return parameter.value;
+  parameter(key: ParameterKey): Promise<string> {
+    return readParameter(this.db, key);
   }
 
   /**
@@ -199,7 +199,7 @@ export class SettlementsTx {
   }
 
   countActiveLines(settlementId: number): Promise<number> {
-    return this.db.settlementLine.count({ where: { settlementId, status: 0 } });
+    return this.db.settlementLine.count({ where: { settlementId, status: LineStatus.Active } });
   }
 
   documentType(id: number) {
@@ -217,9 +217,7 @@ export class SettlementsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   runInTransaction<T>(work: (tx: SettlementsTx) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction((client) => work(new SettlementsTx(client)), {
-      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-    });
+    return runReadCommitted(this.prisma, (client) => work(new SettlementsTx(client)));
   }
 
   list(scope: ReadScope): Promise<SettlementRow[]> {
@@ -241,27 +239,12 @@ export class SettlementsRepository {
     return this.prisma.settlement.findUnique({ where: { id }, include: settlementInclude });
   }
 
-  async detailExtras(id: number) {
-    const [history, observations] = await Promise.all([
-      this.prisma.statusHistory.findMany({
-        where: { entity: EntityType.Settlement, entityId: id },
-        orderBy: { id: 'asc' },
-      }),
-      this.prisma.observation.findMany({
-        where: { entity: EntityType.Settlement, entityId: id },
-        orderBy: { id: 'asc' },
-      }),
-    ]);
-    const people = await this.prisma.person.findMany({
-      where: {
-        id: { in: [...history.map((h) => h.actorId), ...observations.map((o) => o.authorId)] },
-      },
-    });
-    return { history, observations, people };
+  timeline(id: number) {
+    return timeline(this.prisma, EntityType.Settlement, id);
   }
 
-  stringParameter(key: string): Promise<string> {
-    return this.prisma.parameter.findUniqueOrThrow({ where: { key } }).then((p) => p.value);
+  parameter(key: ParameterKey): Promise<string> {
+    return readParameter(this.prisma, key);
   }
 
   entries(settlementId: number) {
@@ -273,11 +256,7 @@ export class SettlementsRepository {
 
   /** Budget lines of the department for the year, with the data to show the free balance. */
   budgetLineOptions(period: number, departmentId: number) {
-    return this.prisma.departmentBudgetLine.findMany({
-      where: { period, departmentId, budget: { status: BudgetStatus.Active } },
-      include: { line: { include: { breakdown: true } } },
-      orderBy: [{ breakdownId: 'asc' }, { lineId: 'asc' }],
-    });
+    return activeBudgetLines(this.prisma, period, departmentId);
   }
 
   documentTypes() {
@@ -291,7 +270,8 @@ export class SettlementsRepository {
 
 /** Origin as stored in the database column, narrowed to the shared type. */
 export function originOf(row: { observationOrigin: string | null }): ObservationOrigin | null {
-  return row.observationOrigin === 'AREA' || row.observationOrigin === 'CONTROL'
-    ? row.observationOrigin
+  const origins: readonly string[] = Object.values(ObservationOrigin);
+  return origins.includes(row.observationOrigin ?? '')
+    ? (row.observationOrigin as ObservationOrigin)
     : null;
 }

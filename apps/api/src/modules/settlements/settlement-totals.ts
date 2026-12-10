@@ -30,3 +30,22 @@ export function computeFigures(
   }
   return { expenses, refunds, difference: expenses.plus(refunds).minus(requestAmount) };
 }
+
+/** `computeFigures` over documents as they are read from the database. */
+export function figuresOfLines(
+  lines: readonly {
+    status: number;
+    totalAmount: Prisma.Decimal;
+    documentType: { isRefund: boolean };
+  }[],
+  requestAmount: Prisma.Decimal,
+): SettlementFigures {
+  return computeFigures(
+    lines.map((line) => ({
+      status: line.status,
+      totalAmount: line.totalAmount,
+      isRefund: line.documentType.isRefund,
+    })),
+    requestAmount,
+  );
+}

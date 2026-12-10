@@ -2,7 +2,8 @@ import { UnprocessableEntityException } from '@nestjs/common';
 import { LineStatus, ParameterKey, type SettlementAuthorizeInput } from '@provision/shared';
 import { Prisma } from '../../../generated/client';
 import { buildClosingEntries } from '../../accounting/accounting-entries';
-import { computeFigures } from '../settlement-totals';
+import { availableOf } from '../../requests/budget-availability.policy';
+import { figuresOfLines } from '../settlement-totals';
 import type { LineRow, SettlementRow, SettlementsTx } from '../settlements.repository';
 import { selectAdjustment } from './adjustment';
 
@@ -41,14 +42,7 @@ export async function closeSettlement(
   const active = row.lines.filter((line) => line.status === LineStatus.Active);
   const expenses = active.filter((line) => !line.documentType.isRefund);
   const refunds = active.filter((line) => line.documentType.isRefund);
-  const figures = computeFigures(
-    active.map((line) => ({
-      status: line.status,
-      totalAmount: line.totalAmount,
-      isRefund: line.documentType.isRefund,
-    })),
-    row.request.amount,
-  );
+  const figures = figuresOfLines(active, row.request.amount);
 
   const strategy = await assertWithinLimit(tx, figures.difference);
 
@@ -58,7 +52,7 @@ export async function closeSettlement(
     const key = { period, departmentId, breakdownId: charge.breakdownId, lineId: charge.lineId };
     const budget = await tx.lockBudgetLine(period, departmentId, charge.breakdownId, charge.lineId);
     if (!budget) throw unprocessable('The budget line is not in the department budget');
-    const available = budget.allocated.plus(budget.extension).minus(budget.used);
+    const available = availableOf(budget);
     if (available.lessThan(charge.amount)) {
       throw unprocessable('Insufficient budget balance', {
         available: available.toFixed(2),
@@ -81,9 +75,9 @@ export async function closeSettlement(
   }
 
   const accounts = {
-    advance: await tx.stringParameter(ParameterKey.AdvanceAccount),
-    personnel: await tx.stringParameter(ParameterKey.PersonnelAccount),
-    treasury: await tx.stringParameter(ParameterKey.TreasuryAccount),
+    advance: await tx.parameter(ParameterKey.AdvanceAccount),
+    personnel: await tx.parameter(ParameterKey.PersonnelAccount),
+    treasury: await tx.parameter(ParameterKey.TreasuryAccount),
   };
   const entries = buildClosingEntries({
     requestAmount: row.request.amount,
@@ -153,7 +147,7 @@ function accountOf(line: LineRow): string {
  * Errors: 422 with the difference and the limit.
  */
 export async function assertWithinLimit(tx: SettlementsTx, difference: Prisma.Decimal) {
-  const limit = new Prisma.Decimal(await tx.stringParameter(ParameterKey.DifferenceLimit));
+  const limit = new Prisma.Decimal(await tx.parameter(ParameterKey.DifferenceLimit));
   const strategy = selectAdjustment(difference, limit);
   if (!strategy) {
     throw unprocessable('The difference is outside the allowed limit', {
