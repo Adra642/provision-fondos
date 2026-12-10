@@ -75,6 +75,10 @@ test('a funds request goes from creation to an authorized settlement with its en
   await expect(control.getByRole('heading', { name: 'Asientos contables' })).toBeVisible();
   await expect(tableRow(control, '6240')).toContainText('300');
 
-  await control.goto('/consultas');
+  await control.goto('/');
   await expect(control.getByRole('heading', { name: 'Cuadro de mando' })).toBeVisible();
+  await expect(control.getByRole('heading', { name: 'Solicitudes por estado' })).toBeVisible();
+  await control.goto('/consultas');
+  await expect(control.getByRole('heading', { name: 'Consultas' })).toBeVisible();
+  await expect(tableRow(control, 'COMERCIAL').first()).toBeVisible();
 });

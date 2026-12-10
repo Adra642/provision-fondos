@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
 import {
   createRecordingApi,
-  dashboardFixture,
   requestsReportFixture,
   settle,
   settlementsReportFixture,
@@ -19,7 +18,6 @@ beforeEach(() => {
 });
 
 const route = (call: { path: string }) => {
-  if (call.path.startsWith('/reports/dashboard')) return { status: 200, body: dashboardFixture() };
   if (call.path.startsWith('/reports/requests'))
     return { status: 200, body: requestsReportFixture() };
   if (call.path.startsWith('/reports/settlements')) {
@@ -29,19 +27,11 @@ const route = (call: { path: string }) => {
 };
 
 describe('reports', () => {
-  it('shows the dashboard cards and the totals tables', async () => {
+  it('shows the totals tables', async () => {
     const { api, calls } = createRecordingApi(route);
     reportsView(api)(container, context);
     await settle();
-    expect(calls.map((c) => c.path).sort()).toEqual([
-      '/reports/dashboard',
-      '/reports/requests',
-      '/reports/settlements',
-    ]);
-    for (const title of [es.reports.executed, es.reports.inProgress, es.reports.deductions]) {
-      expect(getByText(container, title)).toBeTruthy();
-    }
-    expect(getByText(container, es.reports.dashboardTitle)).toBeTruthy();
+    expect(calls.map((c) => c.path).sort()).toEqual(['/reports/requests', '/reports/settlements']);
     expect(container.textContent).toContain('Gastos de viaje · Transporte');
     expect(container.textContent).toContain('COMERCIAL');
     expect(container.textContent).toContain(es.settlementStatus[2]);
@@ -59,7 +49,6 @@ describe('reports', () => {
     fireEvent.click(getByRole(container, 'button', { name: es.reports.apply }));
     await settle();
     expect(calls.map((c) => c.path).sort()).toEqual([
-      '/reports/dashboard?from=2026-12-01&to=2026-12-31',
       '/reports/requests?from=2026-12-01&to=2026-12-31',
       '/reports/settlements?from=2026-12-01&to=2026-12-31',
     ]);
