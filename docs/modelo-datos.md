@@ -76,7 +76,7 @@ Están en `apps/api/prisma/migrations/*_init/migration.sql`, al final del archiv
 | Restricción | Motivo |
 |---|---|
 | RLS activado en todas las tablas, sin políticas | La clave pública de Supabase no puede leer ni escribir por la Data API |
-| Índice único parcial de email entre personas activas | Un reingreso crea una persona nueva con el mismo email |
+| Índice único parcial de email entre personas activas | Quedan registros antiguos inactivos con el mismo email (decisión 0022) |
 | Índice único parcial: una liquidación no rechazada por solicitud | Regla de dominio §3 |
 | `CHECK` de importes, IVA ≤ total, estados válidos y origen de observación | Defensa en profundidad frente a errores de la API |
 

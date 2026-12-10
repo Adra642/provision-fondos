@@ -9,11 +9,13 @@ Si el código y este documento discrepan, se corrige el código o se registra un
 | Usuario General     | Persona activa con departamento que no es su responsable ni administrador | Crea y anula solicitudes, rellena y envía liquidaciones                           |
 | Responsable de Área | `departamento.id_persona = persona.id_usuario`           | Aprueba, observa o rechaza lo de sus subordinados. **No puede crear solicitudes** |
 | Control de Gestión  | Responsable de `CONTROL DE GESTION`                      | Autoriza solicitudes y liquidaciones de todos los departamentos                   |
-| Pagaduría           | Responsable de `TESORERIA`                               | Entrega fondos y abre la liquidación                                              |
+| Tesorería           | Responsable de `TESORERIA`                               | Entrega fondos y abre la liquidación                                              |
 | Administrador       | `persona.es_admin = true`                                | Usuarios, departamentos, presupuestos, catálogos y parámetros                     |
 | Pendiente           | Cuenta sin departamento                                  | Solo ve la pantalla "pendiente de alta"                                           |
 
 Los responsables de Control de Gestión y Tesorería son además Responsables de Área de su departamento.
+
+Tesorería no participa en las liquidaciones: la interfaz solo se las muestra a su responsable cuando tiene a quién aprobar (decisión 0020).
 
 ## 2. Solicitud de provisión de fondos
 
@@ -28,7 +30,7 @@ Códigos: 0 En edición (pendiente de aprobación), 1 Aprobada, 2 Entregada, 3 O
 | 3       | 0     | Solicitante                                  | Al editar y guardar                                            |
 | 0, 3    | 6     | Solicitante                                  | Anulación, final                                               |
 | 1       | 5     | Control de Gestión                           | Comprobación de saldo (abajo)                                  |
-| 5       | 2     | Pagaduría                                    | Crea la liquidación en estado 0 en la misma transacción. Final |
+| 5       | 2     | Tesorería                                    | Crea la liquidación en estado 0 en la misma transacción. Final |
 
 **Presupuesto (opción B, sin reserva).** No se descuenta nada al registrar. Al autorizar:
 `SUMA(imp_desglose_presupuestario + imp_ampliacion - imp_utilizado) >= importe`
@@ -116,7 +118,7 @@ Modelos Prisma en inglés, mapeados con `@@map` / `@map` a los nombres en españ
 Notas:
 
 - No existe `clave_persona`: la contraseña con hash la guarda Supabase Auth.
-- `email_persona` es único entre personas activas. Un reingreso crea un `id_usuario` nuevo y traslada el vínculo de acceso.
+- `email_persona` es único entre personas activas. No hay reingreso: quien vuelve se reactiva con su mismo registro (decisión 0022). Cada persona recupera su contraseña con un enlace por correo; nadie más la conoce (decisión 0023).
 - Los datos de identidad son opcionales hasta que el Administrador completa el alta.
 - `flg_iva = false` significa que el documento nunca lleva IVA (`iva_documento = 0`). Con `true`, el total incluye el IVA, que el usuario introduce (0 ≤ IVA ≤ total). Presupuesto, diferencia y asientos usan el total (decisión 0005).
 
@@ -137,5 +139,5 @@ Notas:
 - Orden de las comprobaciones del cierre, cuadro de mando, consultas y catálogos: decisión 0016.
 - Asientos al autorizar (decisión 0002): Haber anticipo = importe de la solicitud; Debe cuenta del tipo de gasto por cada gasto; Debe tesorería por cada devolución; la diferencia contra la cuenta de personal (Haber si reembolso, Debe si descuento).
 - Un usuario puede tener varios anticipos abiertos.
-- Consultas y cuadro de mando: totales por estado, departamento y línea, reembolsos y descuentos; cada rol ve solo su ámbito (decisión 0010): Usuario General lo suyo; Responsable su departamento (liquidaciones desde 5); Control de Gestión solicitudes en 1, 5 y 2 y liquidaciones que llegaron a Control; Pagaduría solicitudes en 5 y 2; Administrador todo.
+- Consultas y cuadro de mando: totales por estado, departamento y línea (el cuadro de mando no muestra reembolsos ni descuentos, decisión 0021); cada rol ve solo su ámbito (decisión 0010): Usuario General lo suyo; Responsable su departamento (liquidaciones desde 5); Control de Gestión solicitudes en 1, 5 y 2 y liquidaciones que llegaron a Control; Tesorería solicitudes en 5 y 2; Administrador todo.
 - Sin notificaciones por correo de la aplicación.

@@ -32,6 +32,14 @@ export class FakeAuth implements AuthService {
     this.calls.push('signout');
     this.setSession(false);
   }
+  async requestPasswordReset(email: string) {
+    this.calls.push(`reset:${email}`);
+    return this.nextResult;
+  }
+  async updatePassword(password: string) {
+    this.calls.push(`password-change:${password}`);
+    return this.nextResult;
+  }
   onChange(listener: (signedIn: boolean) => void) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -52,6 +60,7 @@ export function meFixture(overrides: Partial<MeResponse> = {}): MeResponse {
     active: true,
     department: { id: 3, name: 'COMERCIAL' },
     roles: ['GENERAL'],
+    hasSettlements: true,
     ...overrides,
   };
 }

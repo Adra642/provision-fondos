@@ -9,13 +9,19 @@ import { loadInto } from '../../components/async';
 import { formatMoney, requestStatusLabel, settlementStatusLabel } from '../../components/format';
 import { pageTitle } from '../../components/page';
 import { type Column, renderTable } from '../../components/table';
-import { buttonClass } from '../../components/ui';
+import { button, cardClass, inputClass } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
 import { errorBox } from '../auth-form';
 
 const r = es.reports;
+
+/** AAAA-MM-DD of a local date, as date inputs expect it. */
+function inputDate(date: Date): string {
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
 
 interface Counted {
   count: number;
@@ -67,35 +73,52 @@ function tables(
  * Queries: request and settlement totals, with an optional date
  * range. The API limits every figure to what the person may read.
  */
-export function reportsView(api: ApiClient): View {
+export function reportsView(api: ApiClient, showSettlements = () => true): View {
   return (container) => {
-    const from = el('input', {
-      class: 'rounded-lg border px-3 py-1.5',
-      attrs: { id: 'from', type: 'date' },
-    });
-    const to = el('input', {
-      class: 'rounded-lg border px-3 py-1.5',
-      attrs: { id: 'to', type: 'date' },
-    });
-    const apply = el('button', {
-      class: buttonClass({ variant: 'secondary' }),
-      text: r.apply,
-      attrs: { type: 'button' },
-    });
+    const withSettlements = showSettlements();
+    const from = el('input', { class: inputClass, attrs: { id: 'from', type: 'date' } });
+    const to = el('input', { class: inputClass, attrs: { id: 'to', type: 'date' } });
+    const apply = button(r.apply, { icon: 'search' });
+    const preset = (text: string, range: () => [string, string]) => {
+      const control = button(text, { variant: 'secondary', size: 'sm' });
+      control.classList.add('text-sm');
+      control.addEventListener('click', () => {
+        [from.value, to.value] = range();
+        show();
+      });
+      return control;
+    };
     const error = errorBox();
     const body = el('div', { class: 'space-y-6' });
     const label = (text: string, id: string, input: HTMLElement) =>
-      el('div', {}, [
+      el('div', { class: 'min-w-40 flex-1' }, [
         el('label', { class: 'block text-sm font-medium', text, attrs: { for: id } }),
         input,
       ]);
     container.append(
       el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
         pageTitle(r.title, 'chart'),
-        el('div', { class: 'flex flex-wrap items-end gap-3' }, [
-          label(r.from, 'from', from),
-          label(r.to, 'to', to),
-          apply,
+        el('section', { class: `${cardClass} space-y-3`, attrs: { 'aria-label': r.period } }, [
+          el('div', { class: 'flex flex-wrap items-center gap-2' }, [
+            el('h2', { class: 'mr-auto font-medium', text: r.period }),
+            preset(r.thisMonth, () => {
+              const now = new Date();
+              return [
+                inputDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+                inputDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+              ];
+            }),
+            preset(r.thisYear, () => {
+              const year = new Date().getFullYear();
+              return [`${year}-01-01`, `${year}-12-31`];
+            }),
+            preset(r.allTime, () => ['', '']),
+          ]),
+          el('div', { class: 'flex flex-wrap items-end gap-3' }, [
+            label(r.from, 'from', from),
+            label(r.to, 'to', to),
+            apply,
+          ]),
         ]),
         error,
         body,
@@ -119,16 +142,20 @@ export function reportsView(api: ApiClient): View {
         async () => {
           const [requests, settlements] = await Promise.all([
             api.get(`/reports/requests${suffix}`, requestsReportSchema),
-            api.get(`/reports/settlements${suffix}`, settlementsReportSchema),
+            withSettlements
+              ? api.get(`/reports/settlements${suffix}`, settlementsReportSchema)
+              : null,
           ]);
           return { requests, settlements };
         },
         (target, data) => {
-          target.append(
-            tables(r.requestsTitle, data.requests, requestStatusLabel),
-            tables(r.settlementsTitle, data.settlements, settlementStatusLabel),
-            el('p', { class: 'text-xs text-muted', text: r.settlementAmountHelp }),
-          );
+          target.append(tables(r.requestsTitle, data.requests, requestStatusLabel));
+          if (data.settlements) {
+            target.append(
+              tables(r.settlementsTitle, data.settlements, settlementStatusLabel),
+              el('p', { class: 'text-xs text-muted', text: r.settlementAmountHelp }),
+            );
+          }
         },
       );
     };

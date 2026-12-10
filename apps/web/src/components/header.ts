@@ -42,7 +42,7 @@ export function renderHeader(header: HTMLElement, state: SessionState, deps: Hea
   header.className =
     'bg-nav text-nav-fg md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col';
 
-  const links = navItemsFor(me.roles, deps.routeExists).map((item) => {
+  const links = navItemsFor(me, deps.routeExists).map((item) => {
     const current = isCurrent(deps.currentPath, item.path);
     return el(
       'a',

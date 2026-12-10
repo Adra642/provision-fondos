@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { PersonStatus } from '@provision/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, People, type TestApp } from './test-app';
@@ -68,33 +67,28 @@ describe('administration (API)', () => {
       expect((await t.as(People.admin).patch('/users/99999', { isAdmin: true })).status).toBe(404);
     });
 
-    it('re-hires: a new person keeps the data and the access link, the old one is inactive', async () => {
-      const authUserId = randomUUID();
-      const old = await t.prisma.person.create({
-        data: {
-          email: 'reingreso@fondos.test',
-          firstName: 'Rita',
-          departmentId: comercialId,
-          authUserId,
-        },
+    it('reactivates the same record instead of creating another', async () => {
+      const person = await t.prisma.person.create({
+        data: { email: 'vuelve@fondos.test', departmentId: comercialId },
       });
-      const response = await t.as(People.admin).post(`/users/${old.id}/rehire`);
-      expect(response.status).toBe(200);
-      expect(response.body.id).not.toBe(old.id);
-      expect(response.body).toMatchObject({
-        firstName: 'Rita',
-        departmentName: 'COMERCIAL',
-        hasAccess: true,
-      });
-      const oldAfter = await t.prisma.person.findUniqueOrThrow({ where: { id: old.id } });
-      expect(oldAfter).toMatchObject({ status: PersonStatus.Inactive, authUserId: null });
-      const fresh = await t.prisma.person.findUniqueOrThrow({ where: { id: response.body.id } });
-      expect(fresh.authUserId).toBe(authUserId);
+      const set = (id: number, status: number) =>
+        t.as(People.admin).patch(`/users/${id}`, { status });
+      expect((await set(person.id, PersonStatus.Inactive)).status).toBe(200);
+      expect((await set(person.id, PersonStatus.Active)).body.id).toBe(person.id);
+      expect(await t.prisma.person.count({ where: { email: 'vuelve@fondos.test' } })).toBe(1);
+      expect((await t.as(People.admin).post(`/users/${person.id}/rehire`)).status).toBe(404);
     });
 
-    it('does not re-hire the manager of a department', async () => {
-      const manager = await t.prisma.person.findFirstOrThrow({ where: { email: People.manager } });
-      expect((await t.as(People.admin).post(`/users/${manager.id}/rehire`)).status).toBe(422);
+    it('does not reactivate an old copy while another record is active', async () => {
+      const data = { email: 'copia@fondos.test', departmentId: comercialId };
+      const old = await t.prisma.person.create({
+        data: { ...data, status: PersonStatus.Inactive },
+      });
+      await t.prisma.person.create({ data });
+      const response = await t
+        .as(People.admin)
+        .patch(`/users/${old.id}`, { status: PersonStatus.Active });
+      expect(response.status).toBe(422);
     });
   });
 
@@ -129,6 +123,32 @@ describe('administration (API)', () => {
 
   describe('budgets', () => {
     const key = () => ({ period: 2026, departmentId: comercialId, breakdownId: 3, lineId: 1 });
+
+    // The database is shared by every test file: leave the seeded budget as it was.
+    let budgets: Awaited<ReturnType<TestApp['prisma']['departmentBudget']['findMany']>>;
+    let lines: Awaited<ReturnType<TestApp['prisma']['departmentBudgetLine']['findMany']>>;
+
+    beforeAll(async () => {
+      budgets = await t.prisma.departmentBudget.findMany({ where: { period: 2026 } });
+      lines = await t.prisma.departmentBudgetLine.findMany({ where: { period: 2026 } });
+    });
+
+    afterAll(async () => {
+      for (const { period, departmentId, breakdownId, status } of budgets) {
+        await t.prisma.departmentBudget.update({
+          where: { period_departmentId_breakdownId: { period, departmentId, breakdownId } },
+          data: { status },
+        });
+      }
+      for (const { period, departmentId, breakdownId, lineId, ...amounts } of lines) {
+        await t.prisma.departmentBudgetLine.update({
+          where: {
+            period_departmentId_breakdownId_lineId: { period, departmentId, breakdownId, lineId },
+          },
+          data: { allocated: amounts.allocated, extension: amounts.extension, used: amounts.used },
+        });
+      }
+    });
 
     it('creates budgets for a new year and updates amounts', async () => {
       const put = (body: object) => t.as(People.admin).put('/budgets/lines', body);

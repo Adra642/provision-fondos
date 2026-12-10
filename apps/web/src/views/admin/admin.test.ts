@@ -69,19 +69,6 @@ describe('admin users', () => {
     await settle();
     expect(getByRole(container, 'alert').textContent).toContain(es.errors.rules.reassignManager);
   });
-
-  it('re-hires a person', async () => {
-    const { api, calls } = createRecordingApi((call) => {
-      if (call.method === 'POST') return { status: 200, body: user({ id: 6 }) };
-      if (call.path === '/users') return { status: 200, body: [user()] };
-      return { status: 200, body: [department] };
-    });
-    adminUsersView(api)(container, context);
-    await settle();
-    fireEvent.click(getByRole(container, 'button', { name: es.admin.rehire }));
-    await settle();
-    expect(calls.some((c) => c.method === 'POST' && c.path === '/users/5/rehire')).toBe(true);
-  });
 });
 
 describe('admin departments', () => {

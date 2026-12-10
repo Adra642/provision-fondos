@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Role } from '@provision/shared';
 import type { CurrentUser, TokenClaims } from './auth.types';
 import { PeopleRepository, type PersonRecord } from './people.repository';
 import { RolesService } from './roles.service';
@@ -30,6 +31,19 @@ export class AuthService {
       }
     }
     return this.toCurrentUser(person);
+  }
+
+  /**
+   * Whether settlements concern the person (decision 0020). The Treasury manager takes no
+   * part in them: only as Area Manager, so only while someone else is in the department or
+   * one of its settlements is still open. Everyone else: always.
+   */
+  async hasSettlements(user: CurrentUser): Promise<boolean> {
+    const { roles, managedDepartmentId, personId } = user;
+    if (!roles.includes(Role.Treasury) || roles.includes(Role.Admin)) return true;
+    if (managedDepartmentId === null) return true;
+    if ((await this.people.countOtherMembers(managedDepartmentId, personId)) > 0) return true;
+    return (await this.people.countOpenSettlements(managedDepartmentId)) > 0;
   }
 
   private toCurrentUser(person: PersonRecord): CurrentUser {

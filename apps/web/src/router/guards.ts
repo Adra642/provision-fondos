@@ -51,7 +51,14 @@ export function createGuards(getState: () => SessionState) {
       return roles.some((role) => state.me.roles.includes(role)) ? null : '/sin-acceso';
     };
 
+  /** Goes after `hasRole`: turns away people settlements never concern. */
+  const withSettlements: Guard = () => {
+    const state = getState();
+    return state.status === 'ready' && !state.me.hasSettlements ? '/sin-acceso' : null;
+  };
+
   return {
+    withSettlements,
     authenticated,
     guestOnly,
     pendingOnly: onlyAt('/pendiente'),

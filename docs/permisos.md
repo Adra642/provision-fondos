@@ -6,7 +6,7 @@ La API aplica tres controles, en este orden:
 2. **Rol:** se lee de la base de datos, nunca del token. Cada ruta declara sus roles; una ruta sin declaración responde 403. Una cuenta pendiente o inactiva solo accede a `/me`.
 3. **Ámbito y estado:** lo que no se puede leer responde 404; una acción en un estado que no la admite, 409; una regla de negocio incumplida, 422.
 
-Abreviaturas: **UG** Usuario General, **RA** Responsable de Área, **CG** Control de Gestión, **PG** Pagaduría, **AD** Administrador.
+Abreviaturas: **UG** Usuario General, **RA** Responsable de Área, **CG** Control de Gestión, **TE** Tesorería, **AD** Administrador.
 
 ## Rutas
 
@@ -14,12 +14,12 @@ Abreviaturas: **UG** Usuario General, **RA** Responsable de Área, **CG** Contro
 | --- | --- | --- |
 | `GET /health` | público | |
 | `GET /me` | cualquier cuenta | |
-| `GET /requests`, `GET /requests/:id` | UG, RA, CG, PG, AD | Ámbito de lectura |
+| `GET /requests`, `GET /requests/:id` | UG, RA, CG, TE, AD | Ámbito de lectura |
 | `GET /requests/options`, `POST /requests` | UG | El departamento debe tener responsable |
 | `PUT /requests/:id`, `POST /requests/:id/cancel` | UG | Solicitante; estado 0 o 3 |
 | `POST /requests/:id/{approve,observe,reject}` | RA | Responsable del departamento del solicitante; 0 o 3 |
 | `POST /requests/:id/authorize` | CG | Estado 1 y saldo suficiente |
-| `POST /requests/:id/deliver` | PG | Estado 5 |
+| `POST /requests/:id/deliver` | TE | Estado 5 |
 | `GET /settlements`, `GET /settlements/:id`, `GET /settlements/:id/lines/:line/receipt` | UG, RA, CG, AD | Ámbito de lectura |
 | `GET /settlements/options` | UG | |
 | `POST`/`DELETE /settlements/:id/lines…`, subir justificante | UG | Solicitante; estado 0 o 3 (origen AREA) |
@@ -27,8 +27,8 @@ Abreviaturas: **UG** Usuario General, **RA** Responsable de Área, **CG** Contro
 | `POST /settlements/:id/{approve,revert,send,return}` | RA | Responsable del departamento del solicitante |
 | `POST /settlements/:id/{observe,reject}` | RA, CG | RA en 5; CG en 6 |
 | `POST /settlements/:id/authorize`, `…/lines/:line/reject` | CG | Estado 6 |
-| `GET /reports/{requests,settlements,dashboard}` | UG, RA, CG, PG, AD | Solo cifras del ámbito |
-| `GET /document-types`, `GET /expense-types` | UG, RA, CG, PG, AD | |
+| `GET /reports/{requests,settlements,dashboard}` | UG, RA, CG, TE, AD | Solo cifras del ámbito |
+| `GET /document-types`, `GET /expense-types` | UG, RA, CG, TE, AD | |
 | `POST`/`PATCH` de tipos, `GET`/`PUT /parameters` | AD | |
 | `/users…`, `/departments…`, `PUT /budgets/lines`, `PATCH /budgets/status` | AD | |
 | `GET /budgets` | AD, CG | |
@@ -44,7 +44,7 @@ Una persona ve la unión de lo que le da cada rol (decisión 0010; `apps/api/src
 | UG | Las suyas | Las suyas |
 | RA | Las de su departamento | Las de su departamento, salvo en 0 |
 | CG | En 1, 5 y 2 | En 1, 6 y 2, y las observadas o rechazadas por Control |
-| PG | En 5 y 2 | Ninguna |
+| TE | En 5 y 2 | Ninguna |
 | AD | Todas | Todas |
 
 ## Revisión de seguridad (10 de diciembre de 2026)

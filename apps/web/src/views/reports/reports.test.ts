@@ -1,5 +1,5 @@
 import { fireEvent, getByLabelText, getByRole, getByText } from '@testing-library/dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es';
 import {
   createRecordingApi,
@@ -52,6 +52,25 @@ describe('reports', () => {
       '/reports/requests?from=2026-12-01&to=2026-12-31',
       '/reports/settlements?from=2026-12-01&to=2026-12-31',
     ]);
+  });
+
+  it.each([
+    [es.reports.thisMonth, '?from=2026-02-01&to=2026-02-28'],
+    [es.reports.thisYear, '?from=2026-01-01&to=2026-12-31'],
+    [es.reports.allTime, ''],
+  ])('queries the "%s" period at once', async (name, query) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 1, 10) });
+    const { api, calls } = createRecordingApi(route);
+    reportsView(api)(container, context);
+    await settle();
+    calls.length = 0;
+    fireEvent.click(getByRole(container, 'button', { name }));
+    await settle();
+    expect(calls.map((c) => c.path).sort()).toEqual([
+      `/reports/requests${query}`,
+      `/reports/settlements${query}`,
+    ]);
+    vi.useRealTimers();
   });
 
   it('does not query with an inverted range and says why', async () => {

@@ -19,6 +19,8 @@ const users = new Map<string, User>();
 const refreshTokens = new Map<string, string>();
 const objects = new Map<string, { content: Buffer; type: string }>();
 const signedTokens = new Map<string, string>();
+/** Links that would have been emailed, by address. */
+const recoveryLinks = new Map<string, string>();
 
 const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
   'sign',
@@ -115,11 +117,38 @@ async function handleToken(response: ServerResponse, grant: string | null, body:
   return send(response, 200, await session(user));
 }
 
-function handleAuth(response: ServerResponse, method: string, url: URL, body: Body) {
+async function handleRecover(response: ServerResponse, url: URL, body: Body) {
+  const user = users.get(String(body.email).toLowerCase());
+  // Like Supabase, the answer is the same for an unknown address.
+  if (user) {
+    const link = new URLSearchParams({ ...((await session(user)) as Record<string, string>) });
+    link.delete('user');
+    link.set('type', 'recovery');
+    recoveryLinks.set(user.email, `${url.searchParams.get('redirect_to')}#${link}`);
+  }
+  return send(response, 200, {});
+}
+
+/** The signed-in person reading or changing their own account. */
+function handleOwnUser(response: ServerResponse, method: string, body: Body, token: string) {
+  const payload = token.split('.')[1] ?? '';
+  const email = (JSON.parse(Buffer.from(payload, 'base64url').toString() || '{}') as Body).email;
+  const user = users.get(String(email));
+  if (!user) return authError(response, 401, 'bad_jwt');
+  if (method === 'PUT') {
+    if (body.password === user.password) return authError(response, 422, 'same_password');
+    user.password = String(body.password);
+  }
+  return send(response, 200, publicUser(user));
+}
+
+function handleAuth(response: ServerResponse, method: string, url: URL, body: Body, token: string) {
   const path = url.pathname.replace('/auth/v1', '');
   if (path === '/.well-known/jwks.json') return send(response, 200, { keys: [publicKey] });
   if (path === '/token') return handleToken(response, url.searchParams.get('grant_type'), body);
   if (path === '/logout') return send(response, 204);
+  if (path === '/recover') return handleRecover(response, url, body);
+  if (path === '/user') return handleOwnUser(response, method, body, token);
   if (path === '/signup') {
     const existing = users.get(String(body.email).toLowerCase());
     // Like Supabase, an existing email is hidden behind a user without identities.
@@ -198,5 +227,9 @@ createServer(async (request, response) => {
     user.confirmed = true;
     return send(response, 204);
   }
-  return handleAuth(response, method, url, body);
+  if (url.pathname === '/test/recovery-link') {
+    return send(response, 200, { link: recoveryLinks.get(String(body.email).toLowerCase()) });
+  }
+  const token = request.headers.authorization?.replace('Bearer ', '') ?? '';
+  return handleAuth(response, method, url, body, token);
 }).listen(FAKE_SUPABASE_PORT);

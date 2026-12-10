@@ -17,7 +17,7 @@ import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
 import { errorBox } from '../auth-form';
 
-/** Administration of people: department, administrator flag, active flag and re-hire. */
+/** Administration of people: department, administrator flag and active flag. */
 export function adminUsersView(api: ApiClient): View {
   return (container) => {
     const error = errorBox();
@@ -115,8 +115,7 @@ function actionsCell(
   reload: () => void,
 ): HTMLElement {
   const save = button(es.common.save, { size: 'sm', icon: 'save' });
-  const rehire = button(es.admin.rehire, { variant: 'secondary', size: 'sm', icon: 'userCheck' });
-  const cell = el('div', { class: 'flex gap-2' }, [save, rehire]);
+  const cell = el('div', { class: 'flex gap-2' }, [save]);
 
   save.addEventListener('click', () => {
     const rowEl = save.closest('tr');
@@ -143,18 +142,5 @@ function actionsCell(
       );
   });
 
-  rehire.addEventListener('click', () => {
-    setBusy(rehire, true);
-    api.post(`/users/${user.id}/rehire`, userSchema).then(
-      () => {
-        report(es.admin.rehireDone);
-        reload();
-      },
-      (failure: unknown) => {
-        report(null, failure);
-        setBusy(rehire, false);
-      },
-    );
-  });
   return cell;
 }

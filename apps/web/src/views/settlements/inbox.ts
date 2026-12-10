@@ -13,8 +13,9 @@ import { settlementColumns } from './list';
  * Inbox: requests and settlements that wait for the signed-in person. Each list is
  * fetched from the API, which decides what needs attention; the web only shows it.
  */
-export function inboxView(api: ApiClient): View {
+export function inboxView(api: ApiClient, showSettlements = () => true): View {
   return (container) => {
+    const withSettlements = showSettlements();
     const body = el('div', { class: 'space-y-6' });
     container.append(
       el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
@@ -27,7 +28,7 @@ export function inboxView(api: ApiClient): View {
       async () => {
         const [requests, settlements] = await Promise.all([
           api.get('/requests?inbox=true', requestListSchema),
-          api.get('/settlements?inbox=true', settlementListSchema),
+          withSettlements ? api.get('/settlements?inbox=true', settlementListSchema) : [],
         ]);
         return { requests, settlements };
       },
@@ -37,10 +38,14 @@ export function inboxView(api: ApiClient): View {
             el('h2', { class: 'text-lg font-medium', text: es.settlements.requestsSection }),
             renderTable(requestColumns, requests, es.requests.inboxEmpty),
           ]),
-          el('section', { class: 'space-y-2' }, [
-            el('h2', { class: 'text-lg font-medium', text: es.settlements.title }),
-            renderTable(settlementColumns, settlements, es.settlements.inboxEmpty),
-          ]),
+          ...(withSettlements
+            ? [
+                el('section', { class: 'space-y-2' }, [
+                  el('h2', { class: 'text-lg font-medium', text: es.settlements.title }),
+                  renderTable(settlementColumns, settlements, es.settlements.inboxEmpty),
+                ]),
+              ]
+            : []),
         );
       },
     );

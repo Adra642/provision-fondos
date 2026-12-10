@@ -61,32 +61,25 @@ export class AdminService {
         throw new UnprocessableEntityException('Reassign the department manager first');
       }
     }
+    const { departmentId, isAdmin, status, ...identity } = input;
     if (input.departmentId) {
       if (!(await this.repository.findDepartment(input.departmentId))) {
         throw new UnprocessableEntityException('Department does not exist');
       }
     }
-    const { departmentId, isAdmin, status, ...identity } = input;
-    return toUser(
-      await this.repository.updatePerson(id, {
-        ...identity,
-        ...(departmentId !== undefined && { departmentId }),
-        ...(isAdmin !== undefined && { isAdmin }),
-        ...(status !== undefined && { status }),
-      }),
-    );
-  }
-
-  /**
-   * Re-hire: the old person becomes inactive and a new person (new id) keeps the data and the
-   * access link. Errors: 404, 422 when the person manages a department.
-   */
-  async rehireUser(id: number): Promise<User> {
-    const person = await this.repository.findPerson(id);
-    if (!person) throw new NotFoundException('Person not found');
-    if (person.managedDepartment)
-      throw new UnprocessableEntityException('Reassign the department manager first');
-    return toUser(await this.repository.rehire(person));
+    if (
+      status === PersonStatus.Active &&
+      (await this.repository.activeEmailTaken(person.email, person.id))
+    ) {
+      throw new UnprocessableEntityException('Another active record already uses this email');
+    }
+    const updated = await this.repository.updatePerson(id, {
+      ...identity,
+      ...(departmentId !== undefined && { departmentId }),
+      ...(isAdmin !== undefined && { isAdmin }),
+      ...(status !== undefined && { status }),
+    });
+    return toUser(updated);
   }
 
   async listDepartments(): Promise<Department[]> {

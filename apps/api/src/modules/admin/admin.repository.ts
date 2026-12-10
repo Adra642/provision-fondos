@@ -19,29 +19,16 @@ export class AdminRepository {
     return this.prisma.person.findUnique({ where: { id }, include: personInclude });
   }
 
-  updatePerson(id: number, data: Prisma.PersonUncheckedUpdateInput): Promise<PersonRow> {
-    return this.prisma.person.update({ where: { id }, data, include: personInclude });
+  /** True when someone else with that email is active. */
+  async activeEmailTaken(email: string, exceptId: number): Promise<boolean> {
+    const count = await this.prisma.person.count({
+      where: { email: { equals: email, mode: 'insensitive' }, status: 0, id: { not: exceptId } },
+    });
+    return count > 0;
   }
 
-  /** Marks the old person inactive and creates the new one with the access link, atomically. */
-  rehire(old: PersonRow): Promise<PersonRow> {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.person.update({ where: { id: old.id }, data: { status: 1, authUserId: null } });
-      return tx.person.create({
-        data: {
-          email: old.email,
-          authUserId: old.authUserId,
-          documentType: old.documentType,
-          documentNumber: old.documentNumber,
-          firstName: old.firstName,
-          lastName1: old.lastName1,
-          lastName2: old.lastName2,
-          departmentId: old.departmentId,
-          isAdmin: old.isAdmin,
-        },
-        include: personInclude,
-      });
-    });
+  updatePerson(id: number, data: Prisma.PersonUncheckedUpdateInput): Promise<PersonRow> {
+    return this.prisma.person.update({ where: { id }, data, include: personInclude });
   }
 
   // Departments

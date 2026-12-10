@@ -9,6 +9,8 @@ export type AuthErrorCode =
   | 'email_not_confirmed'
   | 'weak_password'
   | 'already_registered'
+  | 'same_password'
+  | 'rate_limited'
   | 'unknown';
 export type OAuthProvider = 'google' | 'github';
 
@@ -20,6 +22,10 @@ export interface AuthService {
   signUp(email: string, password: string): Promise<AuthResult>;
   signInWithOAuth(provider: OAuthProvider): Promise<AuthResult>;
   signOut(): Promise<void>;
+  /** Emails a link to choose a new password. Succeeds whether or not the account exists. */
+  requestPasswordReset(email: string): Promise<AuthResult>;
+  /** Changes the password of the signed-in person, for instance after the emailed link. */
+  updatePassword(password: string): Promise<AuthResult>;
   /** Notifies when the session starts or ends; returns the unsubscribe function. */
   onChange(listener: (signedIn: boolean) => void): () => void;
 }
@@ -28,6 +34,9 @@ function mapError(message: string, code?: string): AuthErrorCode {
   if (code === 'email_not_confirmed') return 'email_not_confirmed';
   if (code === 'weak_password') return 'weak_password';
   if (code === 'user_already_exists') return 'already_registered';
+  if (code === 'same_password') return 'same_password';
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit')
+    return 'rate_limited';
   if (code === 'invalid_credentials' || /invalid login/i.test(message))
     return 'invalid_credentials';
   return 'unknown';
@@ -70,6 +79,16 @@ export function createSupabaseAuth(client: SupabaseClient): AuthService {
     },
     async signOut() {
       await client.auth.signOut();
+    },
+    async requestPasswordReset(email) {
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/nueva-clave`,
+      });
+      return error ? { ok: false, error: mapError(error.message, error.code) } : { ok: true };
+    },
+    async updatePassword(password) {
+      const { error } = await client.auth.updateUser({ password });
+      return error ? { ok: false, error: mapError(error.message, error.code) } : { ok: true };
     },
     onChange(listener) {
       const { data } = client.auth.onAuthStateChange((event, session) => {

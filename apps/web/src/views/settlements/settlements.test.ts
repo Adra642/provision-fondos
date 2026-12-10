@@ -63,6 +63,14 @@ describe('settlement list', () => {
 });
 
 describe('inbox', () => {
+  it('leaves settlements out of the inbox when they never concern the person', async () => {
+    const { api, calls } = createRecordingApi(() => ({ status: 200, body: [] }));
+    inboxView(api, () => false)(container, context());
+    await settle();
+    expect(calls.map((c) => c.path)).toEqual(['/requests?inbox=true']);
+    expect(container.textContent).not.toContain(es.settlements.title);
+  });
+
   it('shows requests and settlements waiting for the person', async () => {
     const { api, calls } = createRecordingApi((call) =>
       call.path.startsWith('/requests')

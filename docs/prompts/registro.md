@@ -341,3 +341,39 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-10T19:01:06.055Z
 
 > ok then if everything is correct merge the pr to main
+
+### 2026-12-10T19:16:59.976Z
+
+> 
+> 
+> <pasted_content id="3da7">
+> 
+> e2e
+> Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+> </pasted_content id="3da7">
+> 
+>  fix this warning open a new branch for general refactoring but dont open the pr until ready
+
+### 2026-12-10T19:21:12.357Z
+
+> Change the references from pagaduria across the project to tesoreria, also in the ui tesoreria has no participation in liquidaciones process but still have the option to it delete the option for this user
+
+### 2026-12-10T19:49:09.618Z
+
+> Change pendiente de ti text for Pendientes, i want each deparment to have different colors in the Bienvenido part, also as the system no longer includes this delete reembolsos and descuentos from the dashboard. In the dashboard only show graficos title if there are data to show if not show a placeholder or dont show Graficos. if possible improve desde and hasta inputs in consultas
+
+### 2026-12-10T20:03:51.862Z
+
+> The reingreso option in usuario for admin allow to register many times the same user and also dont let remove a user that is registered
+
+### 2026-12-10T20:13:12.726Z
+
+> So lets remove reingreso because if activo is not selected and i made a reingreso the user duplicates again, i think that only manage activo and inactivo is a good option but suggests other solution if there is a better one also i want a screen to manage users passwords to change them when needed
+
+### 2026-12-10T20:30:36.541Z
+
+> Yes better implement forgot my password to avoid admin to sign in as other users
+
+### 2026-12-10T20:43:28.738Z
+
+> Fix the mostrar button because it changes the width when its pressed and alter the contraseña wide in login then make the necessary commits and merge
