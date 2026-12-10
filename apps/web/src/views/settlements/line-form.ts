@@ -5,6 +5,7 @@ import {
   settlementLineInputSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { showToast } from '../../components/toast';
 import { buttonClass, inputClass, setBusy } from '../../components/ui';
@@ -68,6 +69,7 @@ export function buildLineForm(
     text: es.settlements.line.add,
     attrs: { type: 'submit' },
   });
+  submit.prepend(icon('add'));
 
   const vatRow = labelled(es.settlements.line.vat, 'vatAmount', vat);
   const vatHelp = el('p', {
@@ -90,7 +92,7 @@ export function buildLineForm(
 
   const form = el(
     'form',
-    { class: 'space-y-3 rounded bg-surface p-4 shadow', attrs: { novalidate: '' } },
+    { class: 'space-y-3 rounded-xl border bg-surface p-4 shadow-sm', attrs: { novalidate: '' } },
     [
       el('h3', { class: 'text-lg font-medium', text: es.settlements.line.addTitle }),
       labelled(es.settlements.line.type, 'documentType', type),

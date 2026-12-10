@@ -8,8 +8,10 @@ import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatMoney } from '../../components/format';
 import { actionErrorText } from '../../components/messages';
+import { pageTitle } from '../../components/page';
 import { renderTable } from '../../components/table';
 import { showToast } from '../../components/toast';
+import { button } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -59,7 +61,7 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
     ]);
     container.append(
       el('main', { class: 'mx-auto max-w-6xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: es.admin.budgets }),
+        pageTitle(es.admin.budgets, 'wallet'),
         controls,
         error,
         body,
@@ -119,11 +121,7 @@ export function adminBudgetsView(api: ApiClient, canEdit: () => boolean): View {
         },
       );
     };
-    const load = el('button', {
-      class: 'rounded border px-3 py-1',
-      text: es.admin.load,
-      attrs: { type: 'button' },
-    });
+    const load = button(es.admin.load, { variant: 'secondary', size: 'sm', icon: 'search' });
     load.addEventListener('click', show);
     controls.append(load);
     return () => stop?.();
@@ -155,15 +153,11 @@ function actions(
   report: (ok: string | null, failure?: unknown) => void,
   reload: () => void,
 ): HTMLElement {
-  const save = el('button', {
-    class: 'rounded bg-accent px-2 py-1 text-on-accent',
-    text: es.common.save,
-    attrs: { type: 'button' },
-  });
-  const toggle = el('button', {
-    class: 'ml-2 rounded border px-2 py-1',
-    text: row.periodStatus === 0 ? es.admin.close : es.admin.reopen,
-    attrs: { type: 'button' },
+  const save = button(es.common.save, { size: 'sm', icon: 'save' });
+  const toggle = button(row.periodStatus === 0 ? es.admin.close : es.admin.reopen, {
+    variant: 'secondary',
+    size: 'sm',
+    icon: 'ban',
   });
   save.addEventListener('click', () => {
     const tr = save.closest('tr');
@@ -202,5 +196,5 @@ function actions(
         (failure: unknown) => report(null, failure),
       );
   });
-  return el('div', {}, [save, toggle]);
+  return el('div', { class: 'flex gap-2' }, [save, toggle]);
 }

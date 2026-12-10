@@ -1,5 +1,6 @@
 import { type RequestAction, type RequestDetail, requestDetailSchema } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { ACTION_ICONS } from '../../components/action-icons';
 import { loadInto } from '../../components/async';
 import {
   formatDate,
@@ -7,9 +8,11 @@ import {
   formatMoney,
   requestStatusLabel,
 } from '../../components/format';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { observationCard } from '../../components/observations';
 import { requestStatusBadge } from '../../components/status-badge';
+import { timeline } from '../../components/timeline';
 import { showToast } from '../../components/toast';
 import { buttonClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
@@ -18,8 +21,8 @@ import type { View } from '../../router/router';
 import { errorBox } from '../auth-form';
 
 const row = (label: string, value: string | Node): HTMLElement =>
-  el('div', { class: 'flex gap-2 py-1' }, [
-    el('dt', { class: 'w-56 font-medium', text: label }),
+  el('div', { class: 'flex flex-col py-1 sm:flex-row sm:gap-2' }, [
+    el('dt', { class: 'w-56 shrink-0 text-muted', text: label }),
     el('dd', {}, [value]),
   ]);
 
@@ -65,11 +68,14 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
   for (const action of detail.allowedActions) {
     if (action === 'edit') {
       actionBar.append(
-        el('a', {
-          class: buttonClass({ variant: 'secondary' }),
-          text: es.actions.edit,
-          attrs: { href: `/solicitudes/${detail.id}/editar` },
-        }),
+        el(
+          'a',
+          {
+            class: buttonClass({ variant: 'secondary' }),
+            attrs: { href: `/solicitudes/${detail.id}/editar` },
+          },
+          [icon(ACTION_ICONS.edit), es.actions.edit],
+        ),
       );
     } else if (action === 'observe') {
       const button = el('button', {
@@ -77,6 +83,7 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
         text: es.actions.observe,
         attrs: { type: 'button' },
       });
+      button.prepend(icon(ACTION_ICONS.observe));
       button.addEventListener('click', () => observeForm?.classList.toggle('hidden'));
       actionBar.append(button);
     } else {
@@ -86,19 +93,17 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
         text: es.actions[action],
         attrs: { type: 'button' },
       });
+      button.prepend(icon(ACTION_ICONS[action]));
       button.addEventListener('click', () => run(action, button));
       buttons.push(button);
       actionBar.append(button);
     }
   }
 
-  const history = el(
-    'ol',
-    { class: 'list-decimal pl-6' },
-    detail.history.map((h) =>
-      el('li', {
-        text: `${h.fromStatus === null ? '' : `${requestStatusLabel(h.fromStatus)} → `}${requestStatusLabel(h.toStatus)} · ${h.actor} · ${formatDateTime(h.at)}`,
-      }),
+  const history = timeline(
+    detail.history.map(
+      (h) =>
+        `${h.fromStatus === null ? '' : `${requestStatusLabel(h.fromStatus)} → `}${requestStatusLabel(h.toStatus)} · ${h.actor} · ${formatDateTime(h.at)}`,
     ),
   );
   const observations =
@@ -110,7 +115,7 @@ function renderDetail(api: ApiClient, detail: RequestDetail, reload: () => void)
           detail.observations.map((o) => el('li', {}, [observationCard(o)])),
         );
 
-  const facts = el('dl', { class: 'rounded bg-surface p-4 shadow' }, [
+  const facts = el('dl', { class: 'rounded-xl border bg-surface p-4 shadow-sm' }, [
     row(es.requests.status, requestStatusBadge(detail.status)),
     row(es.requests.requester, detail.requester.name),
     row(es.requests.department, detail.department?.name ?? es.common.none),
@@ -152,9 +157,13 @@ function buildObserveForm(
     text: es.requests.sendObservation,
     attrs: { type: 'submit' },
   });
+  send.prepend(icon('send'));
   const form = el(
     'form',
-    { class: 'hidden space-y-2 rounded bg-surface p-4 shadow', attrs: { novalidate: '' } },
+    {
+      class: 'hidden space-y-2 rounded-xl border bg-surface p-4 shadow-sm',
+      attrs: { novalidate: '' },
+    },
     [
       el('label', {
         class: 'block text-sm font-medium',

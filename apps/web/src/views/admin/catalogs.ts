@@ -9,9 +9,10 @@ import {
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { actionErrorText } from '../../components/messages';
+import { pageTitle } from '../../components/page';
 import { renderTable } from '../../components/table';
 import { showToast } from '../../components/toast';
-import { buttonClass } from '../../components/ui';
+import { button } from '../../components/ui';
 import { el } from '../../dom';
 import { es } from '../../i18n/es';
 import type { View } from '../../router/router';
@@ -34,11 +35,7 @@ function checkbox(label: string, checked: boolean, disabled = false): HTMLInputE
 }
 
 function saveButton(text: string = es.common.save): HTMLButtonElement {
-  return el('button', {
-    class: buttonClass({ size: 'sm' }),
-    text,
-    attrs: { type: 'button' },
-  });
+  return button(text, { size: 'sm', icon: text === es.common.save ? 'save' : 'add' });
 }
 
 /** Administration of document types and expense types. Nothing is deleted. */
@@ -49,7 +46,7 @@ export function adminCatalogsView(api: ApiClient): View {
     const expenses = el('div');
     container.append(
       el('main', { class: 'mx-auto max-w-5xl space-y-6 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: c.title }),
+        pageTitle(c.title, 'tags'),
         error,
         el('h2', { class: 'text-xl font-medium', text: c.documentTypes }),
         documents,

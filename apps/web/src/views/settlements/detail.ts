@@ -10,6 +10,7 @@ import {
   settlementOptionsSchema,
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
+import { ACTION_ICONS } from '../../components/action-icons';
 import { loadInto } from '../../components/async';
 import {
   formatDate,
@@ -17,9 +18,12 @@ import {
   formatMoney,
   settlementStatusLabel,
 } from '../../components/format';
+import type { IconName } from '../../components/icons';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { settlementStatusBadge } from '../../components/status-badge';
 import { type Column, renderTable } from '../../components/table';
+import { timeline } from '../../components/timeline';
 import { showToast } from '../../components/toast';
 import { buttonClass, linkClass, setBusy } from '../../components/ui';
 import { el } from '../../dom';
@@ -30,8 +34,8 @@ import { buildAuthorizePanel, buildEntriesBlock } from './authorize-panel';
 import { buildLineForm } from './line-form';
 
 const row = (label: string, value: string | Node): HTMLElement =>
-  el('div', { class: 'flex gap-2 py-1' }, [
-    el('dt', { class: 'w-56 font-medium', text: label }),
+  el('div', { class: 'flex flex-col py-1 sm:flex-row sm:gap-2' }, [
+    el('dt', { class: 'w-56 shrink-0 text-muted', text: label }),
     el('dd', {}, [value]),
   ]);
 
@@ -101,6 +105,7 @@ function renderDetail(
         text: es.actions.observe,
         attrs: { type: 'button' },
       });
+      button.prepend(icon(ACTION_ICONS.observe));
       button.addEventListener('click', () => observeForm?.classList.toggle('hidden'));
       actionBar.append(button);
       continue;
@@ -110,6 +115,7 @@ function renderDetail(
       text: es.actions[action],
       attrs: { type: 'button' },
     });
+    button.prepend(icon(ACTION_ICONS[action]));
     button.addEventListener('click', () => run(action, button));
     // The API refuses it too; a blocked button is left out of `buttons` so it stays disabled.
     if (action === 'submit' && detail.closing.result === 'OUT_OF_LIMIT') button.disabled = true;
@@ -117,7 +123,7 @@ function renderDetail(
     actionBar.append(button);
   }
 
-  const facts = el('dl', { class: 'rounded bg-surface p-4 shadow' }, [
+  const facts = el('dl', { class: 'rounded-xl border bg-surface p-4 shadow-sm' }, [
     row(es.settlements.status, settlementStatusBadge(detail.status)),
     ...(detail.observationOrigin && detail.status === 3
       ? [row(es.settlements.origin, es.settlements[`origin${detail.observationOrigin}`])]
@@ -182,13 +188,10 @@ function renderDetail(
     el('h2', { class: 'text-lg font-medium', text: es.settlements.observations }),
     observationsBlock(detail),
     el('h2', { class: 'text-lg font-medium', text: es.settlements.history }),
-    el(
-      'ol',
-      { class: 'list-decimal pl-6' },
-      detail.history.map((h) =>
-        el('li', {
-          text: `${h.fromStatus === null ? '' : `${settlementStatusLabel(h.fromStatus)} → `}${settlementStatusLabel(h.toStatus)} · ${h.actor} · ${formatDateTime(h.at)}`,
-        }),
+    timeline(
+      detail.history.map(
+        (h) =>
+          `${h.fromStatus === null ? '' : `${settlementStatusLabel(h.fromStatus)} → `}${settlementStatusLabel(h.toStatus)} · ${h.actor} · ${formatDateTime(h.at)}`,
       ),
     ),
   );
@@ -254,8 +257,12 @@ function dateCell(line: SettlementLineView): Node {
   return cell;
 }
 
-function smallButton(text: string, onClick: () => void): HTMLButtonElement {
-  const button = el('button', { class: 'underline', text, attrs: { type: 'button' } });
+function smallButton(text: string, symbol: IconName, onClick: () => void): HTMLButtonElement {
+  const button = el('button', { class: `${linkClass} inline-flex items-center gap-1` }, [
+    icon(symbol),
+    text,
+  ]);
+  button.type = 'button';
   button.addEventListener('click', onClick);
   return button;
 }
@@ -270,7 +277,7 @@ function receiptCell(
   const cell = el('span', { class: 'flex flex-wrap items-center gap-2' });
   if (line.hasReceipt) {
     cell.append(
-      smallButton(es.settlements.line.viewReceipt, () => {
+      smallButton(es.settlements.line.viewReceipt, 'attach', () => {
         context.message.textContent = '';
         api
           .get(`${base}/${line.lineNumber}/receipt`, receiptLinkSchema)
@@ -333,7 +340,7 @@ function lineActions(
   if (line.status !== 0) return cell;
   if (editable) {
     cell.append(
-      smallButton(es.settlements.line.remove, () => {
+      smallButton(es.settlements.line.remove, 'trash', () => {
         context.message.textContent = '';
         api.delete(`${base}/${line.lineNumber}`, settlementDetailSchema).then(() => {
           showToast(es.toast.lineRemoved);
@@ -344,7 +351,7 @@ function lineActions(
   }
   if (canReject) {
     cell.append(
-      smallButton(es.settlements.line.reject, () => {
+      smallButton(es.settlements.line.reject, 'close', () => {
         context.message.textContent = '';
         api.post(`${base}/${line.lineNumber}/reject`, settlementDetailSchema).then(() => {
           showToast(es.toast.lineRejected);
@@ -357,7 +364,7 @@ function lineActions(
 }
 
 function totalsBlock(detail: SettlementDetail): HTMLElement {
-  return el('dl', { class: 'rounded bg-surface p-4 shadow' }, [
+  return el('dl', { class: 'rounded-xl border bg-surface p-4 shadow-sm' }, [
     el('h2', { class: 'pb-1 text-lg font-medium', text: es.settlements.totalsTitle }),
     row(es.settlements.expenses, formatMoney(detail.totals.expenses)),
     row(es.settlements.refunds, formatMoney(detail.totals.refunds)),
@@ -398,9 +405,13 @@ function buildObserveForm(
     text: es.settlements.sendObservation,
     attrs: { type: 'submit' },
   });
+  send.prepend(icon('send'));
   const form = el(
     'form',
-    { class: 'hidden space-y-2 rounded bg-surface p-4 shadow', attrs: { novalidate: '' } },
+    {
+      class: 'hidden space-y-2 rounded-xl border bg-surface p-4 shadow-sm',
+      attrs: { novalidate: '' },
+    },
     [
       el('label', {
         class: 'block text-sm font-medium',

@@ -6,6 +6,7 @@ import {
 } from '@provision/shared';
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
+import { icon } from '../../components/icons';
 import { actionErrorText } from '../../components/messages';
 import { observationCard } from '../../components/observations';
 import { showToast } from '../../components/toast';
@@ -90,6 +91,7 @@ function buildForm(
     text: es.requests.submit,
     attrs: { type: 'submit' },
   });
+  submit.prepend(icon('save'));
   const fields: HTMLElement[] = [
     labelled(es.requests.name, 'title', title),
     labelled(es.requests.description, 'description', description),

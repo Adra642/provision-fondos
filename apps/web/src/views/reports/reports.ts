@@ -7,6 +7,7 @@ import {
 import type { ApiClient } from '../../api/client';
 import { loadInto } from '../../components/async';
 import { formatMoney, requestStatusLabel, settlementStatusLabel } from '../../components/format';
+import { pageTitle } from '../../components/page';
 import { type Column, renderTable } from '../../components/table';
 import { buttonClass } from '../../components/ui';
 import { el } from '../../dom';
@@ -90,7 +91,7 @@ export function reportsView(api: ApiClient): View {
       ]);
     container.append(
       el('main', { class: 'mx-auto max-w-5xl space-y-4 p-6' }, [
-        el('h1', { class: 'text-2xl font-semibold', text: r.title }),
+        pageTitle(r.title, 'chart'),
         el('div', { class: 'flex flex-wrap items-end gap-3' }, [
           label(r.from, 'from', from),
           label(r.to, 'to', to),
