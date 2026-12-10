@@ -321,3 +321,23 @@ El hook no registró estos prompts. Se recuperaron de la transcripción de la se
 ### 2026-12-10T12:21:15.570Z
 
 > Now set aside the docs part, now that the functionality is done i want a major rework of the fronted because is to simple, i want to add icons where is possible for example in the oauth buttons or buttons like mostrar in the login or bandeja, also i want to have animations when possible to avoid the feel of slowness when the backend is responding and the front charging. i want the inicio page to be more detailed and merge it with control. Look for js libraries, technologies or skills that could be use for this purpose and give me suggestions and ask questions wherever is possible
+
+### 2026-12-10T18:43:35.446Z
+
+> Theres a visual bug, the sidebar appears on the login when it is not needed. in historial of solicitudes or liquidaciones i want to improve the ui to highlight the current stage of the process, when the login is not correct there is not feedback. In observaciones part i want that it follows the same styles and round corners than the other element on screen. if possible improve a bit the main administracion part because is a bit simple, the admnistracion part in inicio is good keep that. Also improve the catalogos view one because for adding a gasto the content is not the best, same for departamentos
+
+### 2026-12-10T18:44:30.901Z
+
+> Theres a visual bug, the sidebar appears on the login when it is not needed. in historial of solicitudes or liquidaciones i want to improve the ui to highlight the current stage of the process, when the login is not correct there is not feedback. In observaciones part i want that it follows the same styles and round corners than the other element on screen. if possible improve a bit the main administracion part because is a bit simple, the admnistracion part in inicio is good keep that. Also improve the catalogos view one because for adding a gasto the content is not the best, same for departamentos. I want to only run the e2e ci for pushes to main, for other branches only normal tests
+
+### 2026-12-10T18:53:43.255Z
+
+> sorry i want e2e to run on prs to main, not only on pushes
+
+### 2026-12-10T18:54:38.052Z
+
+> fix the inputs in the screens to use the round corners
+
+### 2026-12-10T19:01:06.055Z
+
+> ok then if everything is correct merge the pr to main
